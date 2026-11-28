@@ -358,6 +358,10 @@ jobs:
             - Additions are open-ended. Corrections are limited to the field table in the
               reference and each needs a source in the EVIDENCE column. Removals and renames are
               not expressible: report them instead.
+            - Error rows (the reference's "Error rows"): change one only when the inputs above
+              name the change and its source, and declare it with the node software's pinned
+              source URL as EVIDENCE. Never remove a row, and never add or change a write
+              verdict, write_rows, inherit or a disabled row: report those instead.
             - There is NO human available. At every STOP-and-ask gate, auto-decide with the
               conservative default, and record the decision for the PR body.
             - Before finishing you MUST run and PASS, on ${{ steps.spec.outputs.spec }}:
@@ -557,13 +561,16 @@ jobs:
           set -euo pipefail
           bash .claude/skills/create-spec/scripts/check_unused_fields.sh "${{ steps.verify.outputs.spec }}"
 
-      # Errors-section safety net (MAG-4898), every mode. The file the agent wrote keeps each
-      # spec's `errors` section exactly as the branch point has it, and a new chain's file
-      # carries none: create-spec writes no error rows, and a chain's family rows reach it
-      # through imports, never as a copy. The mode guards below also fail a changed section;
-      # this one also covers a new chain and a regeneration (base / adapt / scratch), which
-      # have no other guard. Base = the file at the branch point, as above.
-      - name: Guard — errors sections (every mode)
+      # Errors-section safety net (MAG-4898), every mode but update. The file the agent wrote
+      # keeps each spec's `errors` section exactly as the branch point has it, and a new chain's
+      # file carries none: create-spec writes no error rows, and a chain's family rows reach it
+      # through imports, never as a copy. The add-testnet and add-collection guards below also
+      # fail a changed section; this one also covers a new chain and a regeneration (base /
+      # adapt / scratch), which have no other guard. Update mode may change the rows its plan
+      # declares, so its declared-diff guard below checks the section against the plan
+      # instead. Base = the file at the branch point, as above.
+      - name: Guard — errors sections (every mode but update)
+        if: ${{ steps.mode.outputs.mode != 'update' }}
         env:
           SPEC: ${{ steps.verify.outputs.spec }}
         run: |

@@ -153,24 +153,85 @@ run "$F/update_base.json" "$TDIR/empty.json" "$TDIR/empty.tsv"
 echo "$OUT" | grep -q "RESULT: FAIL" || fail "empty-json: did not fail closed"
 echo "empty-json: OK"
 
-ROWS='{"schema_version":1,"rows":[{"id":"demo.one","interface":"jsonrpc","code":-32001,"error":"CHAIN_STATE_PRUNED","source":"https://example.invalid/node/v1/errors.go"}]}'
-# The `errors` section (MAG-4898): update mode may not touch a spec's error rows, declared in the
-# plan or not (no `errors.*` leaf is an allowed MODIFY field), and may never drop the section.
-jq --argjson e "$ROWS" '.proposal.specs[0].errors = $e' "$F/update_base.json" > "$TDIR/errors_base.json"
-jq '.proposal.specs[0].errors.rows[0].code = -32002' "$TDIR/errors_base.json" > "$TDIR/errors_changed.json"
-jq 'del(.proposal.specs[0].errors)' "$TDIR/errors_base.json" > "$TDIR/errors_dropped.json"
-run "$TDIR/errors_base.json" "$TDIR/errors_base.json" "$(plan '')"
-[ "$RC" -eq 0 ] || fail "errors untouched: exit=$RC want 0 ($OUT)"
-echo "errors untouched: OK"
-run "$TDIR/errors_base.json" "$TDIR/errors_changed.json" "$(plan '')"
-[ "$RC" -eq 1 ] || fail "errors undeclared edit: exit=$RC want 1 ($OUT)"
-echo "errors undeclared edit: OK"
-run "$TDIR/errors_base.json" "$TDIR/errors_changed.json" "$(plan 'MODIFY\tS:DEMO\terrors.rows[0].code\trow fix\thttps://example.invalid/node/v2/errors.go\n')"
-[ "$RC" -eq 1 ] || fail "errors declared edit: exit=$RC want 1 ($OUT)"
-echo "$OUT" | grep -q "forbidden-field|S:DEMO|'errors.rows\[0\].code'" || fail "errors declared edit: missing forbidden-field ($OUT)"
-echo "errors declared edit: OK"
-run "$TDIR/errors_base.json" "$TDIR/errors_dropped.json" "$(plan '')"
-[ "$RC" -eq 1 ] || fail "errors dropped: exit=$RC want 1 ($OUT)"
-echo "errors dropped: OK"
+# The `errors` section (MAG-4898): rows and shapes are keyed by id. Update mode may refresh a
+# row only as the plan declares it, with the node software's source as a URL; it may never
+# drop a row, the section, a write verdict or write_rows.
+ERR='{"schema_version":1,
+  "shapes":[{"id":"demo.rest","interface":"rest","code":"/code","message":"/message","source":"https://example.invalid/node/v1/rest.go"}],
+  "rows":[
+    {"id":"demo.one","interface":"jsonrpc","code":-32001,"error":"CHAIN_STATE_PRUNED","source":"https://example.invalid/node/v1/errors.go"},
+    {"id":"demo.two","interface":"jsonrpc","contains":"not found","error":"CHAIN_DEMO_NOT_FOUND","class":"C3","reason":"not_found","source":"https://example.invalid/node/v1/errors.go"},
+    {"id":"demo.three","interface":"jsonrpc","code":-32010,"error":"CHAIN_DEMO_LIMIT","class":"C2","source":"https://example.invalid/node/v1/errors.go"}]}'
+EB="$TDIR/errors_base.json"
+jq --argjson e "$ERR" '.proposal.specs[0].errors = $e' "$F/update_base.json" > "$EB"
+SRC="https://example.invalid/node/v2/errors.go"
+R1='S:DEMO|X:errors|R:demo.one'
+R2='S:DEMO|X:errors|R:demo.two'
+SX='S:DEMO|X:errors'
+# mutate <name> <jq filter on the base> -> path of the candidate
+mutate() { jq "$2" "$EB" > "$TDIR/errors_$1.json"; echo "$TDIR/errors_$1.json"; }
+# expect <label> <rc> <cand> <plan text> [<row prefix that must appear>]
+expect() {
+  run "$EB" "$3" "$(plan "$4")"
+  [ "$RC" -eq "$2" ] || fail "$1: exit=$RC want $2 ($OUT)"
+  if [ -n "${5:-}" ]; then echo "$OUT" | grep -qF "$5" || fail "$1: missing '$5' ($OUT)"; fi
+  echo "$1: OK"
+}
+E0=.proposal.specs[0].errors
+
+expect "errors untouched" 0 "$EB" ''
+C=$(mutate changed "$E0.rows[0].code = -32002")
+expect "errors undeclared edit" 1 "$C" '' "undeclared-modify|$R1|'code'"
+expect "errors declared edit" 0 "$C" "MODIFY\t$R1\tcode\trow fix\t$SRC\n"
+expect "errors probe evidence" 1 "$C" "MODIFY\t$R1\tcode\trow fix\tprobe:-32002 on node1\n" "errors-evidence|$R1"
+expect "errors section dropped" 1 "$(mutate dropped "del($E0)")" '' "removed-target|$SX"
+expect "errors row removed" 1 "$(mutate rowgone "del($E0.rows[1])")" '' "removed-target|$R2"
+
+# Inserting a row is the ADD's to declare, wherever it lands; the rows already there keep
+# their order, so no row_order change is reported, and --emit seeds none.
+NEWROW='{"id":"demo.new","interface":"jsonrpc","code":-32020,"error":"CHAIN_DEMO_LIMIT","class":"C2","source":"https://example.invalid/node/v2/errors.go"}'
+C=$(mutate inserted "$E0.rows |= .[0:1] + [$NEWROW] + .[1:]")
+expect "errors row inserted" 0 "$C" "ADD\t$SX|R:demo.new\t-\tnew code\t$SRC\n"
+expect "errors row inserted, no source" 1 "$C" "ADD\t$SX|R:demo.new\t-\tnew code\t-\n" "errors-evidence|$SX|R:demo.new"
+"$SCRIPT" --emit "$EB" "$C" | grep -q 'row_order' && fail "errors emit: an insertion seeded a row_order MODIFY"
+echo "errors emit: OK"
+
+C=$(mutate reordered "$E0.rows |= reverse")
+expect "errors undeclared reorder" 1 "$C" '' "undeclared-modify|$SX|'row_order'"
+expect "errors declared reorder" 0 "$C" "MODIFY\t$SX\trow_order\tthe specific row first\t$SRC\n"
+
+expect "errors duplicate id" 1 "$(mutate dup "$E0.rows[1].id = \"demo.one\"")" '' "duplicate-identity|$R1"
+expect "errors missing id" 1 "$(mutate noid "del($E0.rows[1].id)")" '' "missing-identity|$SX|R:"
+
+# A C3 row corrected to C5 drops its reason: declarable. Dropping any other field is not.
+C=$(mutate c5 "$E0.rows[1].class = \"C5\" | del($E0.rows[1].reason)")
+expect "errors reason dropped, declared" 0 "$C" "MODIFY\t$R2\tclass\tnode at fault\t$SRC\nMODIFY\t$R2\treason\tC5 has none\t$SRC\n"
+expect "errors reason dropped, undeclared" 1 "$C" "MODIFY\t$R2\tclass\tnode at fault\t$SRC\n" "undeclared-modify|$R2|'reason'"
+expect "errors source dropped" 1 "$(mutate nosrc "del($E0.rows[1].source)")" '' "removed-field|$R2|field 'source'"
+
+# Never in update mode, declared or not: disabling a row, a write verdict, a change to a row
+# that has one, inherit, and an ADD that carries any of them.
+expect "errors disable" 1 "$(mutate disabled "$E0.rows[1].disabled = true")" \
+  "MODIFY\t$R2\tdisabled\toff\t$SRC\n" "forbidden-field|$R2|'disabled'"
+jq "$E0.rows[0].write = \"took_it\"" "$EB" > "$TDIR/write_base.json"
+jq '.proposal.specs[0].errors.rows[0].code = -32002' "$TDIR/write_base.json" > "$TDIR/write_changed.json"
+run "$TDIR/write_base.json" "$TDIR/write_changed.json" "$(plan "MODIFY\t$R1\tcode\trow fix\t$SRC\n")"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "write-row|$R1" || fail "errors write row: exit=$RC ($OUT)"
+echo "errors write row: OK"
+C=$(mutate addwrite "$E0.rows += [$NEWROW + {\"write\": \"refused_it\"}]")
+expect "errors ADD with a write verdict" 1 "$C" "ADD\t$SX|R:demo.new\t-\tnew code\t$SRC\n" "forbidden-add|$SX|R:demo.new|'write'"
+C=$(mutate adddisabled "$E0.rows += [{\"id\": \"demo.parent_row\", \"disabled\": true}]")
+expect "errors ADD of a disabled row" 1 "$C" "ADD\t$SX|R:demo.parent_row\t-\tdrop it\t$SRC\n" "forbidden-add|$SX|R:demo.parent_row|'disabled'"
+jq '(.proposal.specs[] | select(.index == "DEMOT")).errors = {"schema_version": 1, "inherit": false}' "$EB" > "$TDIR/errors_inherit.json"
+expect "errors ADD of inherit" 1 "$TDIR/errors_inherit.json" "ADD\tS:DEMOT|X:errors\t-\tno rows\t$SRC\n" "forbidden-add|S:DEMOT|X:errors|'inherit'"
+# A new spec gets its family's rows through its imports: an ADD of a spec that carries a copied
+# section fails, as add-testnet's guard does.
+C=$(mutate newspec '.proposal.specs += [{"index": "DEMONEW", "name": "demo new", "enabled": true, "imports": ["DEMO"], "errors": .proposal.specs[0].errors, "api_collections": []}]')
+expect "errors copied into a new spec" 1 "$C" "ADD\tS:DEMONEW\t-\tnew spec\thttps://docs/new\n" "new-spec-errors|S:DEMONEW"
+
+expect "errors shape edit" 0 "$(mutate shape "$E0.shapes[0].message = \"/error/message\"")" \
+  "MODIFY\t$SX|SH:demo.rest\tmessage\tthe node moved it\t$SRC\n"
+# interface and methods are sets: written as one name or as a list, in any order, they read alike.
+expect "errors interface as a list" 0 "$(mutate iflist "$E0.rows[0].interface = [\"jsonrpc\"]")" ''
 
 echo "ALL TESTS PASSED"

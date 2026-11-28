@@ -46,6 +46,30 @@
 # Declaring an ADD for a target covers everything inside it — you do not need a
 # row per api of a newly added collection.
 #
+# A spec's `errors` section (smart-router's per-chain error rows, PRD on
+# Magma-Devs/smart-router#661) is addressed by id, never by position:
+#
+#               S:ETH1|X:errors                       the section; FIELD row_order
+#                                                     or shape_order for a reorder
+#               S:ETH1|X:errors|R:<row id>            one row
+#               S:ETH1|X:errors|SH:<shape id>         one shape
+#
+#   - EVIDENCE on every errors row, ADD or MODIFY, is the node software's source:
+#     an http(s) URL, pinned to a tag or commit. A probe is not a source.
+#   - A row's matchers, interfaces, methods, scope, verdict, class, reason,
+#     source and note may be modified; a shape's fields the same way. class,
+#     reason and note may also be dropped, as a MODIFY (a C3 row corrected to C5
+#     loses its reason). Nothing else in the section may change or go.
+#   - Never in update mode: a write verdict or write_rows (product approves
+#     each), any change to a row that has one, inherit, a row that disables an
+#     inherited one, schema_version, a removed row or shape. An ADD may not carry
+#     them either.
+#   - Inserting a row is the ADD's to declare. Changing the order of the rows
+#     both sides hold is a MODIFY of row_order (the first matching row wins).
+#   - Two rows or shapes with one id, or one without an id, fail.
+#   - A spec the plan adds carries no errors section: a new spec gets its
+#     family's rows through its imports, never as a copy.
+#
 # Exit: 0 PASS · 1 FAIL (undeclared/forbidden/unapplied change) · 2 usage or
 # unparseable input.
 set -euo pipefail
@@ -99,7 +123,15 @@ for side in base cand; do
     [[ -z "$d" ]] && continue
     FAIL+=("duplicate-identity|${d%|@}|same identity appears twice in $side (a spec defect: rename or merge)")
   done <<< "$dupes"
+  # An errors row or shape without an id has no identity to diff by.
+  noid=$(awk -F'\t' '$1 ~ /\|(R|SH):\|@$/ {print $1}' "$WORK/$side.tsv" | sort -u || true)
+  while IFS= read -r d; do
+    [[ -z "$d" ]] && continue
+    FAIL+=("missing-identity|${d%|@}|an errors row or shape without an id in $side (every row and shape needs one)")
+  done <<< "$noid"
 done
+
+is_errors_target() { [[ "$1" == *"|X:errors" || "$1" == *"|X:errors|"* ]]; }
 
 # Targets = every key ending in |@ , stripped of that suffix.
 targets() { awk -F'\t' '$1 ~ /\|@$/ {sub(/\|@$/,"",$1); print $1}' "$1"; }
@@ -163,6 +195,47 @@ while IFS= read -r t; do
   fi
 done < "$WORK/added.targets"
 
+if [[ $EMIT -eq 0 ]]; then
+  # An ADD covers everything inside its target, so an added errors row, shape or section
+  # must not carry what update mode can't decide: a write verdict or write_rows (product
+  # approves each), inherit, or a row that disables an inherited one (a removal).
+  smuggled=$(awk -F'\t' -v addfile="$WORK/added.targets" '
+    BEGIN { while ((getline l < addfile) > 0) if (l != "") add[l] = 1; close(addfile) }
+    $1 ~ /\|X:errors/ && $1 !~ /\|@$/ {
+      f = $1; sub(/.*\|/, "", f)
+      t = $1; sub(/\|[^|]*$/, "", t)
+      a = t; covered = 0
+      while (1) {
+        if (a in add) { covered = 1; break }
+        i = match(a, /\|[^|]*$/)
+        if (i == 0) break
+        a = substr(a, 1, i - 1)
+      }
+      if (covered && (f == "write" || f == "write_rows" || f == "inherit" || (f == "disabled" && $2 == "true")))
+        print t "\t" f "\t" $2
+    }' "$WORK/cand.tsv")
+  while IFS=$'\t' read -r t f v; do
+    [[ -z "$t" ]] && continue
+    FAIL+=("forbidden-add|$t|'$f' ($v) can't arrive in update mode: a write verdict or write_rows needs product's approval, and inherit or a disabled row removes rows")
+  done <<< "$smuggled"
+
+  # A new spec gets its family's rows through its imports, never as a copied section (the
+  # same rule check_preservation.sh applies to add-testnet).
+  while IFS= read -r t; do
+    [[ "$t" == *"|X:errors" ]] || continue
+    if grep -qxF "${t%|X:errors}" "$WORK/added.targets"; then
+      FAIL+=("new-spec-errors|${t%|X:errors}|a spec the plan adds carries an errors section; a new spec gets its family's rows through imports")
+    fi
+  done < "$WORK/added.targets"
+
+  # An added errors row, shape or section names its source: the node software's, as a URL.
+  while IFS=$'\t' read -r action target field evidence; do
+    [[ "$action" == "ADD" ]] && is_errors_target "$target" || continue
+    [[ "${evidence:-}" =~ ^https?:// ]] \
+      || FAIL+=("errors-evidence|$target|an errors ADD needs the node software's source (an http(s) URL) as EVIDENCE, not '${evidence:--}'")
+  done < "$WORK/plan.sorted"
+fi
+
 # ------------------------------------------------- leaves of kept targets
 # Ignore leaves under added targets (covered by the ADD) and under removed ones
 # (already failed above). Everything else must match, leaf for leaf.
@@ -199,9 +272,21 @@ keep_filter() {  # stdin: "key<TAB>value" -> only rows whose target survives in 
 join -t$'\t' -j1 -o 0,1.2,2.2 \
      <(cut -f1,2 "$WORK/base.keep") <(cut -f1,2 "$WORK/cand.keep") 2>/dev/null \
   | awk -F'\t' '$2 != $3 { print }' > "$WORK/common.diff" || true
+# An errors section's row_order and shape_order change whenever a row or shape is added or
+# removed, and those are the ADD's to declare (or a removal's to fail). Only a change in the
+# order of the ids both sides hold is a change of its own: the first matching row wins.
+same_relative_order() {  # $1 = old id list, $2 = new id list (JSON)
+  jq -en --argjson o "$1" --argjson n "$2" \
+    '($o | map(select(. as $i | $n | any(. == $i)))) == ($n | map(select(. as $i | $o | any(. == $i))))' > /dev/null
+}
 while IFS=$'\t' read -r key old new; do
   [[ -z "$key" ]] && continue
-  printf '%s\t%s\t%s\t%s\n' "${key%|*}" "${key##*|}" "$old" "$new" >> "$WORK/changes"
+  field=${key##*|}
+  if [[ "$field" == "row_order" || "$field" == "shape_order" ]] && is_errors_target "${key%|*}" \
+     && same_relative_order "$old" "$new"; then
+    continue
+  fi
+  printf '%s\t%s\t%s\t%s\n' "${key%|*}" "$field" "$old" "$new" >> "$WORK/changes"
 done < "$WORK/common.diff"
 
 # A field present in only one side: added field -> a MODIFY; removed field -> fail.
@@ -212,8 +297,23 @@ while IFS= read -r key; do
   new=$(awk -F'\t' -v k="$key" '$1==k{print $2; exit}' "$WORK/cand.keep")
   printf '%s\t%s\t%s\t%s\n' "${key%|*}" "${key##*|}" "(absent)" "$new" >> "$WORK/changes"
 done < "$WORK/leaf.added"
+# In an errors row, class, reason and note may go, declared like any other change: a C3 row
+# corrected to C5 loses its reason, and one corrected to a verdict the router owns loses its
+# class (PRD §2.2). In a shape, note may go. Every other removed field fails, declared or not.
+removable_field() {  # $1 = target, $2 = field
+  case "$1" in
+    *"|X:errors|R:"*) case "$2" in class|reason|note) return 0 ;; esac ;;
+    *"|X:errors|SH:"*) case "$2" in note) return 0 ;; esac ;;
+  esac
+  return 1
+}
 while IFS= read -r key; do
   [[ -z "$key" ]] && continue
+  if removable_field "${key%|*}" "${key##*|}"; then
+    old=$(awk -F'\t' -v k="$key" '$1==k{print $2; exit}' "$WORK/base.keep")
+    printf '%s\t%s\t%s\t%s\n' "${key%|*}" "${key##*|}" "$old" "(absent)" >> "$WORK/changes"
+    continue
+  fi
   FAIL+=("removed-field|${key%|*}|field '${key##*|}' was deleted — removal is never in scope")
 done < "$WORK/leaf.removed"
 
@@ -239,8 +339,28 @@ fi
 # ------------------------------------------------ MODIFY: declared + allowed
 # Fields that update mode may correct. Everything else is identity or structure:
 # changing it is a delete+add in disguise, so it is refused even when declared.
-allowed_field() {
+# An errors row, shape or section has its own list; an api, collection or spec
+# target keeps the one below it.
+allowed_field() {  # $1 = target, $2 = field
   case "$1" in
+    *"|X:errors|R:"*)
+      case "$2" in
+        code|contains|regex|status|field|path|at|present) return 0 ;;
+        interface|methods|scope|error|class|reason|source|note) return 0 ;;
+        *) return 1 ;;
+      esac ;;
+    *"|X:errors|SH:"*)
+      case "$2" in
+        interface|methods|code|space|message|when|source|note) return 0 ;;
+        *) return 1 ;;
+      esac ;;
+    *"|X:errors")
+      case "$2" in
+        row_order|shape_order) return 0 ;;
+        *) return 1 ;;
+      esac ;;
+  esac
+  case "$2" in
     compute_units|enabled|timeout_ms|cu_multiplier|api_name|function_template) return 0 ;;
     average_block_time|block_distance_for_finalized_data) return 0 ;;
     blocks_in_finalization_proof|allowed_block_lag_for_qos_sync) return 0 ;;
@@ -259,7 +379,14 @@ while IFS=$'\t' read -r target field old new; do
   # IS applied but fails validation reports only its actual violation and is not
   # also reported as "not applied" by the pass below.
   printf '%s\n' "$row" >> "$WORK/seen.changes"
-  if ! allowed_field "$field"; then
+  # A row with a write verdict changes only with product's approval, outside update mode:
+  # its matchers decide which replies get that verdict.
+  if [[ "$target" == *"|X:errors|R:"* ]] \
+     && { grep -qF "$target|write"$'\t' "$WORK/base.tsv" || grep -qF "$target|write"$'\t' "$WORK/cand.tsv"; }; then
+    FAIL+=("write-row|$target|'$field' changed ($old -> $new) on a row with a write verdict; product approves those, outside update mode")
+    continue
+  fi
+  if ! allowed_field "$target" "$field"; then
     FAIL+=("forbidden-field|$target|'$field' identifies or structures the entry ($old -> $new); it may not be modified in update mode")
     continue
   fi
@@ -272,6 +399,11 @@ while IFS=$'\t' read -r target field old new; do
     else
       FAIL+=("undeclared-modify|$target|'$field' changed $old -> $new but no MODIFY row declares it")
     fi
+    continue
+  fi
+  # An errors change names the node software's source. A probe is not one.
+  if is_errors_target "$target" && ! [[ "$evidence" =~ ^https?:// ]]; then
+    FAIL+=("errors-evidence|$target|MODIFY $field ($old -> $new) needs the node software's source (an http(s) URL) as EVIDENCE, not '$evidence'")
     continue
   fi
   # Disabling something needs positive evidence of absence. A probe error on a
