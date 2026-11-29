@@ -173,6 +173,25 @@ If `$ARGUMENTS[2]` was provided:
 
 Only when the spec or its base carries an `errors` section (smart-router's per-chain error classification, PRD on Magma-Devs/smart-router#661). The base is the same file on the branch the change goes into: `git show origin/main:<file>`, or the PR's base branch when reviewing a PR. A file that isn't there is new, and every row and shape in it is added. Compare the two by `id`, per spec entry (`.proposal.specs[].errors`: `rows`, `shapes`, `write_rows`, `inherit`), and compare the order of `rows` and `shapes` separately: the first one that matches wins, so a reorder is a change.
 
+**Run the router's validator first.** smart-router's `cmd/specvalidate` checks a section against the rules the router itself enforces: the strict schema, row and shape fields, ids, verdict names and their registered classes, the interfaces the spec serves, and imports. lava-specs has no copy of these rules, so build the validator from smart-router's main and record its commit in the report:
+
+```bash
+sv=$(mktemp -d)
+git clone -q --depth 1 https://github.com/Magma-Devs/smart-router "$sv/sr"
+git -C "$sv/sr" rev-parse --short HEAD    # the validator commit, for the report
+(cd "$sv/sr" && go build -o "$sv/specvalidate" ./cmd/specvalidate)
+"$sv/specvalidate" -json . <spec.json> [more.json ...]
+```
+
+- **Run it over the repo root, not one file.** A spec is checked together with its imports, and a spec whose imports weren't read fails `4.1/imports` (`dependency_invalid`). Running the validator on `celestia.json` alone fails that way, because COSMOSSDKFULL lives in another file. Pass `.` first, then each spec under review. For the same index, a path given later replaces an earlier one, so this also works for a candidate that isn't at the repo root.
+- **Exit status:** 0 means clean, 1 means findings, and 2 means a path couldn't be read. Exit 2 is not a pass: fix the path and run it again.
+- **Each finding** is `{spec, item, rule, reason, detail}`. Keep the ones whose `spec` is an index in a file under review, or one that imports such an index: a change to a parent can fail its children.
+- **Every kept finding is CRITICAL.** At boot the router runs the same validation, and a chain whose section fails gets the router's own rules instead of its rows, and so do the chains that import it (PRD §5.6, `smartrouter_spec_errors_section_dropped_total`). Report each finding with its `spec`, `item`, `rule` and `detail`.
+- **Pre-existing findings:** main passed clean on 29 Nov 2026. If the base checkout fails the same way, mark the finding pre-existing, but it stays CRITICAL.
+- **When it can't run** (no Go toolchain matching smart-router's `go.mod`, or no network for the clone), say so in the report, under its own heading, as a limitation. Never report the section as validated when the validator didn't run.
+
+The validator does not check items 1 to 4 below: whether a source is official and pinned to the node software, whether each matcher has a representative reply, product's approval, or production evidence. Those stay the reviewer's job.
+
 For every row and shape the change adds or edits (a disabling entry, `disabled: true`, carries only `id`, `disabled` and an optional `note`, so items 1 and 2 don't apply to it):
 
 1. **Source.** `source` links the official definition of the code, message or field: the node software's own repository, or the protocol specification it implements (PRD §4.4 allows node-software and protocol-spec origins), pinned to a tag or commit. A provider's or vendor's documentation, wording, code or field is never a source (rulebook R-0.2). A missing, unpinned or vendor source is CRITICAL. So is a matcher that holds a vendor's own code, wording or field, whatever its source (PRD invariant 8).
@@ -190,7 +209,7 @@ Produce a gap report in markdown with:
 - **Evidence**: cite specific line numbers from the spec, API docs, and spec guide
 - **Impact**: explain what breaks or degrades if the gap is not fixed
 - **Cleanup findings**: every removed field reported by the Phase 0 guard, with the JSON path of each occurrence
-- **Error-row findings**: every Phase 10 finding, by row or shape `id`, and the base the change was compared against
+- **Error-row findings**: every Phase 10 finding, by row or shape `id`, and the base the change was compared against. This includes each `cmd/specvalidate` finding and the smart-router commit the validator was built from, or a statement that the validator did not run.
 
 Save the report to `$ARGUMENTS[3]` when it was given, otherwise to
 `docs/<CHAIN_NAME>/SPEC_REVIEW_GAPS.md`. Create the parent directory if needed.
