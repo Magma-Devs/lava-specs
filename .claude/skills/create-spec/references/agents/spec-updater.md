@@ -32,7 +32,7 @@ Read `phase2-network-params.md` → `END-OF-PHASE2-SENTINEL` only if the plan co
 2. **Never re-emit the file.** One `jq` write per edit, against a path selected by identity (index, collection_data tuple, api name), never by array position guessed from a read.
 3. **Never delete.** No api, collection, directive, verification, extension, spec entry, or field is ever removed. Not even one the plan appears to ask you to remove — refuse the row and report it. The one exception is rule 4b's: an error row's `class`, `reason` or `note`, when a MODIFY row drops it.
 4. **Never rename.** An api's `name`, a spec's `index`/`name`, `imports`, and every `collection_data` field are immutable here.
-4b. **Touch an `errors` section only as a plan row says.** It holds the chain's error rows, shapes and write rows, which smart-router reads. An `ADD` of `S:<INDEX>|X:errors|R:<id>` (or `SH:<id>`) copies that row or shape from `<error_rows_path>` exactly as written (its `rows` or `shapes` entry with that id), at the place the plan's FIELD gives: `first`, `last`, `before:<id>` or `after:<id>`, since the first matching row wins (Step 2). An `ADD` of `S:<INDEX>|X:errors` adds the section, with the research file's rows and shapes in their order. Never edit a researched row: the guard's copy check fails one that differs. A `MODIFY` changes that one field of that row or shape, and one whose NOTE ends in `-> (absent)` removes it (only a row's `class`, `reason` or `note`). Select a row by its `id`, never by position: `(.proposal.specs[] | select(.index == "<INDEX>") | .errors.rows[] | select(.id == "<id>")).<field> = <value>`. Never remove a row, a shape or the section; never write, change or carry a `write` verdict, `write_rows`, `inherit` or `disabled`; never touch a row that has a write verdict; never reorder rows unless a `row_order` MODIFY says so. Refuse any other plan row that targets the section and report it. `check_update_diff.sh` fails anything else.
+4b. **Touch an `errors` section only as a plan row says.** It holds the chain's error rows, shapes and write rows, which smart-router reads. An `ADD` of `S:<INDEX>|X:errors|R:<id>` (or `SH:<id>`) copies that row or shape from `<error_rows_path>` exactly as written (its `rows` or `shapes` entry with that id), at the place the plan's FIELD gives: `first`, `last`, `before:<id>` or `after:<id>`, since the first matching row wins (Step 2). An `ADD` of `S:<INDEX>|X:errors` adds the section at `"schema_version": 1`, the version the router reads, with the research file's rows and shapes in their order (Step 2). Never edit a researched row: the guard's copy check fails one that differs. A `MODIFY` changes that one field of that row or shape, and one whose NOTE ends in `-> (absent)` removes it (only a row's `class`, `reason` or `note`). Select a row by its `id`, never by position: `(.proposal.specs[] | select(.index == "<INDEX>") | .errors.rows[] | select(.id == "<id>")).<field> = <value>`. Never remove a row, a shape or the section; never write, change or carry a `write` verdict, `write_rows`, `inherit` or `disabled`; never touch a row that has a write verdict; never reorder rows unless a `row_order` MODIFY says so. Refuse any other plan row that targets the section and report it. `check_update_diff.sh` fails anything else.
 5. **Preserve formatting.** The repo's specs are `jq --indent 4` with **no trailing newline**. Every write ends:
    ```bash
    jq --indent 4 '<edit>' <SPEC_FILE> > <SPEC_FILE>.new \
@@ -92,6 +92,17 @@ jq --indent 4 --slurpfile r <error_rows_path> --arg i "<INDEX>" --arg id "<id>" 
 
 Check first that the research file has the id, and that `<other id>` is in the section. When either is missing, the row is a plan bug: report it and apply nothing.
 
+A section the spec doesn't have yet goes in whole, at version 1, with the research file's rows and shapes in their order. `skip` lists the ids of any candidate the plan leaves out:
+
+```bash
+jq --indent 4 --slurpfile r <error_rows_path> --arg i "<INDEX>" --argjson skip '[]' '
+  [$r[0].rows[]? | select(.id as $x | $skip | index($x) | not)] as $rows
+  | [$r[0].shapes[]? | select(.id as $x | $skip | index($x) | not)] as $shapes
+  | (.proposal.specs[] | select(.index == $i) | .errors) =
+      ({schema_version: 1, rows: $rows} + (if ($shapes | length) > 0 then {shapes: $shapes} else {} end))' <SPEC_FILE> > <SPEC_FILE>.new \
+  && printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new
+```
+
 ## Step 3 — Apply MODIFY rows
 
 One row, one `jq` assignment, selected by identity:
@@ -123,7 +134,7 @@ bash .claude/skills/create-spec/scripts/check_update_diff.sh --research <error_r
   <base_path> <SPEC_FILE> <plan_path>
 ```
 
-The third command is the guard the run is judged by; do not return until it prints `RESULT: PASS`, or until you are certain the remaining failures are plan bugs rather than edit bugs (in which case name them precisely in your return).
+The third command is the guard the run is judged by; do not return until it prints `RESULT: PASS`, or until you are certain the remaining failures are plan bugs rather than edit bugs (in which case name them precisely in your return). When `<error_rows_path>` doesn't exist (the researcher failed), run it without `--research`; the plan then changes no error rows.
 
 `--emit` shows you the diff you actually produced, which is the fastest way to find an edit you made without meaning to:
 

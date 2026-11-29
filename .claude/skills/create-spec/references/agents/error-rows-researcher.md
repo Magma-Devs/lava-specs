@@ -23,6 +23,7 @@ You are a subagent dispatched by the create-spec orchestrator to research the er
    - the protocol's own spec repository, pinned the same way (Starknet's `starknet-specs`).
    - Docs are secondary.
    - Never a forum, blog post, vendor doc or branch URL (`/blob/main/`, `/blob/master/`). A branch moves, and the row would then describe code nobody checked.
+   - A release branch named like a version is a branch too: agave's `v2.1` and solana's `v1.18` are branches, and their tags are `v2.1.0` and `v1.18.0`; java-tron's `release_v4.7.6` is a branch, and its tag is `GreatVoyage-v4.7.6`. Check that a ref is a tag before you pin to it (`https://api.github.com/repos/<org>/<repo>/git/ref/tags/<ref>` answers 404 when it isn't one). The guard reads only the name, so it can't tell them apart.
 4. **Interface behaviour is out of scope.** A pattern that would hold on every chain serving that interface belongs to the interface chapter, not to a chain row. Flag it and don't write it:
    - "HTTP 429 means throttled";
    - "a non-JSON 2xx is a provider fault";
@@ -44,7 +45,7 @@ You are a subagent dispatched by the create-spec orchestrator to research the er
    # every root spec that carries an errors section, with its imports
    for f in ./*.json; do jq -c --arg f "$f" '.proposal.specs[]? | select(.errors) |
      {file: $f, index, imports: (.imports // []), rows: [.errors.rows[]? | {id, interface, error, class, reason}],
-      shapes: [.errors.shapes[]? | .id], inherit: (.errors.inherit // true)}' "$f" 2>/dev/null; done
+      shapes: [.errors.shapes[]? | .id], inherit: (if .errors | has("inherit") then .errors.inherit else true end)}' "$f" 2>/dev/null; done
    # the chain's import chain: repeat with each import's own imports until none is left
    jq -c '.proposal.specs[]? | {index, imports}' <SPEC_FILE or the parent's file>
    ```
@@ -55,12 +56,14 @@ You are a subagent dispatched by the create-spec orchestrator to research the er
    - `none`: the node software defines no error answer beyond its interface's standard ones. Write no candidates and say why.
 4. **Flag a mismatch in the report.** When an import's rows come from a different node software than the chain's (a chain that imports `COSMOSSDK` but doesn't run the Cosmos SDK), the chain inherits rows that don't describe its node. Never write `inherit: false` yourself.
 5. **Find the chain's router family.** It gives the prefix of every id and of every verdict the chain names.
-   - Fetch `protocol/common/error_registry.go` from smart-router's main (`https://raw.githubusercontent.com/Magma-Devs/smart-router/main/protocol/common/error_registry.go`).
+   - Read `protocol/common/error_registry.go` at smart-router main's current commit, so the commit you record is the one you read: `curl -s https://api.github.com/repos/Magma-Devs/smart-router/commits/main | jq -r .sha` gives it, then fetch `https://raw.githubusercontent.com/Magma-Devs/smart-router/<commit>/protocol/common/error_registry.go`.
    - The family is the chain's own entry in `rootChainFamilies`. Otherwise it is the family of its first import that has one (`resolveChainFamily`), followed import by import.
    - The family's name is what the `ChainFamily` `String()` method returns: `Solana`, `Bitcoin`, `CosmosSDK`, `TON`….
    - Record `router_family` and the commit you read it at. A chain with no family can name only router-owned verdicts (Step 2, item 3).
 
 ## Step 2 — Research, one interface at a time
+
+Research from the source, not from the rows the chain already has: Step 1 tells you where your ids land, never what a reply means.
 
 For each interface in `<interfaces>` the node software serves, read where the node raises each error: its code, its message template, and the reply field that carries it. For each one, decide its meaning and write a candidate.
 
@@ -69,7 +72,7 @@ For each interface in `<interfaces>` the node software serves, read where the no
    - **`methods`**: when the node documents the answer for some apis only. Use the api's identity: `"POST /transactions"` on REST, `service/Method` on gRPC, the root field on GraphQL.
 3. **The verdict (`error`)**:
    - **The chain's own verdict:** `CHAIN_<FAMILY>_<NAME>` or `NODE_<FAMILY>_<NAME>`, where `<FAMILY>` is the router family uppercased (`CHAIN_COSMOSSDK_…`, `NODE_SOLANA_UNHEALTHY`). It takes a `class` and, where the class has one, a `reason`.
-   - **A verdict the router already owns,** with no `class` and no `reason`. Choose one only when a row already in lava-specs names it for the same meaning (`CHAIN_STATE_PRUNED`, `CHAIN_BLOCK_NOT_FOUND`, `CHAIN_NONCE_TOO_LOW`). smart-router's validator (`cmd/specvalidate`) will export the full set; until lava-specs runs it, the rows already in lava-specs are the reference.
+   - **A verdict the router already owns,** with no `class` and no `reason`. Choose one only when a row already in lava-specs names it for the same meaning (`CHAIN_STATE_PRUNED`, `CHAIN_BLOCK_NOT_FOUND`, `CHAIN_NONCE_TOO_LOW`). smart-router's validator (`cmd/specvalidate`, on its main) checks each verdict against the router's registry; until lava-specs CI runs it, the rows already in lava-specs are the reference.
    - **Never name** `PROTOCOL_*`, `UNKNOWN_ERROR`, `NODE_RATE_LIMITED`, `NODE_LIMIT_EXCEEDED`, `PROTOCOL_RATE_LIMITED`, `NODE_UNAUTHORIZED`, `NODE_ACCESS_DENIED` or `CHAIN_TX_ALREADY_KNOWN` (PRD §4.2).
    - One verdict name has one class and one reason across all of the chain's rows.
 4. **`class` and `reason`** (PRD §2.3), the meaning, never a bare "retryable":
@@ -103,8 +106,9 @@ For each interface in `<interfaces>` the node software serves, read where the no
     - Build it from the message template filled in with an example value, or copy it from the node software's own test fixtures.
     - Name the version it came from and the URL you built it from. The versions checked live here, not in the row.
 11. **Order**: the first matching row wins. Put a specific row before a general one that would also match it: an exact code with a message before the same code alone.
-    - For a chain whose spec already has a section, give every candidate a `placement`: `first`, `last`, `before:<id>` or `after:<id>`, relative to the chain's own rows.
-    - Two candidates in a run chain onto each other: `after:<the other candidate's id>`.
+    - For a chain whose spec already has a section, give every candidate a `placement`: `first`, `last`, `before:<id>` or `after:<id>`. It names the row right before or after the candidate once every candidate is in, so `first` and `last` fit one candidate each.
+    - Candidates that sit together chain onto each other. Two rows appended at the end are `after:<the section's last row>` and `after:<the first candidate's id>`; two rows before one row are `before:<the second candidate's id>` and `before:<that row>`. List chained candidates in `rows` in the order they're added: the one a place names comes first.
+    - A chain's own rows run before every row it inherits (PRD §2.5). Never write a row that would also catch a reply an inherited, more specific row answers: write none, and say so in the report.
 
 ## Step 3 — The rows the chain already has
 

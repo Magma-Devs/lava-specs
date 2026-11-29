@@ -363,8 +363,9 @@ jobs:
               - Every change comes from the error-rows researcher's candidates, in
                 /tmp/${{ steps.branch.outputs.index_lower }}_error_rows.json. Pass any error-row
                 change the inputs above name to it as <requested>.
-              - Copy each row or shape as researched. Its ADD gives its place in FIELD and its
-                own pinned source as EVIDENCE.
+              - Copy each row or shape as researched. Its ADD gives the research's placement in
+                FIELD and its own pinned source as EVIDENCE. A section added whole is
+                "schema_version": 1, the version the router reads.
               - Never remove a row, and never add or change a write verdict, write_rows,
                 inherit or a disabled row: report those instead.
               - Production examples are R&D's, in the ticket. Never put one in this repository.
@@ -375,7 +376,8 @@ jobs:
                 bash .claude/skills/create-spec/scripts/check_unused_fields.sh ${{ steps.spec.outputs.spec }}
                 git show HEAD:${{ steps.spec.outputs.spec }} > /tmp/spec_base.json
                 bash .claude/skills/create-spec/scripts/check_update_diff.sh --research /tmp/${{ steps.branch.outputs.index_lower }}_error_rows.json /tmp/spec_base.json ${{ steps.spec.outputs.spec }} /tmp/update_plan.tsv
-              Fix the file or the plan until it passes.
+              Fix the file or the plan until it passes. If the error-rows researcher wrote no file,
+              run the guard without --research; the plan then changes no error rows.
             - Do NOT run git. Write pr_body.md at the repo root using the update-mode template in
               phase1b-update.md ("The PR"), filling the ENDPOINTS block with the RPC URLs you
               probed so the pipeline can boot the router.
@@ -466,9 +468,10 @@ jobs:
             - Track every auto-decision you make and the sources you relied on
               (docs URLs, RPC node URLs probed, upstream parent spec, other refs).
             - Do NOT perform any git operations. The workflow handles commit/push/PR.
-            - Error rows: Phase 3 dispatches the error-rows researcher too. The spec gets no
-              errors section: a new chain has no traffic yet, and every row needs a production
-              example before it ships. When the researcher's decision is `rows`, write
+            - Error rows: Phase 3 dispatches the error-rows researcher too. A new chain's spec
+              gets no errors section: it has no traffic yet, and every row needs a production
+              example before it ships. A regeneration of a file on main carries each spec's
+              section over verbatim. When the researcher's decision is `rows`, write
               error_rows_comment.md at the repo root as SKILL.md's Phase 7 says. The workflow
               posts it as a PR comment.
 

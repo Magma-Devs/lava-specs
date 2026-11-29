@@ -268,12 +268,12 @@ Agent(description: "Research error rows for {chain}", subagent_type: "general-pu
 
 The error-rows researcher's placeholders:
 - `<SPEC_FILE>` is the root spec file that holds the mainnet index, or `none` for a new chain.
-- `<interfaces>` is the api interfaces the chain serves, its imports' included. For a new chain, take them from Phase 2's inputs and the scout's parent.
+- `<interfaces>` is the api interfaces the chain serves, its imports' included. For a new chain, take them from Phase 2's `{api_interface}` and the interfaces of `{mainnet_indices_or_known_parents}`: the scout runs alongside, so its parent isn't known yet.
 - `<imports>` is the mainnet entry's `imports` (or the inheritance hint), or `none`.
 - `<requested>` is an error-row change the run's input names, or `none`.
 
 It returns a short block between `=== ERROR ROWS RESEARCHER ===` and `END-OF-ERROR-ROWS-RESEARCHER-SENTINEL`, and writes `/tmp/<chain_index_lower>_error_rows.json` and `.md`. Hold the paths, not the files.
-- **A new chain:** spec-builder never reads them. The rows go to the PR (Phase 7).
+- **A new chain, or a regeneration (base / adapt / scratch):** spec-builder never reads them. The rows go to the PR (Phase 7).
 - **Update mode:** B3 and B4 turn them into plan rows (`references/phase1b-update.md`).
 - **A missing return block or file:** re-dispatch the researcher once. If it fails again, the run continues without error rows, and the PR says so.
 
@@ -489,9 +489,9 @@ bash .claude/skills/create-spec/scripts/check_errors_section.sh preserve /tmp/sp
 
 A FAIL is fixed through the Phase 6 fixer by removing the section (a new chain), or, for a regeneration, by copying each spec's `errors` section from main verbatim and restoring any spec on main that carries one. Never fix it by editing a row.
 
-**A new chain's researched rows go to the PR.** When the Phase 3 error-rows researcher's decision is `rows`, write `error_rows_comment.md` at the repo root:
+**Researched rows outside update mode go to the PR.** In a new chain's run, or a regeneration's, when the Phase 3 error-rows researcher's decision is `rows`, write `error_rows_comment.md` at the repo root:
 - **Heading:** `## Error rows (researched, not in this spec)`.
-- **First line:** a new chain gets no `errors` section, because every row needs a production example (PRD §4.4) and the chain has no traffic yet. An update run adds these rows once it does.
+- **First line:** these rows aren't in the spec. A new chain gets no `errors` section, because every row needs a production example (PRD §4.4) and the chain has no traffic yet; a regeneration carries each spec's section over from main unchanged. An update run adds them, for a new chain once it has traffic.
 - **Then:** `/tmp/<chain_index_lower>_error_rows.md` as written, followed by the JSON file's `rows` and `shapes` in one fenced `json` block.
 
 In CI, `create_spec.yml` posts the file as a PR comment once the PR opens. In an interactive run, print it for the user. In both, add one line to the PR body: `Error rows: <n> researched; see the "Error rows" comment.`, or `Error rows: none (<the decision line>)`.

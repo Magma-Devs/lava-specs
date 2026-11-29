@@ -62,17 +62,19 @@
 #     row and shape an ADD brings, and every new `source` a MODIFY writes, is
 #     pinned too.
 #   - The first matching row wins, so an ADD of a row or shape into a section
-#     that already exists says in FIELD where it goes, relative to the section's
-#     own rows: first, last, before:<id> or after:<id>. It must land there. The
-#     rows of a section the plan adds whole keep the order they're written in.
+#     that already exists says in FIELD where it goes: first, last, before:<id>
+#     or after:<id>, the row right before or after it once every added row is
+#     in. It must land there. The rows of a section the plan adds whole keep the
+#     order they're written in.
 #   - A row's matchers, interfaces, methods, scope, verdict, class, reason,
 #     source and note may be modified; a shape's fields the same way. class,
 #     reason and note may also be dropped, as a MODIFY (a C3 row corrected to C5
 #     loses its reason). Nothing else in the section may change or go.
 #   - Never in update mode: a write verdict or write_rows (product approves
 #     each), any change to a row that has one, inherit, a row that disables an
-#     inherited one, schema_version, a removed row or shape. An ADD may not carry
-#     them either.
+#     inherited one, a change to a section's schema_version, a removed row or
+#     shape. An ADD may not carry them either. A section an ADD brings has
+#     schema_version 1, the version the router reads: it drops any other whole.
 #   - Inserting a row is the ADD's to declare. Changing the order of the rows
 #     both sides hold is a MODIFY of row_order (the first matching row wins).
 #   - Two rows or shapes with one id, or one without an id, fail.
@@ -81,8 +83,11 @@
 #
 # --research <error_rows.json> (create-spec runs only) adds a copy check: every row
 # and shape the candidate gained is the one the error-rows researcher wrote, with
-# the same id, so the PR's evidence describes the rows that ship. It checks the
-# copy, not the research; the file lives in /tmp for the length of the run.
+# the same id, so the PR's evidence describes the rows that ship. One added to a
+# section that exists has the research's placement as its FIELD; a section added
+# whole holds schema_version, rows and shapes only, in the research's order. It
+# checks the copy, not the research, and no MODIFY; the file lives in /tmp for the
+# length of the run.
 #
 #   check_update_diff.sh --research /tmp/<chain>_error_rows.json <base> <cand> <plan>
 #   check_update_diff.sh --pinned <url>...    # PINNED / NOT_PINNED per URL
@@ -100,8 +105,9 @@ JQPROG="$DIR/spec_leaves.jq"
 # or raw.githubusercontent.com/<org>/<repo>/<ref>/…. <ref> is a commit (7 to 40 hex digits) or
 # reads as a tag: it has a digit and doesn't end in .x (a release branch such as v0.50.x). A
 # branch moves, so a row pinned to one describes code nobody checked. This is a reading of the
-# URL only; fetching the source at that ref is the lava-specs CI step smart-router's validator
-# brings, with its allowlist of node-software origins.
+# URL only, so a branch named like a version (agave's v2.1, whose tag is v2.1.0) reads as pinned:
+# only resolving the ref tells them apart. Fetching the source at that ref is the lava-specs CI
+# step smart-router's validator brings, with its allowlist of node-software origins.
 PIN_GH='^https://github\.com/[^/]+/[^/]+/(blob|tree)/([^/]+)/.'
 PIN_GL='^https://gitlab\.com/[^/]+(/[^/]+)+/-/(blob|tree)/([^/]+)/.'
 PIN_RAW='^https://raw\.githubusercontent\.com/[^/]+/[^/]+/([^/]+)/.'
@@ -369,7 +375,18 @@ if [[ $EMIT -eq 0 ]]; then
     fi
   done < "$WORK/added.targets"
 
-  # The copy check: every row and shape the candidate gained is the researcher's, as written.
+  # A section the plan adds is one the router reads: schema_version 1. The router drops a section
+  # with no version, or another one, whole, rows and all.
+  while IFS= read -r t; do
+    [[ "$t" == *"|X:errors" ]] || continue
+    idx=${t%%|*}; idx=${idx#S:}
+    v=$(jq -c --arg i "$idx" '[.proposal.specs[]? | select(.index == $i) | .errors.schema_version] | first' "$CAND")
+    [[ "$v" == "1" ]] \
+      || FAIL+=("errors-schema-version|$t|an added section has \"schema_version\": 1, the version the router reads, not $v: the router drops it whole")
+  done < "$WORK/added.targets"
+
+  # The copy check: every row and shape the candidate gained is the researcher's, as written,
+  # at the research's place and in its order, since the first matching row wins.
   if [[ -n "$RESEARCH" ]]; then
     while IFS= read -r t; do
       case "$t" in
@@ -387,6 +404,38 @@ if [[ $EMIT -eq 0 ]]; then
         missing) FAIL+=("errors-not-researched|$t|the research file has no entry in $kind with this id") ;;
         *) FAIL+=("errors-copy|$t|differs from the research file's entry with this id; copy it as written") ;;
       esac
+      # Added to a section that exists: its FIELD is the research's placement.
+      grep -qxF "${t%|*}" "$WORK/base.targets" || continue
+      place=$(awk -F'\t' -v t="$t" '$1=="ADD" && $2==t {print $3; exit}' "$WORK/plan.sorted")
+      rplace=$(jq -r --arg id "$id" '.placement[$id] // empty' "$RESEARCH")
+      if [[ -z "$rplace" ]]; then
+        FAIL+=("errors-placement|$t|the research file gives it no placement")
+      elif [[ -n "$place" && "$place" != "$rplace" ]]; then
+        FAIL+=("errors-placement|$t|FIELD says '$place', but the research places it at '$rplace'")
+      fi
+    done < "$WORK/added.targets"
+
+    # A section added whole holds schema_version, rows and shapes only, its rows and shapes in the
+    # research's order (one the plan leaves out is no break in it).
+    while IFS= read -r t; do
+      [[ "$t" == *"|X:errors" ]] || continue
+      idx=${t%%|*}; idx=${idx#S:}
+      jq -rn --slurpfile c "$CAND" --slurpfile r "$RESEARCH" --arg i "$idx" '
+        ([$c[0].proposal.specs[]? | select(.index == $i) | .errors] | first) as $s
+        | (($s | keys) - ["schema_version", "rows", "shapes"]) as $extra
+        | (if ($extra | length) > 0 then "keys\t\($extra | join(","))\t-" else empty end),
+          (["rows", "shapes"][] as $k
+           | [$r[0][$k][]?.id] as $rid
+           | [$s[$k][]?.id | select(. as $x | $rid | index($x))] as $got
+           | [$rid[] | select(. as $x | $got | index($x))] as $want
+           | if $got != $want then "\($k)\t\($got | join(","))\t\($want | join(","))" else empty end)' \
+        > "$WORK/section_check"
+      while IFS=$'\t' read -r what got want; do
+        case "$what" in
+          keys) FAIL+=("errors-copy|$t|an added section carries schema_version, rows and shapes only; it also has $got") ;;
+          rows|shapes) FAIL+=("errors-order|$t|its $what run $got, but the research orders them $want (the first matching row wins)") ;;
+        esac
+      done < "$WORK/section_check"
     done < "$WORK/added.targets"
   fi
 fi
