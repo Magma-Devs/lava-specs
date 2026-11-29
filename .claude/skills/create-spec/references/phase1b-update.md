@@ -62,7 +62,7 @@ lean; touch a testnet entry only for a value it genuinely overrides (its own
 
 ## B2 — Re-research the chain, blind to the current spec
 
-Run **Phase 3 exactly as written** — the same five agents, same prompts, same
+Run **Phase 3 exactly as written** — the same six agents, same prompts, same
 foreground dispatch. Do NOT pass the existing spec, its method list, or "we
 already have N methods" into any research prompt.
 
@@ -71,13 +71,19 @@ contains reports back a confirmation of it; a researcher that enumerates the
 chain's API from its docs finds what nobody added. The diff is mechanical and
 happens afterwards, at B3 — anchoring the research destroys it.
 
-The one exception is `upstream-spec-scout`, which must be told the spec's
-current `imports` so it can report whether the parent still fits and whether the
-parent has itself gained methods since.
+Two agents are exceptions:
+- **`upstream-spec-scout`** must be told the spec's current `imports`, so it can
+  report whether the parent still fits and whether the parent has itself gained
+  methods since.
+- **`error-rows-researcher`** gets `<SPEC_FILE>`. It researches the node
+  software's errors from source first. Then it checks each row the chain already
+  has against that source, and lines its new ids up with the existing ones, so a
+  fix to a row is a MODIFY of that id, never a second row for the same reply.
 
 Output is the same as a new-chain run: `/tmp/<chain>_research_brief.md`,
 `/tmp/<chain>_methods.txt`, `/tmp/<chain>_directives.txt`, plus the
-archive-researcher report printed verbatim.
+archive-researcher report printed verbatim. The error-rows researcher's two files
+are `/tmp/<chain>_error_rows.json` and `.md`.
 
 ## B3 — Mechanical diff
 
@@ -129,6 +135,30 @@ Gaps to look for: an interface research documents that has no collection; a new
 plugin-researcher found with no matching `add_on` collection or extension; a
 missing triplet member; subscription methods with no `FUNCTION_TAG_SUBSCRIBE`
 directive.
+
+### Error rows
+
+The researcher's `decision` says whether there is anything to diff:
+- **`inherits` or `none`:** no candidates.
+- **`rows`:** compare its candidates with the mainnet entry's own section, by id:
+
+```bash
+R=/tmp/<chain>_error_rows.json
+# candidate ids the mainnet's section lacks: the ADD candidates, each with its placement
+jq -r --arg i "<INDEX>" --slurpfile s <SPEC_FILE> '
+  [$s[0].proposal.specs[] | select(.index == $i) | .errors | (.rows[]?, .shapes[]?) | .id] as $have
+  | .placement as $p
+  | (.rows[]?, .shapes[]?) | select(.id as $id | $have | index($id) | not)
+  | "\(.id)\t\($p[.id] // "-")"' "$R"
+# what research found wrong in the rows the chain already has: the MODIFY candidates
+jq -r '.existing[]? | select(.status == "wrong") | "\(.id)\t\(.correction | tojson)\t\(.source)"' "$R"
+```
+
+- **Candidates the section lacks** are ADDs. When the spec has no section yet,
+  the section is one ADD of `X:errors` holding them all.
+- **`wrong` rows** are MODIFYs, one per corrected field.
+- **`no_source` rows, `conflicts`, `proposed_write_verdicts`, `interface_chapter`
+  and `inherited_mismatch`** are report-only (B4).
 
 ## B4 — Triage into the change plan
 
@@ -188,21 +218,34 @@ three are computed from it by the Phase-4 formulas in
 ### Error rows (the `errors` section)
 
 A spec's error rows and shapes are what smart-router reads to classify the
-chain's errors (PRD on Magma-Devs/smart-router#661). Update mode changes one
-only when the run's input names the change and its source: the operator's
-request, or `additional_data` in a CI run. Phase 3 doesn't research error rows,
-so never derive a row change from it.
+chain's errors (PRD on Magma-Devs/smart-router#661). Every error-row change
+comes from the Phase 3 error-rows researcher's candidates (B3, "Error rows").
+When the run's input names an error-row change (the operator's request, or
+`additional_data` in a CI run), pass it to the researcher as `<requested>`. It
+researches that change from the source like any other. A change it can't source
+is report-only.
+
+Copy a candidate row or shape into the plan's work exactly as the research
+file has it. B6b's guard checks the copy (`--research`). Never edit a candidate
+to make it fit: if one looks wrong, leave it out and report why.
 
 The TARGET forms are the three `X:errors` lines above.
 
-| Plan row | For | EVIDENCE |
-|---|---|---|
-| `ADD` of a row (`R:<id>`) or a shape (`SH:<id>`) | a row or shape the node software defines and the section lacks; it lands where it belongs, since the first matching row wins | the node software's source, a URL pinned to a tag or commit |
-| `ADD` of the section (`X:errors`) | a section for a spec that has none | the same |
-| `MODIFY` of a row, FIELD `code`, `contains`, `regex`, `status`, `field`, `path`, `at`, `present`, `interface`, `methods`, `scope`, `error`, `class`, `reason`, `source` or `note` | a row the source shows is wrong | the same |
-| `MODIFY` of a shape, FIELD `interface`, `methods`, `code`, `space`, `message`, `when`, `source` or `note` | a shape the source shows is wrong | the same |
-| `MODIFY` of the section, FIELD `row_order` (or `shape_order`) | rows that must match in another order | the same, and the NOTE says which row must win |
+| Plan row | FIELD | For | EVIDENCE |
+|---|---|---|---|
+| `ADD` of a row (`R:<id>`) or a shape (`SH:<id>`) | its place in the section's own rows: `first`, `last`, `before:<id>` or `after:<id>` (the researcher's `placement`) | a row or shape the node software defines and the section lacks. The first matching row wins, so it goes where its place says, and the guard checks it landed there | the row's own `source`, which is pinned to a tag or commit |
+| `ADD` of the section (`X:errors`) | `-` | a section for a spec that has none; its rows keep the order they're written in | the node software's source, a URL pinned to a tag or commit |
+| `MODIFY` of a row | `code`, `contains`, `regex`, `status`, `field`, `path`, `at`, `present`, `interface`, `methods`, `scope`, `error`, `class`, `reason`, `source` or `note` | a row the source shows is wrong (a `wrong` row, with the researcher's correction) | the same; a new `source` is pinned too |
+| `MODIFY` of a shape | `interface`, `methods`, `code`, `space`, `message`, `when`, `source` or `note` | a shape the source shows is wrong | the same |
+| `MODIFY` of the section | `row_order` (or `shape_order`) | rows that must match in another order | the same, and the NOTE says which row must win |
 
+- **Pinned** means a file in the node software's repository at a tag or commit:
+  `github.com/<org>/<repo>/blob/<tag-or-commit>/…` (GitLab's `/-/blob/` and
+  `raw.githubusercontent.com` read the same way). A branch (`/blob/main/`, a
+  `v0.50.x` release branch) moves, so it isn't a source. Check one with
+  `check_update_diff.sh --pinned <url>`.
+- **A production example per row** (PRD §4.4) is private. R&D adds it in the
+  ticket before the PR merges, never here. The PR says so (The PR, below).
 - Address a row by its `id`. `interface` and `methods` are compared as sets, so
   their order and one name written as a list don't count as a change.
 - A row's `class`, `reason` and `note` may be dropped, as a MODIFY of that field:
@@ -226,6 +269,12 @@ Never written; goes to the PR body so a human decides:
   verdict or `write_rows` to add or change, or any change to a row that has a
   write verdict (product approves those); `inherit`; a row that disables an
   inherited one; `schema_version`
+- from the error-rows researcher:
+  - its `no_source` rows (never removed);
+  - `conflicts` (no row is written for them);
+  - `proposed_write_verdicts` (for product);
+  - `interface_chapter` patterns;
+  - an `inherited_mismatch`.
 
 ### Seeding the plan
 
@@ -283,7 +332,10 @@ jq empty <SPEC_FILE>
 
 bash .claude/skills/create-spec/scripts/check_unused_fields.sh <SPEC_FILE>
 
+# with --research when the error-rows researcher wrote its file (it always
+# should): every row and shape the spec gained must be the one it researched
 bash .claude/skills/create-spec/scripts/check_update_diff.sh \
+  --research /tmp/<chain>_error_rows.json \
   /tmp/<chain>_base.json <SPEC_FILE> /tmp/update_plan.tsv
 
 # only when the spec sets internal_path anywhere
@@ -303,7 +355,10 @@ Reading `check_update_diff.sh` failures:
 | `not-applied` | the plan declares a change the file does not have | apply it or drop the row |
 | `duplicate-identity` | two apis share a name in one collection, or two error rows or shapes share an id | a real spec defect; rename or merge |
 | `missing-identity` | an error row or shape has no `id` | give it its id |
-| `errors-evidence` | an `errors` ADD or MODIFY without the node software's source as a URL | supply the pinned source, or drop the change |
+| `errors-evidence` | an `errors` ADD or MODIFY whose EVIDENCE isn't the node software's source pinned to a tag or commit, or, for an ADD of one row or shape, isn't that row's own `source` | supply the pinned source, or drop the change |
+| `errors-source` | a row or shape the ADD brings, or a MODIFY's new `source`, names no source or one that isn't pinned | pin it (a release tag or a commit), or drop the row |
+| `errors-placement` | a row or shape added to an existing section has no place in FIELD, or didn't land there | give `first`, `last`, `before:<id>` or `after:<id>`, and put it there |
+| `errors-copy` / `errors-not-researched` | an added row or shape isn't the one in `/tmp/<chain>_error_rows.json`, or the research has no entry with that id | copy it as researched, or drop it |
 | `write-row` | a change to a row that has a write verdict | revert; product approves those, outside update mode |
 | `forbidden-add` | an ADD carries a write verdict, `write_rows`, `inherit` or a disabled row | revert that part; report it instead |
 | `new-spec-errors` | a spec the plan adds carries an `errors` section | drop the section; a new spec gets its family's rows through imports |
@@ -368,6 +423,20 @@ change table, not with prose. Write `pr_body.md` at the repo root:
 | Target | Field | Old → New | Evidence |
 |---|---|---|---|
 <one row per MODIFY row in the plan>
+
+### Error rows
+<the researcher's decision line, node software, floor and the tags checked>
+
+| Row or shape | Interface | Matcher | Verdict | Class / reason | Place | Source |
+|---|---|---|---|---|---|---|
+<one row per errors ADD or MODIFY in the plan, or "none">
+
+- **Production examples:** none in this PR. R&D adds one per row in the ticket
+  before merge (PRD §4.4), and the PR waits for them.
+- **Write verdicts proposed, for product:** <the researcher's list, or "none">
+- **Version conflicts, no row written:** <list, or "none">
+- **Evidence:** the representative replies per matcher, from the researcher's
+  `.md`, in a collapsed `<details>` block.
 
 ### Reported, not changed
 <own-index EXTRA methods, refused disables, parent-fit findings — each with why>

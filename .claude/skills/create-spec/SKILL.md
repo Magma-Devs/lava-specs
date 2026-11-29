@@ -92,7 +92,7 @@ for f in ./*.json; do jq -e --arg i "<MAINNET_INDEX>" 'any((.proposal.specs // [
   - **add-collection** — add one or more `api_collections` (typically a new `api_interface`, e.g. REST alongside an existing jsonrpc) to specs that already exist, changing no spec-level field and no pre-existing collection. This is the right choice for "serve chain X over interface Y too". It runs **Phase 1C — Add-collection mode** below and SKIPS Phases 2–7. Neither of the other existing-file modes can do this: add-testnet's guard rejects it (no index is added, and a pre-existing spec IS modified), and regenerating drops sibling entries — on `btc.json`, whose four entries include BTCT4 and BTCS, a regeneration to the canonical 2-entry shape would delete two live testnets.
   - **base / adapt** — use the existing file as a starting point and regenerate (runs the full Phases 2–7 pipeline). Reach for this only when the spec is structurally wrong — a wrong parent, the wrong interface, a collection layout that cannot be amended.
   - **scratch** — overwrite and regenerate from nothing.
-  - **A spec's `errors` section changes only where update mode's plan declares it.** It holds the chain's error rows, shapes and write rows, which smart-router reads (its per-chain error classification design, PRD on Magma-Devs/smart-router#661). Each row carries evidence and approvals no research pass can reproduce: a pinned node-software source, a reply per matcher, product's approval of every write verdict. add-testnet and add-collection keep the section by construction, and their guards fail any change to it. update keeps it too, apart from the rows its change plan declares, each with the node software's pinned source (Phase 1B, B4): it never removes a row, never touches a write verdict, `write_rows` or `inherit`, and never disables a row. base / adapt and scratch re-derive the file, so they must carry each spec's `errors` section over verbatim, keep every spec that carries one, and give a spec they add none. Phase 6's errors-section guard checks it. create-spec's research writes no error rows yet (MAG-4898 Part 3).
+  - **A spec's `errors` section changes only where update mode's plan declares it.** It holds the chain's error rows, shapes and write rows, which smart-router reads (its per-chain error classification design, PRD on Magma-Devs/smart-router#661). Each row carries evidence and approvals no research pass can reproduce: a pinned node-software source, a reply per matcher, product's approval of every write verdict. add-testnet and add-collection keep the section by construction, and their guards fail any change to it. update keeps it too, apart from the rows its change plan declares, each with the node software's pinned source (Phase 1B, B4): it never removes a row, never touches a write verdict, `write_rows` or `inherit`, and never disables a row. base / adapt and scratch re-derive the file, so they must carry each spec's `errors` section over verbatim, keep every spec that carries one, and give a spec they add none. Phase 6's errors-section guard checks it. Phase 3's `error-rows-researcher` proposes rows from the node software's source (MAG-4898 Part 3). Update mode adds them only as declared plan rows, each copied as researched and pinned to a tag or commit. A new chain's spec gets none, because every row needs a production example before it ships (PRD §4.4) and a new chain has no traffic yet. Its researched rows go to the PR instead, for an update run once the chain serves traffic.
 - If no file matches, this is a new chain — proceed to Phase 2 (the new file will be named `<index-lowercased>.json`).
 
 ## Phase 1A — Add-testnet mode (append a testnet to an existing spec)
@@ -168,7 +168,7 @@ Run this ONLY when the Phase 1 gate selected **update**. It re-researches the ch
 The shape of the mode, in brief — the reference file is authoritative:
 
 - **B1** Resolve `<SPEC_FILE>` (already done in Phase 1) and snapshot the committed file to `/tmp/<chain>_base.json`. Refuse to continue if the working tree already has uncommitted edits to it.
-- **B2** Run **Phase 3 exactly as written** — the same five research agents. Do NOT tell them what the spec already contains: a researcher shown the current method list confirms it instead of enumerating the chain. The diff is mechanical and comes afterwards.
+- **B2** Run **Phase 3 exactly as written** — the same six research agents. Do NOT tell them what the spec already contains: a researcher shown the current method list confirms it instead of enumerating the chain. The diff is mechanical and comes afterwards. The two exceptions are in the reference: the scout gets the spec's imports, and the error-rows researcher gets the spec file, to check the rows it already has.
 - **B3** Diff: `scripts/compare_spec_methods.sh <SPEC_FILE> /tmp/<chain>_methods.txt` for methods (MISSING = the additions; own-index EXTRA = report-only), plus the structural jq scans in the reference for collections, addons, the archive/pruning/GET_EARLIEST_BLOCK triplet and hanging-api timeouts.
 - **B4** Triage every intended change into `/tmp/update_plan.tsv` — `ACTION<TAB>TARGET<TAB>FIELD<TAB>NOTE<TAB>EVIDENCE`. Additions are open-ended; **corrections are limited to the field table in the reference**, and each needs a source. Removals and renames are not expressible.
 - **B5** Dispatch ONE `spec-updater` subagent (`general-purpose`, `model: "opus"`, no isolation) after reading `references/agents/spec-updater.md` fully (observe `END-OF-SPEC-UPDATER-SENTINEL`). It performs surgical `jq` writes only and returns a per-row ledger. Hold the path, never the spec body.
@@ -234,27 +234,28 @@ Ask the user only for what they alone can decide. Do not guess defaults:
 
 If the user is vague ("add Polygon"), ask. Don't proceed until you have at minimum the chain name, mainnet index, and testnet index.
 
-## Phase 3 — Parallel research (5 foreground Agent calls)
+## Phase 3 — Parallel research (6 foreground Agent calls)
 
 Before dispatching, read `references/phase1-research.md` end-to-end (full-read, observe `END-OF-PHASE1-SENTINEL`). It contains the blockchain-analysis framework, third-party-API decision tree, index-naming conventions, and API-discovery patterns that inform how to brief the research agents. Subagents will not read this file themselves — you (the orchestrator) extract the relevant context from it and weave it into each agent prompt's `{chain_name}`, `{docs_url}`, etc. substitutions.
 
-Dispatch five research agents in parallel via a SINGLE message with five Agent tool calls. Each uses `subagent_type: general-purpose`. Dispatch them in the **foreground** (do NOT set `run_in_background`) — the five calls still run concurrently, but the tool-use keeps your turn open until all five return.
+Dispatch six research agents in parallel via a SINGLE message with six Agent tool calls. Each uses `subagent_type: general-purpose`. Dispatch them in the **foreground** (do NOT set `run_in_background`) — the six calls still run concurrently, but the tool-use keeps your turn open until all six return.
 
 **CI foreground rule (mandatory).** In the unattended CI runner there is no interactive event loop: ending a turn with background agents still pending terminates the job and can report success with no spec produced. **Never set `run_in_background`, never call `ScheduleWakeup`, and never end your turn while subagents are still running.** When you have nothing to do but wait, you are waiting, not done.
 
 **Red flag:** "Background agents plus `ScheduleWakeup` saves budget" is wrong for this skill. It loses the unattended run. Use foreground Agent calls and wait for their returns.
 
-Read the five agent prompt files first (full-read with sentinel verification, where applicable):
+Read the six agent prompt files first (full-read with sentinel verification, where applicable):
 
 - `.claude/skills/create-spec/references/agents/api-docs-researcher.md`
 - `.claude/skills/create-spec/references/agents/chain-metadata-researcher.md` (observe `END-OF-AGENT-CHAIN-METADATA-SENTINEL`)
 - `.claude/skills/create-spec/references/agents/upstream-spec-scout.md`
 - `.claude/skills/create-spec/references/agents/plugin-researcher.md`
 - `.claude/skills/create-spec/references/agents/archive-researcher.md` (observe `END-OF-ARCHIVE-RESEARCHER-SENTINEL`)
+- `.claude/skills/create-spec/references/agents/error-rows-researcher.md` (observe `END-OF-ERROR-ROWS-RESEARCHER-SENTINEL`)
 
 Substitute placeholders (`{chain_name}`, `{chain_index_lower}`, `{docs_url}`, `{mainnet_indices_or_known_parents}`, `{public_repo_path}`) with the values gathered in Phase 2 plus any heuristics. `{chain_index_lower}` is the mainnet index lowercased (e.g., `iota` for `IOTA`); it is passed to BOTH `api-docs-researcher` (which names `/tmp/<chain_index_lower>_methods.txt`) AND `upstream-spec-scout` (which names `/tmp/<chain_index_lower>_directives.txt` when a template is found). `{public_repo_path}` is empty unless the user has resolved a lava-specs clone. `{mainnet_rpc_url}` and `{testnet_rpc_url}` are the primary live RPC URLs gathered in Phase 2; pass them to `archive-researcher` for its Layer 2 live probe (empty string if a network has no public RPC). `{chain_family}` and `{api_interface}` are also gathered in Phase 2; pass them to `archive-researcher` so it picks the correct per-family probe recipe.
 
-Dispatch all five in a single message:
+Dispatch all six in a single message:
 
 ```
 Agent(description: "Research api-docs for {chain}", subagent_type: "general-purpose", model: "sonnet", prompt: <api-docs-researcher.md with placeholders substituted>)
@@ -262,9 +263,21 @@ Agent(description: "Research chain metadata for {chain}", subagent_type: "genera
 Agent(description: "Find upstream parent spec for {chain}", subagent_type: "general-purpose", model: "sonnet", prompt: <upstream-spec-scout.md with placeholders substituted>)
 Agent(description: "Detect plugins/extensions for {chain}", subagent_type: "general-purpose", model: "sonnet", prompt: <plugin-researcher.md with placeholders substituted>)
 Agent(description: "Research archive/prune for {chain}", subagent_type: "general-purpose", model: "sonnet", prompt: <archive-researcher.md with placeholders substituted>)
+Agent(description: "Research error rows for {chain}", subagent_type: "general-purpose", model: "sonnet", prompt: <error-rows-researcher.md with placeholders substituted>)
 ```
 
-When all five agents return (the foreground dispatch blocks your turn until they do), collect their reports and **write a consolidated research brief to `/tmp/<chain_index_lower>_research_brief.md`** — this is the file the Phase 4 `spec-builder` subagent reads, so it must be self-contained. From the four non-archive reports, distill what synthesis needs: the method union with per-method source tags (researcher / scout / both), network params (including the resolved `average_block_time`), inheritance/template hints, and the plugin/addon list. Do NOT retain all five full reports in your own context — the brief on disk plus the `/tmp/<chain_index_lower>_methods.txt` and `_directives.txt` files are the handoff. (The archive report is the one exception — it must still be printed verbatim per the requirement immediately below, and its resolved decisions are passed to spec-builder as explicit inputs.)
+The error-rows researcher's placeholders:
+- `<SPEC_FILE>` is the root spec file that holds the mainnet index, or `none` for a new chain.
+- `<interfaces>` is the api interfaces the chain serves, its imports' included. For a new chain, take them from Phase 2's inputs and the scout's parent.
+- `<imports>` is the mainnet entry's `imports` (or the inheritance hint), or `none`.
+- `<requested>` is an error-row change the run's input names, or `none`.
+
+It returns a short block between `=== ERROR ROWS RESEARCHER ===` and `END-OF-ERROR-ROWS-RESEARCHER-SENTINEL`, and writes `/tmp/<chain_index_lower>_error_rows.json` and `.md`. Hold the paths, not the files.
+- **A new chain:** spec-builder never reads them. The rows go to the PR (Phase 7).
+- **Update mode:** B3 and B4 turn them into plan rows (`references/phase1b-update.md`).
+- **A missing return block or file:** re-dispatch the researcher once. If it fails again, the run continues without error rows, and the PR says so.
+
+When all six agents return (the foreground dispatch blocks your turn until they do), collect their reports and **write a consolidated research brief to `/tmp/<chain_index_lower>_research_brief.md`** — this is the file the Phase 4 `spec-builder` subagent reads, so it must be self-contained. From the four reports synthesis uses (every one but the archive and error-rows researchers'), distill what synthesis needs: the method union with per-method source tags (researcher / scout / both), network params (including the resolved `average_block_time`), inheritance/template hints, and the plugin/addon list. Do NOT retain all six full reports in your own context — the brief on disk plus the `/tmp/<chain_index_lower>_methods.txt` and `_directives.txt` files are the handoff. (The archive report is the one exception — it must still be printed verbatim per the requirement immediately below, and its resolved decisions are passed to spec-builder as explicit inputs.)
 
 **Before proceeding to Phase 4, print the archive-researcher's full report to the user verbatim — copy the entire block between `=== ARCHIVE RESEARCHER ===` and `END-OF-ARCHIVE-RESEARCHER-SENTINEL` into your response. Do NOT paraphrase, summarize, or condense any section.**
 
@@ -464,7 +477,7 @@ bash .claude/skills/create-spec/scripts/check_unused_fields.sh <chain>.json
 
 It exits 0 with `RESULT: PASS (no removed fields)` on a clean spec. On a non-zero exit it prints one `REMOVED_FIELD | <file> | <json-path>` line per offender — dispatch the Phase 6 fixer subagent to delete every reported field (do NOT open and edit the spec body yourself), then re-run both this guard and the `jq` check.
 
-Then run the **errors-section guard**, a hard static gate like the one above. A new chain carries no `errors` section: create-spec writes no error rows, and a chain's family rows reach it through `imports`, never as a copy. A regenerated file (base / adapt / scratch over a file on main) keeps every spec on main that carries a section, with that section exactly as on main, and a spec it adds carries none:
+Then run the **errors-section guard**, a hard static gate like the one above. A new chain carries no `errors` section. Its researched rows go to the PR, never into the file, until the chain has traffic, since every row needs a production example (PRD §4.4). Its family's rows reach it through `imports`, never as a copy. A regenerated file (base / adapt / scratch over a file on main) keeps every spec on main that carries a section, with that section exactly as on main, and a spec it adds carries none:
 
 ```bash
 # a new chain (no file on main)
@@ -475,6 +488,13 @@ bash .claude/skills/create-spec/scripts/check_errors_section.sh preserve /tmp/sp
 ```
 
 A FAIL is fixed through the Phase 6 fixer by removing the section (a new chain), or, for a regeneration, by copying each spec's `errors` section from main verbatim and restoring any spec on main that carries one. Never fix it by editing a row.
+
+**A new chain's researched rows go to the PR.** When the Phase 3 error-rows researcher's decision is `rows`, write `error_rows_comment.md` at the repo root:
+- **Heading:** `## Error rows (researched, not in this spec)`.
+- **First line:** a new chain gets no `errors` section, because every row needs a production example (PRD §4.4) and the chain has no traffic yet. An update run adds these rows once it does.
+- **Then:** `/tmp/<chain_index_lower>_error_rows.md` as written, followed by the JSON file's `rows` and `shapes` in one fenced `json` block.
+
+In CI, `create_spec.yml` posts the file as a PR comment once the PR opens. In an interactive run, print it for the user. In both, add one line to the PR body: `Error rows: <n> researched; see the "Error rows" comment.`, or `Error rows: none (<the decision line>)`.
 
 Update mode doesn't run this gate: its change plan may declare changes to error rows, so B6b's `check_update_diff.sh` checks every change to the section against the plan instead.
 
@@ -844,6 +864,12 @@ If a phase was skipped (e.g., Phase 8 skipped because user didn't supply node UR
 - ✓ Testnet spec inherits correctly                      (single-file pattern; Phase 11 reviewer confirmed)
 - ✓ Chain IDs verified for mainnet AND testnet           (Phase 6 dual curl + Phase 8 probe)
 - ~ Both tested on respective networks                   (Phase 8 probed all node URLs provided per variant)
+
+#### Error rows
+- ✓ Node software researched from source                 (Phase 3 error-rows researcher: <decision>, <n> rows, <n> shapes, checked at <tags>)
+- ✓ Rows reach the spec only as declared                 (new chain: none, Phase 7's errors-section guard; update mode: B6b's declared rows, pinned and copied as researched)
+- ☐ Production example per row                           (R&D adds one per row in the ticket before merge, PRD §4.4; never in this repo)
+- ☐ Write verdicts proposed: <n>                          (product approves each, outside this run)
 
 #### Governance Prep (out of skill scope — manual reminder)
 - ☐ Proposal JSON formatted correctly                    (the file produced has the `{ "proposal": { "specs": [ … ] } }` wrapper — no title/description/deposit)

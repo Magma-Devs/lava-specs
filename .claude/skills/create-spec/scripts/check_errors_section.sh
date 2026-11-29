@@ -20,8 +20,8 @@
 #
 #   check_errors_section.sh none <candidate.json>
 #       No spec in candidate carries an `errors` section. For a file create-spec wrote
-#       itself: it does not write error rows, and a chain's family rows reach it through
-#       `imports`, never as a copy.
+#       itself: a new chain's researched rows go to its PR, not its file, until it has
+#       traffic, and a chain's family rows reach it through `imports`, never as a copy.
 #
 # Exit: 0 PASS · 1 FAIL · 2 usage or unparseable input.
 set -euo pipefail
