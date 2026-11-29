@@ -37,7 +37,7 @@ The one root JSON that is not a spec. For each `schema_version` of a spec's `err
 { "schema_versions": { "1": { "min_router": "v1.8.0" } } }
 ```
 
-A `schema_version` changes only when an older router can't read the format. The spec guards and the spec pipeline leave this file out, and the spec loaders read it as a proposal with no specs.
+A `schema_version` changes only when an older router can't read the format. The spec guards leave this file out, the spec pipeline doesn't start for it and its fix pass can't change it, and the spec loaders read it as a proposal with no specs.
 
 ## Skill-assisted workflow
 
