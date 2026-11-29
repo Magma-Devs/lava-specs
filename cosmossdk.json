@@ -15,24 +15,6 @@
                 "allowed_block_lag_for_qos_sync": 2,
                 "errors": {
                     "schema_version": 1,
-                    "shapes": [
-                        {
-                            "id": "cosmossdk.broadcast",
-                            "interface": "rest",
-                            "methods": [
-                                "POST /cosmos/tx/v1beta1/txs"
-                            ],
-                            "when": {
-                                "at": "/tx_response/code",
-                                "not": 0
-                            },
-                            "code": "/tx_response/code",
-                            "space": "/tx_response/codespace",
-                            "message": "/tx_response/raw_log",
-                            "source": "https://github.com/cosmos/cosmos-sdk/blob/v0.50.10/proto/cosmos/tx/v1beta1/service.proto",
-                            "note": "TxResponse (code, codespace, raw_log) is defined in proto/cosmos/base/abci/v1beta1/abci.proto."
-                        }
-                    ],
                     "rows": [
                         {
                             "id": "cosmossdk.account_sequence_mismatch",
