@@ -59,6 +59,7 @@ You are a subagent dispatched by the create-spec orchestrator to research the er
    - Read `protocol/common/error_registry.go` at smart-router main's current commit, so the commit you record is the one you read: `curl -s https://api.github.com/repos/Magma-Devs/smart-router/commits/main | jq -r .sha` gives it, then fetch `https://raw.githubusercontent.com/Magma-Devs/smart-router/<commit>/protocol/common/error_registry.go`.
    - The family is the chain's own entry in `rootChainFamilies`. Otherwise it is the family of its first import that has one (`resolveChainFamily`), followed import by import.
    - The family's name is what the `ChainFamily` `String()` method returns: `Solana`, `Bitcoin`, `CosmosSDK`, `TON`….
+   - The family's token is what `ChainFamilyToken` returns, in `protocol/common/spec_validation_exports.go` at the same commit: the name upper-cased (`SOLANA`, `BITCOIN`, `TON`), except `COSMOS` for CosmosSDK and `ZKEVM` for PolygonZkEVM. A chain's own verdict names carry it (Step 2, item 3).
    - Record `router_family` and the commit you read it at. A chain with no family can name only router-owned verdicts (Step 2, item 3).
 
 ## Step 2 — Research, one interface at a time
@@ -71,8 +72,8 @@ For each interface in `<interfaces>` the node software serves, read where the no
 2. **`interface`**: one interface the chain serves, or a list of them when the node answers the same way on each.
    - **`methods`**: when the node documents the answer for some apis only. Use the api's identity: `"POST /transactions"` on REST, `service/Method` on gRPC, the root field on GraphQL.
 3. **The verdict (`error`)**:
-   - **The chain's own verdict:** `CHAIN_<FAMILY>_<NAME>` or `NODE_<FAMILY>_<NAME>`, where `<FAMILY>` is the router family uppercased (`CHAIN_COSMOSSDK_…`, `NODE_SOLANA_UNHEALTHY`). It takes a `class` and, where the class has one, a `reason`.
-   - **A verdict the router already owns,** with no `class` and no `reason`. Choose one only when a row already in lava-specs names it for the same meaning (`CHAIN_STATE_PRUNED`, `CHAIN_BLOCK_NOT_FOUND`, `CHAIN_NONCE_TOO_LOW`). smart-router's validator (`cmd/specvalidate`, on its main) checks each verdict against the router's registry; until lava-specs CI runs it, the rows already in lava-specs are the reference.
+   - **The chain's own verdict:** `CHAIN_<TOKEN>_<NAME>` or `NODE_<TOKEN>_<NAME>`, where `<TOKEN>` is the family's token from Step 1 (`CHAIN_COSMOS_…`, `NODE_SOLANA_UNHEALTHY`). smart-router's validator refuses any other prefix, `CHAIN_COSMOSSDK_…` included. It takes a `class` and, where the class has one, a `reason`. A name the registry already holds declares its `Class` and `Reason` in `protocol/common/error_codes.go`, at the same commit: use exactly those.
+   - **A verdict the router already owns,** with no `class` and no `reason`. A registered verdict with no `Class` in `error_codes.go` is the router's own. Choose one only when it means the same thing, as a row already in lava-specs naming it shows (`CHAIN_STATE_PRUNED`, `CHAIN_BLOCK_NOT_FOUND`, `CHAIN_NONCE_TOO_LOW`). smart-router's validator (`cmd/specvalidate`, on its main) refuses a class on a router-owned verdict, and any class or reason but the declared one on a chain's own. lava-specs CI doesn't run it yet, so hold your rows to those rules yourself.
    - **Never name** `PROTOCOL_*`, `UNKNOWN_ERROR`, `NODE_RATE_LIMITED`, `NODE_LIMIT_EXCEEDED`, `PROTOCOL_RATE_LIMITED`, `NODE_UNAUTHORIZED`, `NODE_ACCESS_DENIED` or `CHAIN_TX_ALREADY_KNOWN` (PRD §4.2).
    - One verdict name has one class and one reason across all of the chain's rows.
 4. **`class` and `reason`** (PRD §2.3), the meaning, never a bare "retryable":
@@ -102,6 +103,7 @@ For each interface in `<interfaces>` the node software serves, read where the no
 8. **`note`**: optional, one line, never a production claim.
 9. **Shapes**: give one only when the node software puts its errors outside the interface's standard place (PRD §2.4). Examples: a REST error body with its own `code` and `message` fields; an error code inside a 2xx answer, read with `when`.
    - **What a shape has:** an `id`, one `interface`, `code` (a JSON Pointer, RFC 6901), optional `message`, `space`, `methods` and `when` (`at` plus `equals` or `not`), and a pinned `source`.
+   - **Not for a Cosmos SDK broadcast refusal:** REST `POST /cosmos/tx/v1beta1/txs`'s `tx_response.code` and gRPC `BroadcastTx`. The router reads those itself: a refusal needs two checks, a code other than 0 and a height of 0, and a shape's `when` takes one. Write no shape for it, and say so in the report.
 10. **Evidence**: for every matcher, and every alternative inside a `regex`, give a representative reply.
     - Build it from the message template filled in with an example value, or copy it from the node software's own test fixtures.
     - Name the version it came from and the URL you built it from. The versions checked live here, not in the row.
