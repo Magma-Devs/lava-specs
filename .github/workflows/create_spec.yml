@@ -351,25 +351,33 @@ jobs:
               boot/probe/review phases after the PR opens.
             - B2 runs the FULL Phase 3 research fan-out, blind to the current spec. Do not tell
               the research agents what the spec already contains; the diff is mechanical and
-              happens at B3.
+              happens at B3. The two exceptions are the reference's: upstream-spec-scout gets
+              the spec's imports, and error-rows-researcher gets the spec file.
             - The change plan MUST be written to `/tmp/update_plan.tsv` — a CI step re-runs the
               guard against that exact path and fails the run (no PR) if it is missing or does
               not match the file you ship.
             - Additions are open-ended. Corrections are limited to the field table in the
               reference and each needs a source in the EVIDENCE column. Removals and renames are
               not expressible: report them instead.
-            - Error rows (the reference's "Error rows"): change one only when the inputs above
-              name the change and its source, and declare it with the node software's pinned
-              source URL as EVIDENCE. Never remove a row, and never add or change a write
-              verdict, write_rows, inherit or a disabled row: report those instead.
+            - Error rows (the reference's "Error rows"):
+              - Every change comes from the error-rows researcher's candidates, in
+                /tmp/${{ steps.branch.outputs.index_lower }}_error_rows.json. Pass any error-row
+                change the inputs above name to it as <requested>.
+              - Copy each row or shape as researched. Its ADD gives the research's placement in
+                FIELD and its own pinned source as EVIDENCE. A section added whole is
+                "schema_version": 1, the version the router reads.
+              - Never remove a row, and never add or change a write verdict, write_rows,
+                inherit or a disabled row: report those instead.
+              - Production examples are R&D's, in the ticket. Never put one in this repository.
             - There is NO human available. At every STOP-and-ask gate, auto-decide with the
               conservative default, and record the decision for the PR body.
             - Before finishing you MUST run and PASS, on ${{ steps.spec.outputs.spec }}:
                 jq empty ${{ steps.spec.outputs.spec }}
                 bash .claude/skills/create-spec/scripts/check_unused_fields.sh ${{ steps.spec.outputs.spec }}
                 git show HEAD:${{ steps.spec.outputs.spec }} > /tmp/spec_base.json
-                bash .claude/skills/create-spec/scripts/check_update_diff.sh /tmp/spec_base.json ${{ steps.spec.outputs.spec }} /tmp/update_plan.tsv
-              Fix the file or the plan until it passes.
+                bash .claude/skills/create-spec/scripts/check_update_diff.sh --research /tmp/${{ steps.branch.outputs.index_lower }}_error_rows.json /tmp/spec_base.json ${{ steps.spec.outputs.spec }} /tmp/update_plan.tsv
+              Fix the file or the plan until it passes. If the error-rows researcher wrote no file,
+              run the guard without --research; the plan then changes no error rows.
             - Do NOT run git. Write pr_body.md at the repo root using the update-mode template in
               phase1b-update.md ("The PR"), filling the ENDPOINTS block with the RPC URLs you
               probed so the pipeline can boot the router.
@@ -460,6 +468,12 @@ jobs:
             - Track every auto-decision you make and the sources you relied on
               (docs URLs, RPC node URLs probed, upstream parent spec, other refs).
             - Do NOT perform any git operations. The workflow handles commit/push/PR.
+            - Error rows: Phase 3 dispatches the error-rows researcher too. A new chain's spec
+              gets no errors section: it has no traffic yet, and every row needs a production
+              example before it ships. A regeneration of a file on main carries each spec's
+              section over verbatim. When the researcher's decision is `rows`, write
+              error_rows_comment.md at the repo root as SKILL.md's Phase 7 says. The workflow
+              posts it as a PR comment.
 
             When the pipeline is complete, write a file `pr_body.md` at the repo
             root with EXACTLY this structure, filled in:
@@ -496,6 +510,8 @@ jobs:
             testnet: <comma-separated testnet RPC URLs, or leave blank if none>
             -->
             - **Upstream parent spec:** <parent spec imported, if any>
+            - **Error rows:** <`<n> researched; see the "Error rows" comment.`, or `none (<the
+              researcher's decision line>)`>
 
             ### Calculations table
             <the Phase-4 network-params calculations table>
@@ -563,8 +579,8 @@ jobs:
 
       # Errors-section safety net (MAG-4898), every mode but update. The file the agent wrote
       # keeps each spec's `errors` section exactly as the branch point has it, and a new chain's
-      # file carries none: create-spec writes no error rows, and a chain's family rows reach it
-      # through imports, never as a copy. The add-testnet and add-collection guards below also
+      # file carries none: its researched rows go to a PR comment until it has traffic, and a
+      # chain's family rows reach it through imports, never as a copy. The add-testnet and add-collection guards below also
       # fail a changed section; this one also covers a new chain and a regeneration (base /
       # adapt / scratch), which have no other guard. Update mode may change the rows its plan
       # declares, so its declared-diff guard below checks the section against the plan
@@ -608,6 +624,7 @@ jobs:
         if: ${{ steps.mode.outputs.mode == 'update' }}
         env:
           SPEC: ${{ steps.verify.outputs.spec }}
+          INDEX_LOWER: ${{ steps.branch.outputs.index_lower }}
         run: |
           set -euo pipefail
           if [ ! -s /tmp/update_plan.tsv ]; then
@@ -618,8 +635,18 @@ jobs:
           cat /tmp/update_plan.tsv
           echo "-------------------"
           git show HEAD:"$SPEC" > /tmp/spec_base.json
+          # The copy check (MAG-4898): every error row or shape the agent added is the one
+          # the error-rows researcher wrote. A plan that changes error rows with no research
+          # file has nothing to check them against, so it fails.
+          research=()
+          if [ -s "/tmp/${INDEX_LOWER}_error_rows.json" ]; then
+            research=(--research "/tmp/${INDEX_LOWER}_error_rows.json")
+          elif grep -q '|X:errors' /tmp/update_plan.tsv; then
+            echo "::error::the plan changes error rows, but /tmp/${INDEX_LOWER}_error_rows.json (the error-rows researcher's file) is missing."
+            exit 1
+          fi
           bash .claude/skills/create-spec/scripts/check_update_diff.sh \
-            /tmp/spec_base.json "$SPEC" /tmp/update_plan.tsv
+            ${research[@]+"${research[@]}"} /tmp/spec_base.json "$SPEC" /tmp/update_plan.tsv
 
       # Add-collection safety net, the analogue of the preservation guard above and
       # NOT interchangeable with it: an add-collection run adds no spec index and DOES
@@ -684,7 +711,10 @@ jobs:
           path: |
             ${{ steps.run.outputs.execution_file }}
             pr_body.md
+            error_rows_comment.md
             /tmp/update_plan.tsv
+            /tmp/${{ steps.branch.outputs.index_lower }}_error_rows.json
+            /tmp/${{ steps.branch.outputs.index_lower }}_error_rows.md
           if-no-files-found: warn
           retention-days: 5
 
@@ -736,8 +766,21 @@ jobs:
             add_collection) title="feat(spec): add api_collections to ${chain} spec" ;;
             *)           title="feat(spec): add ${chain} chain spec" ;;
           esac
-          gh pr create \
+          pr_url=$(gh pr create \
             --base main \
             --head "$branch" \
             --title "$title" \
-            --body-file pr_body.md
+            --body-file pr_body.md)
+          echo "$pr_url"
+
+          # A new chain's researched error rows (MAG-4898): not in the spec until the chain has
+          # traffic, so they reach the PR as a comment. A comment is capped like a body.
+          if [ -s error_rows_comment.md ]; then
+            if [ "$(wc -c < error_rows_comment.md)" -gt "$MAX" ]; then
+              head -c "$MAX" error_rows_comment.md > error_rows_comment.trunc.md
+              printf '\n\n> **⚠️ Truncated** at %s chars. The whole file is in the run transcript artifact: %s\n' "$MAX" "$RUN_URL" >> error_rows_comment.trunc.md
+              mv error_rows_comment.trunc.md error_rows_comment.md
+            fi
+            gh pr comment "$pr_url" --body-file error_rows_comment.md \
+              || echo "::warning::could not post the error rows comment; error_rows_comment.md is in the run transcript artifact."
+          fi

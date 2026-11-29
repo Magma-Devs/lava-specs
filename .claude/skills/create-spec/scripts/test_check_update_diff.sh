@@ -154,17 +154,17 @@ echo "$OUT" | grep -q "RESULT: FAIL" || fail "empty-json: did not fail closed"
 echo "empty-json: OK"
 
 # The `errors` section (MAG-4898): rows and shapes are keyed by id. Update mode may refresh a
-# row only as the plan declares it, with the node software's source as a URL; it may never
-# drop a row, the section, a write verdict or write_rows.
+# row only as the plan declares it, with the node software's source pinned to a tag or commit;
+# it may never drop a row, the section, a write verdict or write_rows.
 ERR='{"schema_version":1,
-  "shapes":[{"id":"demo.rest","interface":"rest","code":"/code","message":"/message","source":"https://example.invalid/node/v1/rest.go"}],
+  "shapes":[{"id":"demo.rest","interface":"rest","code":"/code","message":"/message","source":"https://github.com/example/node/blob/v1.0.0/rest.go"}],
   "rows":[
-    {"id":"demo.one","interface":"jsonrpc","code":-32001,"error":"CHAIN_STATE_PRUNED","source":"https://example.invalid/node/v1/errors.go"},
-    {"id":"demo.two","interface":"jsonrpc","contains":"not found","error":"CHAIN_DEMO_NOT_FOUND","class":"C3","reason":"not_found","source":"https://example.invalid/node/v1/errors.go"},
-    {"id":"demo.three","interface":"jsonrpc","code":-32010,"error":"CHAIN_DEMO_LIMIT","class":"C2","source":"https://example.invalid/node/v1/errors.go"}]}'
+    {"id":"demo.one","interface":"jsonrpc","code":-32001,"error":"CHAIN_STATE_PRUNED","source":"https://github.com/example/node/blob/v1.0.0/errors.go"},
+    {"id":"demo.two","interface":"jsonrpc","contains":"not found","error":"CHAIN_DEMO_NOT_FOUND","class":"C3","reason":"not_found","source":"https://github.com/example/node/blob/v1.0.0/errors.go"},
+    {"id":"demo.three","interface":"jsonrpc","code":-32010,"error":"CHAIN_DEMO_LIMIT","class":"C2","source":"https://github.com/example/node/blob/v1.0.0/errors.go"}]}'
 EB="$TDIR/errors_base.json"
 jq --argjson e "$ERR" '.proposal.specs[0].errors = $e' "$F/update_base.json" > "$EB"
-SRC="https://example.invalid/node/v2/errors.go"
+SRC="https://github.com/example/node/blob/v2.0.0/errors.go"
 R1='S:DEMO|X:errors|R:demo.one'
 R2='S:DEMO|X:errors|R:demo.two'
 SX='S:DEMO|X:errors'
@@ -184,24 +184,157 @@ C=$(mutate changed "$E0.rows[0].code = -32002")
 expect "errors undeclared edit" 1 "$C" '' "undeclared-modify|$R1|'code'"
 expect "errors declared edit" 0 "$C" "MODIFY\t$R1\tcode\trow fix\t$SRC\n"
 expect "errors probe evidence" 1 "$C" "MODIFY\t$R1\tcode\trow fix\tprobe:-32002 on node1\n" "errors-evidence|$R1"
+# A source names the code a reviewer checked: a branch moves, so a URL that names no tag or
+# commit isn't one.
+expect "errors unpinned evidence" 1 "$C" "MODIFY\t$R1\tcode\trow fix\thttps://github.com/example/node/blob/main/errors.go\n" "errors-evidence|$R1"
+expect "errors evidence off the repository" 1 "$C" "MODIFY\t$R1\tcode\trow fix\thttps://docs.example.com/errors\n" "errors-evidence|$R1"
+C=$(mutate bumped "$E0.rows[0].source = \"$SRC\"")
+expect "errors source bumped" 0 "$C" "MODIFY\t$R1\tsource\tv1 -> v2\t$SRC\n"
+C=$(mutate branch "$E0.rows[0].source = \"https://github.com/example/node/blob/master/errors.go\"")
+expect "errors source moved to a branch" 1 "$C" "MODIFY\t$R1\tsource\tto master\t$SRC\n" "errors-source|$R1"
 expect "errors section dropped" 1 "$(mutate dropped "del($E0)")" '' "removed-target|$SX"
 expect "errors row removed" 1 "$(mutate rowgone "del($E0.rows[1])")" '' "removed-target|$R2"
 
-# Inserting a row is the ADD's to declare, wherever it lands; the rows already there keep
-# their order, so no row_order change is reported, and --emit seeds none.
-NEWROW='{"id":"demo.new","interface":"jsonrpc","code":-32020,"error":"CHAIN_DEMO_LIMIT","class":"C2","source":"https://example.invalid/node/v2/errors.go"}'
+# Inserting a row is the ADD's to declare, with its place in the section's own rows (the first
+# matching row wins), and its own source as EVIDENCE. The rows already there keep their order,
+# so no row_order change is reported.
+NEWROW="{\"id\":\"demo.new\",\"interface\":\"jsonrpc\",\"code\":-32020,\"error\":\"CHAIN_DEMO_LIMIT\",\"class\":\"C2\",\"source\":\"$SRC\"}"
+NR="$SX|R:demo.new"
 C=$(mutate inserted "$E0.rows |= .[0:1] + [$NEWROW] + .[1:]")
-expect "errors row inserted" 0 "$C" "ADD\t$SX|R:demo.new\t-\tnew code\t$SRC\n"
-expect "errors row inserted, no source" 1 "$C" "ADD\t$SX|R:demo.new\t-\tnew code\t-\n" "errors-evidence|$SX|R:demo.new"
-"$SCRIPT" --emit "$EB" "$C" | grep -q 'row_order' && fail "errors emit: an insertion seeded a row_order MODIFY"
+expect "errors row inserted" 0 "$C" "ADD\t$NR\tafter:demo.one\tnew code\t$SRC\n"
+expect "errors row inserted, the same place named twice" 0 "$C" "ADD\t$NR\tbefore:demo.two\tnew code\t$SRC\n"
+expect "errors row inserted, no place" 1 "$C" "ADD\t$NR\t-\tnew code\t$SRC\n" "errors-placement|$NR|FIELD says '-', but it landed at after:demo.one"
+expect "errors row inserted, wrong place" 1 "$C" "ADD\t$NR\tfirst\tnew code\t$SRC\n" "errors-placement|$NR"
+expect "errors row inserted, no source" 1 "$C" "ADD\t$NR\tafter:demo.one\tnew code\t-\n" "errors-evidence|$NR"
+expect "errors row inserted, another source" 1 "$C" "ADD\t$NR\tafter:demo.one\tnew code\thttps://github.com/example/node/blob/v3.0.0/errors.go\n" "errors-evidence|$NR|EVIDENCE"
+C=$(mutate unpinned "$E0.rows += [$NEWROW | .source = \"https://github.com/example/node/blob/develop/errors.go\"]")
+expect "errors row added with a branch source" 1 "$C" "ADD\t$NR\tlast\tnew code\thttps://github.com/example/node/blob/develop/errors.go\n" "errors-source|$NR"
+C=$(mutate nosource "$E0.rows += [$NEWROW | del(.source)]")
+expect "errors row added with no source" 1 "$C" "ADD\t$NR\tlast\tnew code\t$SRC\n" "errors-source|$NR"
+# Place decides which replies a row reads: code -32010 with "too many" is the specific row and
+# must run before demo.three, which matches -32010 alone. Appended after it, it never matches.
+SPECIFIC="{\"id\":\"demo.too_many\",\"interface\":\"jsonrpc\",\"code\":-32010,\"contains\":\"too many\",\"error\":\"CHAIN_DEMO_LIMIT\",\"class\":\"C2\",\"source\":\"$SRC\"}"
+NS="$SX|R:demo.too_many"
+C=$(mutate specific_first "$E0.rows |= .[0:2] + [$SPECIFIC] + .[2:]")
+expect "errors specific row before the general one" 0 "$C" "ADD\t$NS\tbefore:demo.three\tbefore the code-only row\t$SRC\n"
+C=$(mutate specific_last "$E0.rows += [$SPECIFIC]")
+expect "errors specific row after the general one" 1 "$C" "ADD\t$NS\tbefore:demo.three\tbefore the code-only row\t$SRC\n" "errors-placement|$NS|FIELD says 'before:demo.three', but it landed at after:demo.three"
+# A place names the row right next to it once every added row is in, so only one row can be
+# `last`: two rows appended at the end chain, after:<the section's last row>, then after:<the first>.
+ROW_A="{\"id\":\"demo.a\",\"interface\":\"jsonrpc\",\"code\":-32030,\"error\":\"CHAIN_DEMO_LIMIT\",\"class\":\"C2\",\"source\":\"$SRC\"}"
+ROW_B="{\"id\":\"demo.b\",\"interface\":\"jsonrpc\",\"code\":-32031,\"error\":\"CHAIN_DEMO_LIMIT\",\"class\":\"C2\",\"source\":\"$SRC\"}"
+C=$(mutate two_appended "$E0.rows += [$ROW_A, $ROW_B]")
+expect "errors two rows appended, chained" 0 "$C" "ADD\t$SX|R:demo.a\tafter:demo.three\tappended\t$SRC\nADD\t$SX|R:demo.b\tafter:demo.a\tappended\t$SRC\n"
+expect "errors two rows appended, both last" 1 "$C" "ADD\t$SX|R:demo.a\tlast\tappended\t$SRC\nADD\t$SX|R:demo.b\tlast\tappended\t$SRC\n" "errors-placement|$SX|R:demo.a|FIELD says 'last', but it landed at after:demo.three"
+# A shape has a place too: the first shape that applies wins. --emit seeds a shape's place.
+SHAPE="{\"id\":\"demo.broadcast\",\"interface\":\"rest\",\"methods\":[\"POST /tx\"],\"when\":{\"at\":\"/code\",\"not\":0},\"code\":\"/code\",\"message\":\"/log\",\"source\":\"$SRC\"}"
+NSH="$SX|SH:demo.broadcast"
+C=$(mutate shape_first "$E0.shapes |= [$SHAPE] + .")
+expect "errors shape inserted" 0 "$C" "ADD\t$NSH\tbefore:demo.rest\tthe broadcast path first\t$SRC\n"
+expect "errors shape inserted, wrong place" 1 "$C" "ADD\t$NSH\tlast\tthe broadcast path first\t$SRC\n" "errors-placement|$NSH|FIELD says 'last', but it landed at first"
+"$SCRIPT" --emit "$EB" "$C" | grep -qF "$(printf 'ADD\t%s\tfirst\t-\t%s' "$NSH" "$SRC")" || fail "errors shape emit: no place seeded"
+echo "errors shape emit: OK"
+expect "errors shape inserted, another source" 1 "$C" "ADD\t$NSH\tbefore:demo.rest\tthe broadcast path first\thttps://github.com/example/node/blob/v3.0.0/rest.go\n" "errors-evidence|$NSH|EVIDENCE"
+C=$(mutate shape_branch "$E0.shapes += [$SHAPE | .source = \"https://github.com/example/node/blob/develop/rest.go\"]")
+expect "errors shape added with a branch source" 1 "$C" "ADD\t$NSH\tlast\ta branch\t$SRC\n" "errors-source|$NSH"
+
+# A section the plan adds whole keeps its rows in the order written; each row's source is pinned.
+run "$F/update_base.json" "$EB" "$(plan "ADD\t$SX\t-\tthe section\t$SRC\n")"
+[ "$RC" -eq 0 ] || fail "errors section added: exit=$RC ($OUT)"
+echo "errors section added: OK"
+jq "$E0.rows[2].source = \"https://github.com/example/node/blob/master/errors.go\"" "$EB" > "$TDIR/errors_section_branch.json"
+run "$F/update_base.json" "$TDIR/errors_section_branch.json" "$(plan "ADD\t$SX\t-\tthe section\t$SRC\n")"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "errors-source|$SX|R:demo.three" || fail "errors section added, a branch source: exit=$RC ($OUT)"
+echo "errors section added, a branch source: OK"
+jq "del($E0.schema_version)" "$EB" > "$TDIR/errors_section_unversioned.json"
+run "$F/update_base.json" "$TDIR/errors_section_unversioned.json" "$(plan "ADD\t$SX\t-\tthe section\t$SRC\n")"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "errors-schema-version|$SX|" || fail "errors section added, no schema_version: exit=$RC ($OUT)"
+echo "errors section added, no schema_version: OK"
+jq "$E0.schema_version = 2" "$EB" > "$TDIR/errors_section_v2.json"
+run "$F/update_base.json" "$TDIR/errors_section_v2.json" "$(plan "ADD\t$SX\t-\tthe section\t$SRC\n")"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "errors-schema-version|$SX|an added section has \"schema_version\": 1, the version the router reads, not 2" || fail "errors section added, schema_version 2: exit=$RC ($OUT)"
+echo "errors section added, schema_version 2: OK"
+
+# --emit seeds an insertion's place and source, and no row_order MODIFY.
+C=$(mutate inserted "$E0.rows |= .[0:1] + [$NEWROW] + .[1:]")
+"$SCRIPT" --emit "$EB" "$C" > "$TDIR/errors_emitted.tsv"
+grep -q 'row_order' "$TDIR/errors_emitted.tsv" && fail "errors emit: an insertion seeded a row_order MODIFY"
+grep -qF "$(printf 'ADD\t%s\tafter:demo.one\t-\t%s' "$NR" "$SRC")" "$TDIR/errors_emitted.tsv" || fail "errors emit: no place or source seeded ($(cat "$TDIR/errors_emitted.tsv"))"
+run "$EB" "$C" "$TDIR/errors_emitted.tsv"
+[ "$RC" -eq 0 ] || fail "errors emit roundtrip: exit=$RC ($OUT)"
 echo "errors emit: OK"
+
+# --research: the rows update mode adds are the error-rows researcher's, as written.
+printf '%s' "{\"rows\": [$NEWROW], \"shapes\": [], \"placement\": {\"demo.new\": \"after:demo.one\"}}" > "$TDIR/research_same.json"
+jq '.rows[0].code = -32021' "$TDIR/research_same.json" > "$TDIR/research_other.json"
+printf '%s' '{"rows": [], "shapes": []}' > "$TDIR/research_none.json"
+P=$(plan "ADD\t$NR\tafter:demo.one\tnew code\t$SRC\n")
+research() {  # research <label> <rc> <research file> [<row prefix>]
+  set +e; OUT=$("$SCRIPT" --research "$3" "$EB" "$C" "$P" 2>&1); RC=$?; set -e
+  [ "$RC" -eq "$2" ] || fail "$1: exit=$RC want $2 ($OUT)"
+  if [ -n "${4:-}" ]; then echo "$OUT" | grep -qF "$4" || fail "$1: missing '$4' ($OUT)"; fi
+  echo "$1: OK"
+}
+research "errors research copy" 0 "$TDIR/research_same.json" "researched|$NR"
+research "errors research, the row edited" 1 "$TDIR/research_other.json" "errors-copy|$NR"
+research "errors research, a row nobody researched" 1 "$TDIR/research_none.json" "errors-not-researched|$NR"
+# The research's place is the row's FIELD, and a row it gives no place fails.
+jq '.placement["demo.new"] = "before:demo.three"' "$TDIR/research_same.json" > "$TDIR/research_placed.json"
+research "errors research, FIELD not the research's place" 1 "$TDIR/research_placed.json" "errors-placement|$NR|FIELD says 'after:demo.one', but the research places it at 'before:demo.three'"
+jq 'del(.placement)' "$TDIR/research_same.json" > "$TDIR/research_unplaced.json"
+research "errors research, no place" 1 "$TDIR/research_unplaced.json" "errors-placement|$NR|the research file gives it no placement"
+# A shape is copied as researched too.
+C=$(mutate shape_first "$E0.shapes |= [$SHAPE] + .")
+P=$(plan "ADD\t$NSH\tbefore:demo.rest\tthe broadcast path first\t$SRC\n")
+printf '%s' "{\"rows\": [], \"shapes\": [$SHAPE], \"placement\": {\"demo.broadcast\": \"before:demo.rest\"}}" > "$TDIR/research_shape.json"
+research "errors research, a shape copy" 0 "$TDIR/research_shape.json" "researched|$NSH"
+jq '.shapes[0].message = "/msg"' "$TDIR/research_shape.json" > "$TDIR/research_shape_other.json"
+research "errors research, the shape edited" 1 "$TDIR/research_shape_other.json" "errors-copy|$NSH"
+# A section the plan adds whole holds the research's rows and shapes in its order (the first
+# matching row wins), leaving out any it doesn't add, and nothing but schema_version, rows and
+# shapes.
+jq '{rows: .proposal.specs[0].errors.rows, shapes: .proposal.specs[0].errors.shapes}' "$EB" > "$TDIR/research_section.json"
+jq '.rows |= reverse' "$TDIR/research_section.json" > "$TDIR/research_section_reversed.json"
+PS=$(plan "ADD\t$SX\t-\tthe section\t$SRC\n")
+section() {  # section <label> <rc> <research file> <candidate> [<expected line>]
+  set +e; OUT=$("$SCRIPT" --research "$3" "$F/update_base.json" "$4" "$PS" 2>&1); RC=$?; set -e
+  [ "$RC" -eq "$2" ] || fail "$1: exit=$RC want $2 ($OUT)"
+  if [ -n "${5:-}" ]; then echo "$OUT" | grep -qF "$5" || fail "$1: missing '$5' ($OUT)"; fi
+  echo "$1: OK"
+}
+section "errors research section, in order" 0 "$TDIR/research_section.json" "$EB"
+section "errors research section, another order" 1 "$TDIR/research_section_reversed.json" "$EB" "errors-order|$SX|its rows run demo.one,demo.two,demo.three, but the research orders them demo.three,demo.two,demo.one"
+jq "del($E0.rows[1])" "$EB" > "$TDIR/errors_section_two.json"
+section "errors research section, a candidate left out" 0 "$TDIR/research_section.json" "$TDIR/errors_section_two.json"
+jq "$E0.plain_text = {\"methods\": [\"eth_call\"]}" "$EB" > "$TDIR/errors_section_plain.json"
+section "errors research section, a key the research has none of" 1 "$TDIR/research_section.json" "$TDIR/errors_section_plain.json" "errors-copy|$SX|an added section carries schema_version, rows and shapes only; it also has plain_text"
+
+# --pinned reads a URL the way the rules above do.
+"$SCRIPT" --pinned \
+  https://github.com/anza-xyz/agave/blob/v2.1.0/rpc-client-api/src/custom_error.rs \
+  https://github.com/XRPLF/rippled/blob/3.4.1/src/libxrpl/protocol/TER.cpp \
+  "https://github.com/near/nearcore/blob/2.3.0/chain/jsonrpc-primitives/src/types/blocks.rs#L12" \
+  https://github.com/ton-blockchain/ton/blob/v2024.10/tonlib/tonlib/TonlibClient.cpp \
+  https://github.com/example/node/blob/0123456789abcdef0123456789abcdef01234567/errors.go \
+  https://github.com/example/node/blob/deadbeefcafe/errors.go \
+  https://gitlab.com/example/group/node/-/blob/v1.2.3/errors.go \
+  https://raw.githubusercontent.com/example/node/v1.2.3/errors.go > /dev/null \
+  || fail "pinned: a pinned URL was refused"
+for u in https://github.com/example/node/blob/main/errors.go \
+         https://github.com/cosmos/cosmos-sdk/blob/v0.50.x/types/errors/errors.go \
+         https://github.com/example/node/blob/v1.2.3 \
+         http://github.com/example/node/blob/v1.2.3/errors.go \
+         https://docs.example.com/errors; do
+  "$SCRIPT" --pinned "$u" > /dev/null && fail "pinned: $u read as pinned"
+done
+echo "pinned: OK"
+
+expect "errors duplicate id" 1 "$(mutate dup "$E0.rows[1].id = \"demo.one\"")" '' "duplicate-identity|$R1"
+expect "errors missing id" 1 "$(mutate noid "del($E0.rows[1].id)")" '' "missing-identity|$SX|R:"
 
 C=$(mutate reordered "$E0.rows |= reverse")
 expect "errors undeclared reorder" 1 "$C" '' "undeclared-modify|$SX|'row_order'"
 expect "errors declared reorder" 0 "$C" "MODIFY\t$SX\trow_order\tthe specific row first\t$SRC\n"
-
-expect "errors duplicate id" 1 "$(mutate dup "$E0.rows[1].id = \"demo.one\"")" '' "duplicate-identity|$R1"
-expect "errors missing id" 1 "$(mutate noid "del($E0.rows[1].id)")" '' "missing-identity|$SX|R:"
 
 # A C3 row corrected to C5 drops its reason: declarable. Dropping any other field is not.
 C=$(mutate c5 "$E0.rows[1].class = \"C5\" | del($E0.rows[1].reason)")
@@ -219,9 +352,9 @@ run "$TDIR/write_base.json" "$TDIR/write_changed.json" "$(plan "MODIFY\t$R1\tcod
 [ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "write-row|$R1" || fail "errors write row: exit=$RC ($OUT)"
 echo "errors write row: OK"
 C=$(mutate addwrite "$E0.rows += [$NEWROW + {\"write\": \"refused_it\"}]")
-expect "errors ADD with a write verdict" 1 "$C" "ADD\t$SX|R:demo.new\t-\tnew code\t$SRC\n" "forbidden-add|$SX|R:demo.new|'write'"
+expect "errors ADD with a write verdict" 1 "$C" "ADD\t$NR\tlast\tnew code\t$SRC\n" "forbidden-add|$NR|'write'"
 C=$(mutate adddisabled "$E0.rows += [{\"id\": \"demo.parent_row\", \"disabled\": true}]")
-expect "errors ADD of a disabled row" 1 "$C" "ADD\t$SX|R:demo.parent_row\t-\tdrop it\t$SRC\n" "forbidden-add|$SX|R:demo.parent_row|'disabled'"
+expect "errors ADD of a disabled row" 1 "$C" "ADD\t$SX|R:demo.parent_row\tlast\tdrop it\t$SRC\n" "forbidden-add|$SX|R:demo.parent_row|'disabled'"
 jq '(.proposal.specs[] | select(.index == "DEMOT")).errors = {"schema_version": 1, "inherit": false}' "$EB" > "$TDIR/errors_inherit.json"
 expect "errors ADD of inherit" 1 "$TDIR/errors_inherit.json" "ADD\tS:DEMOT|X:errors\t-\tno rows\t$SRC\n" "forbidden-add|S:DEMOT|X:errors|'inherit'"
 # A new spec gets its family's rows through its imports: an ADD of a spec that carries a copied

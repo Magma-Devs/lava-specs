@@ -37,7 +37,9 @@
 #               S:ETH1|C:jsonrpc~~POST~
 #               S:ETH1|C:jsonrpc~~POST~|A:eth_getProof
 #               S:ETH1|C:jsonrpc~~POST~|E:archive
-#   FIELD     ADD rows: '-'.  MODIFY rows: the leaf path inside TARGET,
+#   FIELD     ADD rows: '-', except an errors row or shape added to a section
+#             that exists: its place (first, last, before:<id>, after:<id>).
+#             MODIFY rows: the leaf path inside TARGET,
 #             e.g. compute_units, block_parsing.parser_arg[0], category.deterministic
 #   NOTE      free text for the PR table (may be '-')
 #   EVIDENCE  required on MODIFY rows: a URL, or 'probe:<report-line>' for a
@@ -55,20 +57,40 @@
 #               S:ETH1|X:errors|SH:<shape id>         one shape
 #
 #   - EVIDENCE on every errors row, ADD or MODIFY, is the node software's source:
-#     an http(s) URL, pinned to a tag or commit. A probe is not a source.
+#     a URL pinned to a tag or commit (see pinned_url below). A probe is not a
+#     source. An ADD of one row or shape gives that row's own `source`, and every
+#     row and shape an ADD brings, and every new `source` a MODIFY writes, is
+#     pinned too.
+#   - The first matching row wins, so an ADD of a row or shape into a section
+#     that already exists says in FIELD where it goes: first, last, before:<id>
+#     or after:<id>, the row right before or after it once every added row is
+#     in. It must land there. The rows of a section the plan adds whole keep the
+#     order they're written in.
 #   - A row's matchers, interfaces, methods, scope, verdict, class, reason,
 #     source and note may be modified; a shape's fields the same way. class,
 #     reason and note may also be dropped, as a MODIFY (a C3 row corrected to C5
 #     loses its reason). Nothing else in the section may change or go.
 #   - Never in update mode: a write verdict or write_rows (product approves
 #     each), any change to a row that has one, inherit, a row that disables an
-#     inherited one, schema_version, a removed row or shape. An ADD may not carry
-#     them either.
+#     inherited one, a change to a section's schema_version, a removed row or
+#     shape. An ADD may not carry them either. A section an ADD brings has
+#     schema_version 1, the version the router reads: it drops any other whole.
 #   - Inserting a row is the ADD's to declare. Changing the order of the rows
 #     both sides hold is a MODIFY of row_order (the first matching row wins).
 #   - Two rows or shapes with one id, or one without an id, fail.
 #   - A spec the plan adds carries no errors section: a new spec gets its
 #     family's rows through its imports, never as a copy.
+#
+# --research <error_rows.json> (create-spec runs only) adds a copy check: every row
+# and shape the candidate gained is the one the error-rows researcher wrote, with
+# the same id, so the PR's evidence describes the rows that ship. One added to a
+# section that exists has the research's placement as its FIELD; a section added
+# whole holds schema_version, rows and shapes only, in the research's order. It
+# checks the copy, not the research, and no MODIFY; the file lives in /tmp for the
+# length of the run.
+#
+#   check_update_diff.sh --research /tmp/<chain>_error_rows.json <base> <cand> <plan>
+#   check_update_diff.sh --pinned <url>...    # PINNED / NOT_PINNED per URL
 #
 # Exit: 0 PASS · 1 FAIL (undeclared/forbidden/unapplied change) · 2 usage or
 # unparseable input.
@@ -78,13 +100,62 @@ export LC_ALL=C
 DIR="$(cd "$(dirname "$0")" && pwd)"
 JQPROG="$DIR/spec_leaves.jq"
 
+# A source pinned to a tag or a commit (PRD §4.4): a file in the node software's repository,
+# at github.com/<org>/<repo>/blob|tree/<ref>/…, gitlab.com/<group>/…/<repo>/-/blob|tree/<ref>/…
+# or raw.githubusercontent.com/<org>/<repo>/<ref>/…. <ref> is a commit (7 to 40 hex digits) or
+# reads as a tag: it has a digit and doesn't end in .x (a release branch such as v0.50.x). A
+# branch moves, so a row pinned to one describes code nobody checked. This is a reading of the
+# URL only, so a branch named like a version (agave's v2.1, whose tag is v2.1.0) reads as pinned:
+# only resolving the ref tells them apart. Fetching the source at that ref is the lava-specs CI
+# step smart-router's validator brings, with its allowlist of node-software origins.
+PIN_GH='^https://github\.com/[^/]+/[^/]+/(blob|tree)/([^/]+)/.'
+PIN_GL='^https://gitlab\.com/[^/]+(/[^/]+)+/-/(blob|tree)/([^/]+)/.'
+PIN_RAW='^https://raw\.githubusercontent\.com/[^/]+/[^/]+/([^/]+)/.'
+PIN_SHA='^[0-9a-f]{7,40}$'
+PIN_RELEASE_BRANCH='(^|[-_.])[xX]$'
+pinned_url() {  # $1 = url
+  local u=${1%%#*} ref
+  u=${u%%\?*}
+  if [[ $u =~ $PIN_GH ]]; then ref=${BASH_REMATCH[2]}
+  elif [[ $u =~ $PIN_GL ]]; then ref=${BASH_REMATCH[3]}
+  elif [[ $u =~ $PIN_RAW ]]; then ref=${BASH_REMATCH[1]}
+  else return 1
+  fi
+  [[ $ref =~ $PIN_SHA ]] && return 0
+  [[ $ref == *[0-9]* ]] || return 1
+  [[ $ref =~ $PIN_RELEASE_BRANCH ]] && return 1
+  return 0
+}
+
+usage() {
+  echo "usage: $0 [--research <error_rows.json>] <base.json> <candidate.json> <plan.tsv>" >&2
+  echo "       $0 --emit <base.json> <candidate.json>" >&2
+  echo "       $0 --pinned <url>..." >&2
+  exit 2
+}
+
+if [[ "${1:-}" == "--pinned" ]]; then
+  shift
+  [[ $# -ge 1 ]] || usage
+  rc=0
+  for u in "$@"; do
+    if pinned_url "$u"; then echo "PINNED $u"; else echo "NOT_PINNED $u"; rc=1; fi
+  done
+  exit $rc
+fi
+
 EMIT=0
-if [[ "${1:-}" == "--emit" ]]; then EMIT=1; shift; fi
+RESEARCH=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --emit) EMIT=1; shift ;;
+    --research) [[ $# -ge 2 ]] || usage; RESEARCH=$2; shift 2 ;;
+    *) break ;;
+  esac
+done
 
 if { [[ $EMIT -eq 1 ]] && [[ $# -ne 2 ]]; } || { [[ $EMIT -eq 0 ]] && [[ $# -ne 3 ]]; }; then
-  echo "usage: $0 <base.json> <candidate.json> <plan.tsv>" >&2
-  echo "       $0 --emit <base.json> <candidate.json>" >&2
-  exit 2
+  usage
 fi
 BASE=$1
 CAND=$2
@@ -102,6 +173,10 @@ for f in "$BASE" "$CAND"; do
 done
 if [[ $EMIT -eq 0 ]]; then
   [[ -r "$PLAN" ]] || { echo "cannot read plan: $PLAN" >&2; echo "RESULT: FAIL (unreadable plan)"; exit 2; }
+fi
+if [[ -n "$RESEARCH" ]]; then
+  [[ -r "$RESEARCH" && -s "$RESEARCH" ]] && jq empty "$RESEARCH" 2>/dev/null \
+    || { echo "cannot read research file: $RESEARCH" >&2; echo "RESULT: FAIL (unreadable research file)"; exit 2; }
 fi
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/check_update_diff.XXXXXX")
@@ -132,6 +207,29 @@ for side in base cand; do
 done
 
 is_errors_target() { [[ "$1" == *"|X:errors" || "$1" == *"|X:errors|"* ]]; }
+
+# leaf <dump> <key> -> the leaf's JSON value, or nothing when it is absent.
+leaf() { awk -F'\t' -v k="$2" '$1==k{print $2; exit}' "$1"; }
+# json_text <json> -> a string's text, anything else as compact JSON.
+json_text() { jq -rn --argjson v "$1" 'if ($v | type) == "string" then $v else ($v | tojson) end'; }
+
+# placed <order JSON array> <id> <place> -> true when id sits at place (first, last,
+# before:<id>, after:<id>) in order.
+placed() {
+  jq -en --argjson o "$1" --arg id "$2" --arg p "$3" '
+    ($o | index($id)) as $i
+    | if $i == null then false
+      elif $p == "first" then $i == 0
+      elif $p == "last" then $i == ($o | length) - 1
+      elif ($p | startswith("before:")) then ($o[$i + 1] // null) == ($p | ltrimstr("before:"))
+      elif ($p | startswith("after:")) then $i > 0 and $o[$i - 1] == ($p | ltrimstr("after:"))
+      else false end' > /dev/null
+}
+# landed <order JSON array> <id> -> where id sits, as a place: first, or after:<the id before it>.
+landed() {
+  jq -rn --argjson o "$1" --arg id "$2" '($o | index($id)) as $i
+    | if $i == null then "(absent)" elif $i == 0 then "first" else "after:\($o[$i - 1])" end'
+}
 
 # Targets = every key ending in |@ , stripped of that suffix.
 targets() { awk -F'\t' '$1 ~ /\|@$/ {sub(/\|@$/,"",$1); print $1}' "$1"; }
@@ -228,12 +326,118 @@ if [[ $EMIT -eq 0 ]]; then
     fi
   done < "$WORK/added.targets"
 
-  # An added errors row, shape or section names its source: the node software's, as a URL.
+  # An added errors row, shape or section names its source: the node software's, as a URL
+  # pinned to a tag or commit. An ADD of one row or shape names that row's own source.
   while IFS=$'\t' read -r action target field evidence; do
     [[ "$action" == "ADD" ]] && is_errors_target "$target" || continue
-    [[ "${evidence:-}" =~ ^https?:// ]] \
-      || FAIL+=("errors-evidence|$target|an errors ADD needs the node software's source (an http(s) URL) as EVIDENCE, not '${evidence:--}'")
+    if ! pinned_url "${evidence:-}"; then
+      FAIL+=("errors-evidence|$target|an errors ADD needs the node software's source, a URL pinned to a tag or commit, as EVIDENCE, not '${evidence:--}'")
+      continue
+    fi
+    case "$target" in
+      *"|X:errors|R:"*|*"|X:errors|SH:"*)
+        src=$(leaf "$WORK/cand.tsv" "$target|source")
+        if [[ -n "$src" ]] && [[ "$(json_text "$src")" != "$evidence" ]]; then
+          FAIL+=("errors-evidence|$target|EVIDENCE '$evidence' isn't the row's own source $src")
+        fi ;;
+    esac
   done < "$WORK/plan.sorted"
+
+  # Every row and shape an ADD brings names its pinned source (a disabled row carries none,
+  # and fails above as forbidden-add).
+  while IFS= read -r t; do
+    [[ "$t" == *"|X:errors|R:"* || "$t" == *"|X:errors|SH:"* ]] || continue
+    src=$(leaf "$WORK/cand.tsv" "$t|source")
+    if [[ -z "$src" ]]; then
+      grep -qF "$t|disabled"$'\t' "$WORK/cand.tsv" \
+        || FAIL+=("errors-source|$t|an added row or shape names no source")
+    elif ! pinned_url "$(json_text "$src")"; then
+      FAIL+=("errors-source|$t|source $src isn't pinned to a tag or commit")
+    fi
+  done < "$WORK/added.targets"
+
+  # Where an added row lands decides which replies it reads: the first matching row wins. A
+  # row or shape added to a section that already exists says where it goes, in its ADD row's
+  # FIELD, and lands there. (A row with no ADD row of its own already fails above.)
+  while IFS= read -r t; do
+    case "$t" in
+      *"|X:errors|R:"*) kind=row_order; id=${t##*|R:} ;;
+      *"|X:errors|SH:"*) kind=shape_order; id=${t##*|SH:} ;;
+      *) continue ;;
+    esac
+    sec=${t%|*}
+    grep -qxF "$sec" "$WORK/base.targets" || continue
+    awk -F'\t' -v t="$t" '$1=="ADD" && $2==t {found=1} END{exit !found}' "$WORK/plan.sorted" || continue
+    place=$(awk -F'\t' -v t="$t" '$1=="ADD" && $2==t {print $3; exit}' "$WORK/plan.sorted")
+    order=$(leaf "$WORK/cand.tsv" "$sec|$kind")
+    if ! placed "${order:-[]}" "$id" "$place"; then
+      FAIL+=("errors-placement|$t|FIELD says '$place', but it landed at $(landed "${order:-[]}" "$id"); give first, last, before:<id> or after:<id>, and put it there (the first matching row wins)")
+    fi
+  done < "$WORK/added.targets"
+
+  # A section the plan adds is one the router reads: schema_version 1. The router drops a section
+  # with no version, or another one, whole, rows and all.
+  while IFS= read -r t; do
+    [[ "$t" == *"|X:errors" ]] || continue
+    idx=${t%%|*}; idx=${idx#S:}
+    v=$(jq -c --arg i "$idx" '[.proposal.specs[]? | select(.index == $i) | .errors.schema_version] | first' "$CAND")
+    [[ "$v" == "1" ]] \
+      || FAIL+=("errors-schema-version|$t|an added section has \"schema_version\": 1, the version the router reads, not $v: the router drops it whole")
+  done < "$WORK/added.targets"
+
+  # The copy check: every row and shape the candidate gained is the researcher's, as written,
+  # at the research's place and in its order, since the first matching row wins.
+  if [[ -n "$RESEARCH" ]]; then
+    while IFS= read -r t; do
+      case "$t" in
+        *"|X:errors|R:"*) kind=rows; id=${t##*|R:} ;;
+        *"|X:errors|SH:"*) kind=shapes; id=${t##*|SH:} ;;
+        *) continue ;;
+      esac
+      idx=${t%%|*}; idx=${idx#S:}
+      verdict=$(jq -rn --slurpfile c "$CAND" --slurpfile r "$RESEARCH" --arg i "$idx" --arg id "$id" --arg k "$kind" '
+        ([$c[0].proposal.specs[]? | select(.index == $i) | .errors[$k][]? | select(.id == $id)] | first) as $cr
+        | ([$r[0][$k][]? | select(.id == $id)] | first) as $rr
+        | if $rr == null then "missing" elif $cr == $rr then "same" else "differs" end')
+      case "$verdict" in
+        same) PASS+=("researched|$t|as the error-rows researcher wrote it") ;;
+        missing) FAIL+=("errors-not-researched|$t|the research file has no entry in $kind with this id") ;;
+        *) FAIL+=("errors-copy|$t|differs from the research file's entry with this id; copy it as written") ;;
+      esac
+      # Added to a section that exists: its FIELD is the research's placement.
+      grep -qxF "${t%|*}" "$WORK/base.targets" || continue
+      place=$(awk -F'\t' -v t="$t" '$1=="ADD" && $2==t {print $3; exit}' "$WORK/plan.sorted")
+      rplace=$(jq -r --arg id "$id" '.placement[$id] // empty' "$RESEARCH")
+      if [[ -z "$rplace" ]]; then
+        FAIL+=("errors-placement|$t|the research file gives it no placement")
+      elif [[ -n "$place" && "$place" != "$rplace" ]]; then
+        FAIL+=("errors-placement|$t|FIELD says '$place', but the research places it at '$rplace'")
+      fi
+    done < "$WORK/added.targets"
+
+    # A section added whole holds schema_version, rows and shapes only, its rows and shapes in the
+    # research's order (one the plan leaves out is no break in it).
+    while IFS= read -r t; do
+      [[ "$t" == *"|X:errors" ]] || continue
+      idx=${t%%|*}; idx=${idx#S:}
+      jq -rn --slurpfile c "$CAND" --slurpfile r "$RESEARCH" --arg i "$idx" '
+        ([$c[0].proposal.specs[]? | select(.index == $i) | .errors] | first) as $s
+        | (($s | keys) - ["schema_version", "rows", "shapes"]) as $extra
+        | (if ($extra | length) > 0 then "keys\t\($extra | join(","))\t-" else empty end),
+          (["rows", "shapes"][] as $k
+           | [$r[0][$k][]?.id] as $rid
+           | [$s[$k][]?.id | select(. as $x | $rid | index($x))] as $got
+           | [$rid[] | select(. as $x | $got | index($x))] as $want
+           | if $got != $want then "\($k)\t\($got | join(","))\t\($want | join(","))" else empty end)' \
+        > "$WORK/section_check"
+      while IFS=$'\t' read -r what got want; do
+        case "$what" in
+          keys) FAIL+=("errors-copy|$t|an added section carries schema_version, rows and shapes only; it also has $got") ;;
+          rows|shapes) FAIL+=("errors-order|$t|its $what run $got, but the research orders them $want (the first matching row wins)") ;;
+        esac
+      done < "$WORK/section_check"
+    done < "$WORK/added.targets"
+  fi
 fi
 
 # ------------------------------------------------- leaves of kept targets
@@ -323,6 +527,18 @@ if [[ $EMIT -eq 1 ]]; then
   printf '# ACTION\tTARGET\tFIELD\tNOTE\tEVIDENCE\n'
   while IFS= read -r t; do
     [[ -z "$t" ]] && continue
+    # A row or shape added to a section that exists: seed where it landed, and its source.
+    case "$t" in
+      *"|X:errors|R:"*|*"|X:errors|SH:"*)
+        if grep -qxF "${t%|*}" "$WORK/base.targets"; then
+          kind=row_order; id=${t##*|R:}
+          [[ "$t" == *"|X:errors|SH:"* ]] && { kind=shape_order; id=${t##*|SH:}; }
+          order=$(leaf "$WORK/cand.tsv" "${t%|*}|$kind")
+          src=$(leaf "$WORK/cand.tsv" "$t|source")
+          printf 'ADD\t%s\t%s\t-\t%s\n' "$t" "$(landed "${order:-[]}" "$id")" "$( [[ -n "$src" ]] && json_text "$src" || echo -)"
+          continue
+        fi ;;
+    esac
     printf 'ADD\t%s\t-\t-\t-\n' "$t"
   done < "$WORK/added.targets"
   sort -u "$WORK/changes" | while IFS=$'\t' read -r target field old new; do
@@ -401,9 +617,14 @@ while IFS=$'\t' read -r target field old new; do
     fi
     continue
   fi
-  # An errors change names the node software's source. A probe is not one.
-  if is_errors_target "$target" && ! [[ "$evidence" =~ ^https?:// ]]; then
-    FAIL+=("errors-evidence|$target|MODIFY $field ($old -> $new) needs the node software's source (an http(s) URL) as EVIDENCE, not '$evidence'")
+  # An errors change names the node software's source, pinned to a tag or commit. A probe is
+  # not one. A new `source` is pinned the same way.
+  if is_errors_target "$target" && ! pinned_url "$evidence"; then
+    FAIL+=("errors-evidence|$target|MODIFY $field ($old -> $new) needs the node software's source, a URL pinned to a tag or commit, as EVIDENCE, not '$evidence'")
+    continue
+  fi
+  if is_errors_target "$target" && [[ "$field" == "source" ]] && ! pinned_url "$(json_text "$new")"; then
+    FAIL+=("errors-source|$target|the new source $new isn't pinned to a tag or commit")
     continue
   fi
   # Disabling something needs positive evidence of absence. A probe error on a
