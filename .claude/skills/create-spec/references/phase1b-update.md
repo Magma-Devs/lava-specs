@@ -148,6 +148,9 @@ S:<INDEX>
 S:<INDEX>|C:<iface>~<internal_path>~<type>~<add_on>
 S:<INDEX>|C:<iface>~~POST~|A:<method name>
 S:<INDEX>|C:<iface>~~POST~|E:<extension>     P:<function_tag>   V:<verification>
+S:<INDEX>|X:errors                           the spec's errors section
+S:<INDEX>|X:errors|R:<row id>                 one error row
+S:<INDEX>|X:errors|SH:<shape id>              one shape
 ```
 
 Declaring `ADD` for a target covers everything inside it — one row for a new
@@ -182,6 +185,34 @@ Correcting a block time means correcting all four values together — the derive
 three are computed from it by the Phase-4 formulas in
 `references/phase2-network-params.md`. Ship them as four MODIFY rows.
 
+### Error rows (the `errors` section)
+
+A spec's error rows and shapes are what smart-router reads to classify the
+chain's errors (PRD on Magma-Devs/smart-router#661). Update mode changes one
+only when the run's input names the change and its source: the operator's
+request, or `additional_data` in a CI run. Phase 3 doesn't research error rows,
+so never derive a row change from it.
+
+The TARGET forms are the three `X:errors` lines above.
+
+| Plan row | For | EVIDENCE |
+|---|---|---|
+| `ADD` of a row (`R:<id>`) or a shape (`SH:<id>`) | a row or shape the node software defines and the section lacks; it lands where it belongs, since the first matching row wins | the node software's source, a URL pinned to a tag or commit |
+| `ADD` of the section (`X:errors`) | a section for a spec that has none | the same |
+| `MODIFY` of a row, FIELD `code`, `contains`, `regex`, `status`, `field`, `path`, `at`, `present`, `interface`, `methods`, `scope`, `error`, `class`, `reason`, `source` or `note` | a row the source shows is wrong | the same |
+| `MODIFY` of a shape, FIELD `interface`, `methods`, `code`, `space`, `message`, `when`, `source` or `note` | a shape the source shows is wrong | the same |
+| `MODIFY` of the section, FIELD `row_order` (or `shape_order`) | rows that must match in another order | the same, and the NOTE says which row must win |
+
+- Address a row by its `id`. `interface` and `methods` are compared as sets, so
+  their order and one name written as a list don't count as a change.
+- A row's `class`, `reason` and `note` may be dropped, as a MODIFY of that field:
+  a C3 row corrected to C5 loses its reason, and one corrected to a verdict the
+  router owns loses its class. Any other removed field fails.
+- Inserting a row is its ADD; it doesn't change `row_order`. Reordering the rows
+  that were already there does.
+- A `probe:` line is never the evidence here. A production reply that shows the
+  row matching goes to the ticket, never into this public repository.
+
 ### What is report-only
 
 Never written; goes to the PR body so a human decides:
@@ -191,6 +222,10 @@ Never written; goes to the PR body so a human decides:
   base/adapt regeneration, not an update)
 - any rename, any removal, any `collection_data` change
 - a method research flagged unsupported on evidence you could not verify
+- in the `errors` section: a row, shape or section that should go; a write
+  verdict or `write_rows` to add or change, or any change to a row that has a
+  write verdict (product approves those); `inherit`; a row that disables an
+  inherited one; `schema_version`
 
 ### Seeding the plan
 
@@ -266,7 +301,12 @@ Reading `check_update_diff.sh` failures:
 | `removed-target` / `removed-field` | something was deleted | revert — always |
 | `probe-only-disable` | a disable justified by probe errors | free-tier artifact, not evidence. Revert and put it on the watch-list |
 | `not-applied` | the plan declares a change the file does not have | apply it or drop the row |
-| `duplicate-identity` | two apis share a name in one collection | a real spec defect; rename or merge |
+| `duplicate-identity` | two apis share a name in one collection, or two error rows or shapes share an id | a real spec defect; rename or merge |
+| `missing-identity` | an error row or shape has no `id` | give it its id |
+| `errors-evidence` | an `errors` ADD or MODIFY without the node software's source as a URL | supply the pinned source, or drop the change |
+| `write-row` | a change to a row that has a write verdict | revert; product approves those, outside update mode |
+| `forbidden-add` | an ADD carries a write verdict, `write_rows`, `inherit` or a disabled row | revert that part; report it instead |
+| `new-spec-errors` | a spec the plan adds carries an `errors` section | drop the section; a new spec gets its family's rows through imports |
 
 Then re-count what ships disabled, for the PR body marker:
 

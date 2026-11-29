@@ -8,6 +8,18 @@
 #
 # Every target additionally emits a "<target>|@" presence leaf so a target with
 # no fields of its own is still visible to the add/remove comparison.
+#
+# A spec's `errors` section (smart-router's per-chain error rows and shapes, PRD
+# on Magma-Devs/smart-router#661) is keyed the same way: the section is
+# S:<index>|X:errors, each row S:<index>|X:errors|R:<id> and each shape
+# S:<index>|X:errors|SH:<id>. Inserting a row then renumbers nothing, and two
+# rows with one id collapse to one key, which check_update_diff.sh reports as a
+# duplicate identity. A row's or shape's fields are one leaf each, its whole
+# JSON value, so a change to a list or an object (interface, methods, when)
+# never makes a field disappear. interface and methods are sets: sorted, and
+# interface is a list even where the file writes one name. The first row that
+# matches wins, so order is meaning: row_order and shape_order list the ids in
+# file order.
 
 def flat($p):
   . as $v
@@ -33,13 +45,38 @@ def ckey:
 
 def emit($prefix): flat("") | .[] | "\($prefix)|\(.k)\t\(.v)";
 
+# An errors row's or shape's leaves: one per field, its whole JSON value.
+def entry_leaves($t):
+  to_entries[]
+  | (if .key == "interface" or .key == "methods"
+       then (.value | if type == "array" then sort elif type == "string" then [.] else . end)
+       else .value end) as $v
+  | "\($t)|\(.key)\t\($v | tojson)";
+
 .proposal.specs[]?
 | .index as $si
 | ("S:\($si)") as $sp
 | ( "\($sp)|@\t1",
 
-    # spec-level fields (everything but the collections)
-    ( del(.api_collections) | emit($sp) ),
+    # spec-level fields (everything but the collections and the errors section)
+    ( del(.api_collections, .errors) | emit($sp) ),
+
+    # the errors section: its own fields, the row and shape order, then each row
+    # and shape by id
+    ( .errors // empty
+      | "\($sp)|X:errors" as $xp
+      | ( "\($xp)|@\t1",
+          ( del(.rows, .shapes) | to_entries[]
+            | (if (.value | type) == "array" then (.value | sort) else .value end) as $v
+            | "\($xp)|\(.key)\t\($v | tojson)" ),
+          "\($xp)|row_order\t\([.rows[]?.id] | tojson)",
+          "\($xp)|shape_order\t\([.shapes[]?.id] | tojson)",
+          ( .rows[]? | "\($xp)|R:\(.id // "")" as $t
+            | ("\($t)|@\t1", (del(.id) | entry_leaves($t))) ),
+          ( .shapes[]? | "\($xp)|SH:\(.id // "")" as $t
+            | ("\($t)|@\t1", (del(.id) | entry_leaves($t))) )
+        )
+    ),
 
     ( .api_collections[]?
       | ckey as $ck
