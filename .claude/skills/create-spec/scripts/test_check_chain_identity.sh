@@ -127,4 +127,22 @@ set +e; "$SCRIPT" --no-such-flag >/dev/null 2>&1; RC=$?; set -e
 [ "$RC" -eq 2 ] || fail "usage: exit=$RC, want 2"
 echo "usage: OK"
 
+# A subscription-only logical route uses the required HTTP companion's
+# identity. Ordinary RPC methods and a missing companion cannot hide there.
+PUBSUB="$BROKEN_DIR/pubsub.json"
+jq -n '{proposal:{specs:[{index:"FXSOCKET", enabled:true, api_collections:[
+  {enabled:true,collection_data:{api_interface:"jsonrpc",internal_path:"",type:"POST",add_on:""},
+   verifications:[{name:"chain-id",parse_directive:{function_tag:"VERIFICATION",api_name:"getGenesisHash"},values:[{expected_value:"fixture-genesis"}]}]},
+  {enabled:true,collection_data:{api_interface:"jsonrpc",internal_path:"WS-ONLY",type:"POST",add_on:""},
+   apis:[{name:"slotSubscribe",enabled:true}],parse_directives:[{function_tag:"SUBSCRIBE",api_name:"slotSubscribe"}]}]}]}}' > "$PUBSUB"
+ROWS="$(jq -n -r -f "$JQPROG" "$PUBSUB")"
+echo "$ROWS" | grep -q '^UNIDENTIFIED' && fail "PubSub companion was treated as an independent RPC endpoint"
+jq '.proposal.specs[0].api_collections[1].apis += [{name:"getGenesisHash",enabled:true}]' "$PUBSUB" > "$BROKEN_DIR/rpc.json"
+jq -n -r -f "$JQPROG" "$BROKEN_DIR/rpc.json" | grep -q 'UNIDENTIFIED.*WS-ONLY' || fail "an HTTP RPC method escaped identity checking"
+jq 'del(.proposal.specs[0].api_collections[0])' "$PUBSUB" > "$BROKEN_DIR/alone.json"
+jq -n -r -f "$JQPROG" "$BROKEN_DIR/alone.json" | grep -q 'UNIDENTIFIED.*WS-ONLY' || fail "a socket without HTTP escaped identity checking"
+jq '.proposal.specs[0].api_collections[0].verifications[0].values[0].expected_value="*"' "$PUBSUB" > "$BROKEN_DIR/unidentified.json"
+jq -n -r -f "$JQPROG" "$BROKEN_DIR/unidentified.json" | grep -q 'UNIDENTIFIED.*FXSOCKET.*jsonrpc' || fail "the HTTP companion's identity was not checked"
+echo "PubSub: OK (HTTP companion required and checked; ordinary RPCs remain checked)"
+
 echo "ALL OK"

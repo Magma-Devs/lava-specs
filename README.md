@@ -29,6 +29,14 @@ bash .claude/skills/create-spec/scripts/check_unused_fields.sh <chain>.json
 
 Strict mode (the default) exits non-zero and prints the JSON path of every removed field it finds; pass `--warn` only when deliberately exercising a legacy fixture. Both CI workflows run this guard as a hard gate, so a generated or committed spec that carries any removed field fails the run (and, where branch protection requires the check, is blocked from merging).
 
+Solana declares its subscription methods in the enabled `WS-ONLY` collection.
+HTTP methods, including genesis identity verification, stay in the root
+collection. Configure the same network's HTTP and PubSub URLs together in one
+provider, and set `internal-path: WS-ONLY` on the PubSub URL alone. The logical
+path is not appended to the native vendor URL. PubSub does not serve HTTP RPC
+methods; the chain identity guard checks the required HTTP companion rather
+than asking the socket for a genesis hash.
+
 ## `compatibility.json`
 
 The one root JSON that is not a spec. For each `schema_version` of a spec's `errors` section, it names the first smart-router release that reads it:

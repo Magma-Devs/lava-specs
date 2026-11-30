@@ -119,6 +119,23 @@ def answers($c):
 # (Warning only logs).
 def identity: select(.extension == "" and .severity == "Fail");
 
+# WS-ONLY is a logical PubSub route paired with the same provider's HTTP
+# base, not a second independently bootable RPC endpoint. The HTTP base's
+# identity is still checked below. Do not exempt ordinary RPC methods or a
+# socket collection with no enabled HTTP companion.
+def socket_only($s):
+  . as $c
+  | (.collection_data.internal_path == "WS-ONLY"
+     and .collection_data.api_interface == "jsonrpc"
+     and ((.apis // []) | length) > 0
+     and ([.apis[] | select(.enabled == true) | .name] as $names
+          | [.parse_directives[]? | select(.function_tag == "SUBSCRIBE" or .function_tag == "UNSUBSCRIBE") | .api_name] as $tagged
+          | ($names | length) > 0 and ($names | all(. as $n | $tagged | index($n) != null)))
+     and any($s.api_collections[]; .enabled == true
+             and .collection_data.api_interface == "jsonrpc"
+             and (.collection_data.internal_path // "") == ""
+             and (.collection_data.add_on // "") == ""));
+
 [inputs | .proposal.specs[]?] as $all
 | (reduce $all[] as $s ({}; .[$s.index] = $s)) as $map
 | [ $map | keys[] as $idx | expand_spec($map; $idx) ] as $expanded
@@ -143,7 +160,8 @@ def identity: select(.extension == "" and .severity == "Fail");
                       | (.verifications // [])[] | answers($c)
                       | "\(.sig)\u0000\(.expected)" ] | unique),
           units: ([ (.api_collections // [])[]
-                    | select(.enabled == true and (.collection_data.add_on // "") == "") as $c
+                    | select(.enabled == true and (.collection_data.add_on // "") == "")
+                    | select(socket_only($s) | not) as $c
                     | { iface: ($c.collection_data.api_interface // ""),
                         path: ($c.collection_data.internal_path // ""),
                         checks: [ (.verifications // [])[] | answers($c) | identity
