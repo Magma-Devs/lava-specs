@@ -8,7 +8,7 @@
 # spec serves through its imports.
 #
 # With base-dir (the change's base tree), the validator runs there too, and a finding is keyed by
-# spec, item, rule and reason. A finding the base has as well is main's: a warning, printed for the
+# spec, item, rule, reason and detail (a second breach of one rule on one row is a new finding). A finding the base has as well is main's: a warning, printed for the
 # specs in affected-file (affected_specs.sh) and left out elsewhere, so a new router rule never
 # blocks a change that didn't add the finding. A finding only the head has fails, wherever it is.
 #
@@ -59,7 +59,7 @@ else
 fi
 
 lines=$(jq -r --argjson scope "$scope" --argjson base "$base" '
-  def key: "\(.spec)|\(.item // "")|\(.rule)|\(.reason)";
+  def key: "\(.spec)|\(.item // "")|\(.rule)|\(.reason)|\(.detail)";
   ($base | if . == null then null else map(key) end) as $known
   | .[] | .spec as $spec | key as $key
   | ($scope == null or ($scope | index($spec)) != null) as $reached

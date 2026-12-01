@@ -78,6 +78,11 @@ echo "a finding only the head has fails; on a push (no scope) the base's are war
 
 runb "[$ROW]" '[]' "$T/affected.txt"
 [ "$RC" -eq 1 ] || fail "new in reached: exit=$RC want 1 ($OUT)"
+SECOND='{"spec":"SOLANA","item":"solana.bad","rule":"4.1/class","reason":"rule_violation","detail":"class C7 is not a class"}'
+runb "[$ROW,$SECOND]" "[$ROW]" "$T/affected.txt"
+[ "$RC" -eq 1 ] || fail "second breach: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q 'C7' && echo "$OUT" | grep -q '^FAIL|SOLANA|solana.bad|4.1/class|' || fail "second breach: not failed ($OUT)"
+echo "a second breach of one rule on one row is a new finding: OK"
 
 run 'not json' 2 "$T/affected.txt"
 [ "$RC" -eq 2 ] || fail "unreadable: exit=$RC want 2 ($OUT)"

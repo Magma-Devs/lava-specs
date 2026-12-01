@@ -16,12 +16,15 @@
 //
 //	forced    the ones the spec leaves non-stateful, which the router loads stateful anyway
 //	declared  the ones the spec declares enabled, whatever their `stateful`
-//	present   the ones the spec declares at all, enabled or not
+//	present   the ones the spec declares at all, enabled or not, and every api in a collection the
+//	          spec disables: the router rejects a request for either, so neither is relayed as a read
 //
 // or {"error": "..."} for a spec that does not expand. declared and present come from the same lock,
 // run over a copy of the spec's closure with every api's `stateful` cleared (and, for present, every
-// api enabled): the lock then names every listed write the spec has. DIR's top-level *.json files are the catalog, as the router's GitHub
-// fetcher and specvalidate read it: what sits below is tooling, such as skill fixtures.
+// api enabled): the lock then names every listed write the spec has in an enabled collection. It
+// skips a disabled collection, so present adds that collection's apis from the expanded spec.
+// DIR's top-level *.json files are the catalog, as the router's GitHub fetcher and specvalidate read
+// it: what sits below is tooling, such as skill fixtures.
 package main
 
 import (
@@ -44,11 +47,11 @@ type result struct {
 }
 
 // lock expands index from a fresh decoding of its closure, with edit applied to every api first, and
-// returns what the write-method lock forced.
-func lock(raw map[string]json.RawMessage, index string, edit func(*spectypes.Api)) (map[string][]string, error) {
+// returns what the write-method lock forced and the expanded spec.
+func lock(raw map[string]json.RawMessage, index string, edit func(*spectypes.Api)) (map[string][]string, *spectypes.Spec, error) {
 	catalog, err := closure(raw, index)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if edit != nil {
 		for _, spec := range catalog {
@@ -64,14 +67,50 @@ func lock(raw map[string]json.RawMessage, index string, edit func(*spectypes.Api
 			}
 		}
 	}
-	_, report, err := keeper.ExpandSpecWithWriteLock(catalog, index)
+	spec, report, err := keeper.ExpandSpecWithWriteLock(catalog, index)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, names := range report.Forced {
 		sort.Strings(names)
 	}
-	return report.Forced, nil
+	return report.Forced, spec, nil
+}
+
+// withDisabledCollections adds every api of the collections spec disables to present. The parser
+// serves enabled collections only, so the router rejects a request for one of them: a write there is
+// disabled, not gone.
+func withDisabledCollections(present map[string][]string, spec *spectypes.Spec) map[string][]string {
+	for _, collection := range spec.ApiCollections {
+		if collection == nil || collection.Enabled {
+			continue
+		}
+		apiInterface := collection.CollectionData.ApiInterface
+		for _, api := range collection.Apis {
+			if api == nil {
+				continue
+			}
+			if present == nil {
+				present = map[string][]string{}
+			}
+			if !contains(present[apiInterface], api.Name) {
+				present[apiInterface] = append(present[apiInterface], api.Name)
+			}
+		}
+	}
+	for _, names := range present {
+		sort.Strings(names)
+	}
+	return present
+}
+
+func contains(names []string, name string) bool {
+	for _, n := range names {
+		if n == name {
+			return true
+		}
+	}
+	return false
 }
 
 func main() {
@@ -88,21 +127,22 @@ func main() {
 	for index := range raw {
 		// Expansion writes the parents' collections into the specs it reads, so every run expands
 		// from a fresh decoding of the spec's own import closure, never from a map another run used.
-		forced, err := lock(raw, index, nil)
+		forced, _, err := lock(raw, index, nil)
 		if err != nil {
 			out[index] = result{Error: err.Error()}
 			continue
 		}
-		declared, err := lock(raw, index, func(api *spectypes.Api) { api.Category.Stateful = 0 })
+		declared, _, err := lock(raw, index, func(api *spectypes.Api) { api.Category.Stateful = 0 })
 		if err != nil {
 			out[index] = result{Error: err.Error()}
 			continue
 		}
-		present, err := lock(raw, index, func(api *spectypes.Api) { api.Category.Stateful = 0; api.Enabled = true })
+		present, expanded, err := lock(raw, index, func(api *spectypes.Api) { api.Category.Stateful = 0; api.Enabled = true })
 		if err != nil {
 			out[index] = result{Error: err.Error()}
 			continue
 		}
+		present = withDisabledCollections(present, expanded)
 		out[index] = result{Forced: forced, Declared: declared, Present: present}
 	}
 	encoder := json.NewEncoder(os.Stdout)

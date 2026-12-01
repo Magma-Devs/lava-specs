@@ -112,6 +112,19 @@ needs2
 for role in rnd product write_safety; do has2 $role KID "dropping an import whose closure has a section"; done
 echo "an imports change asks every role when either closure carries a section, and nobody otherwise: OK"
 
+# A new spec: it inherits its imports' rows and shapes, so it asks every role when they carry any.
+jq -n '{proposal: {specs: [{index: "BARE"}]}}' > "$T/base/bare.json"
+cp "$T/base/bare.json" "$T/head/bare.json"
+specfile "$SECTION" > "$T/head/demo.json"
+jq -n '{proposal: {specs: [{index: "NEWKID", imports: ["DEMO"]}]}}' > "$T/head/newkid.json"
+NEEDS="$("$SCRIPT" needs "$T/base" "$T/head" newkid.json)"
+echo "$NEEDS" | grep -q '^rnd|NEWKID||a new spec imports' && echo "$NEEDS" | grep -q '^product|NEWKID|' && echo "$NEEDS" | grep -q '^write_safety|NEWKID|' || fail "new spec under a section: $NEEDS"
+jq -n '{proposal: {specs: [{index: "NEWBARE", imports: ["BARE"]}]}}' > "$T/head/newbare.json"
+NEEDS="$("$SCRIPT" needs "$T/base" "$T/head" newbare.json)"
+[ -z "$NEEDS" ] || fail "new spec under no section: $NEEDS"
+rm -f "$T/head/newkid.json" "$T/head/newbare.json" "$T/base/bare.json" "$T/head/bare.json"
+echo "a new spec that inherits rows asks every role; one that inherits none asks nothing: OK"
+
 # check
 printf 'product|DEMO|demo.pruned|write may_have_run -> took_it\n' > "$T/needs.txt"
 echo '{"product": ["omer"], "rnd": []}' > "$T/owners.json"

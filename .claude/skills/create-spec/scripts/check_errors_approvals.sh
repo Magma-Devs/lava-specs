@@ -19,7 +19,7 @@
 #         an `inherit` change (absent is true): rnd, product and write_safety;
 #         a `plain_text` change: rnd and write_safety;
 #         an `imports` change on a spec whose import closure, before or after, carries any
-#         `errors` section: rnd, product and write_safety;
+#         `errors` section, or a new spec whose imports carry one: rnd, product and write_safety;
 #         any change to a disabling entry: product too (the parent row it removes may give a
 #         `write`).
 #       PRD §8.1 asks for a diff of each affected chain's effective policy. Until the spec reader
@@ -134,6 +134,8 @@ needs() {
                then all_roles("inherit \(inherits($b)) -> \(inherits($h)): which inherited rows apply changes") else empty end),
             (if ((($b.plain_text // []) | sort) != (($h.plain_text // []) | sort))
                then "rnd|\($spec)||plain_text changes which 2xx bodies are an answer", "write_safety|\($spec)||plain_text changes which 2xx bodies are an answer" else empty end),
+            (if $bimports == null and $himports != null and sectioned($hgraph; $himports)
+               then all_roles("a new spec imports \($himports | tojson), which carry rows or shapes it inherits") else empty end),
             (if $bimports != null and $himports != null and (($bimports | sort) != ($himports | sort))
                 and (sectioned($bgraph; $bimports) or sectioned($hgraph; $himports))
                then all_roles("imports \($bimports | tojson) -> \($himports | tojson): which inherited rows and shapes apply changes") else empty end)

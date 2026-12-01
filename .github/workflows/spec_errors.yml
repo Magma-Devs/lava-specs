@@ -24,13 +24,20 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches: [main]
+  # A router release can add a rule the catalog breaks with no lava-specs change: the whole catalog
+  # is checked every day with the releases of the day, and a finding there fails.
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: spec-errors-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: spec-errors-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  # A push to main or a scheduled run is never cut short by the next one: each is the only check of
+  # what main holds.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   SCRIPTS: .claude/skills/create-spec/scripts
@@ -59,7 +66,10 @@ jobs:
     needs: routers
     runs-on: ubuntu-latest
     steps:
+      # On a pull request this is the merge commit, whose first parent is the base it is compared with.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -79,7 +89,19 @@ jobs:
             echo "fetched $name from smart-router $REF"
           done < "$RUNNER_TEMP/schemas.txt"
       - name: Check every errors section
-        run: python "$SCRIPTS/check_errors_schema.py" "$RUNNER_TEMP/schemas" .
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # On a pull request a finding the base has too is main's: a warning, so a router release
+          # that tightens the schema never fails a change that didn't add the finding. On main (a
+          # push or the daily run) every finding fails.
+          base=()
+          if [ "$EVENT" = pull_request ]; then
+            mkdir -p "$RUNNER_TEMP/base"
+            git archive "$(git rev-parse HEAD^1)" | tar -x -C "$RUNNER_TEMP/base"
+            base=("$RUNNER_TEMP/base")
+          fi
+          python "$SCRIPTS/check_errors_schema.py" "$RUNNER_TEMP/schemas" . "${base[@]}"
 
   validate:
     name: errors validator and write lock, router ${{ matrix.router }}
@@ -123,12 +145,15 @@ jobs:
         run: |
           if [ "$EVENT" = pull_request ]; then
             base=$(git rev-parse HEAD^1)
-          else
+          elif [ "$EVENT" = push ]; then
             base="$BEFORE"
             if ! git fetch --quiet --depth=1 origin "$base" 2>/dev/null; then
-              echo "::warning::the push's base $base could not be fetched: the validator fails every finding, and the write lock compares nothing"
+              echo "::warning::the push's base $base could not be fetched: the write lock compares nothing"
               base=""
             fi
+          else
+            # The daily run and a manual one check main as it is: nothing to compare with.
+            base=""
           fi
           : > "$RUNNER_TEMP/changed.txt"
           if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
@@ -146,18 +171,22 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ steps.scope.outputs.base }}
         run: |
-          # A finding the base has too is main's: a warning. A finding only the head has fails.
-          # Without a base, a pull request fails findings in the specs it reaches, a push every one.
-          args=()
-          if [ "$EVENT" = pull_request ]; then args=("$RUNNER_TEMP/affected.txt"); else args=(-); fi
-          [ -n "$BASE" ] && args+=("$RUNNER_TEMP/base")
+          # On a pull request a finding the base has too is main's: a warning, and one only the head
+          # has fails. On main (a push, the daily run) every finding fails: main must stay clean,
+          # and the router drops the errors section of a chain that has one (MAG-5847).
+          if [ "$EVENT" = pull_request ]; then
+            args=("$RUNNER_TEMP/affected.txt")
+            [ -n "$BASE" ] && args+=("$RUNNER_TEMP/base")
+          else
+            args=(-)
+          fi
           bash "specs/$SCRIPTS/check_specvalidate.sh" "$RUNNER_TEMP/bin/specvalidate" specs "${args[@]}"
       - name: No write the router lists loses stateful
         if: ${{ !cancelled() && steps.scope.outcome == 'success' }}
         env:
           BASE: ${{ steps.scope.outputs.base }}
         run: |
-          [ -n "$BASE" ] || { echo "::warning::no base commit to compare with: the write lock compares nothing"; exit 0; }
+          [ -n "$BASE" ] || { echo "no base commit to compare with (the daily run, or a push whose base could not be fetched): the write lock compares nothing"; exit 0; }
           lock() { # dir, report: the lock's warnings go to a file, shown only when it fails
             if ! "$RUNNER_TEMP/bin/writelock" "$1" > "$2" 2> "$2.log"; then
               cat "$2.log"; echo "::error::writelock could not read $1"; return 1

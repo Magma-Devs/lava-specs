@@ -56,6 +56,20 @@ run
 [ "$RC" -eq 1 ] && echo "$OUT" | grep -q 'an integer schema_version is required' || fail "string version: exit=$RC ($OUT)"
 echo "a schema_version that isn't an integer fails: OK"
 
+# With the base tree: a finding the base has too is a warning; one only the head has fails.
+reset
+mkdir -p "$T/base"; rm -f "$T"/base/*.json
+spec OLD '{"schema_version": 1, "rows": [{"id": "Old.Row"}]}' > "$T/catalog/old.json"
+cp "$T/catalog/old.json" "$T/catalog/compatibility.json" "$T/base/"
+set +e; OUT="$(python3 "$SCRIPT" "$T/schemas" "$T/catalog" "$T/base" 2>&1)"; RC=$?; set -e
+[ "$RC" -eq 0 ] && echo "$OUT" | grep -q '^WARN|old.json|OLD|/rows/0/id|' || fail "on base too: exit=$RC ($OUT)"
+spec NEW '{"schema_version": 1, "rows": [{"id": "New.Row"}]}' > "$T/catalog/new.json"
+set +e; OUT="$(python3 "$SCRIPT" "$T/schemas" "$T/catalog" "$T/base" 2>&1)"; RC=$?; set -e
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q '^FAIL|new.json|NEW|/rows/0/id|' && echo "$OUT" | grep -q '^WARN|old.json|' || fail "new beside old: exit=$RC ($OUT)"
+set +e; OUT="$(python3 "$SCRIPT" "$T/schemas" "$T/catalog" 2>&1)"; RC=$?; set -e
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q '^FAIL|old.json|' || fail "no base: exit=$RC ($OUT)"
+echo "with the base, a finding it has too is a warning and a new one fails; without it, every one fails: OK"
+
 set +e; python3 "$SCRIPT" "$T/none" "$T/catalog" >/dev/null 2>&1; rc=$?; set -e
 [ "$rc" -eq 2 ] || fail "usage: exit=$rc want 2"
 echo "usage: OK"
