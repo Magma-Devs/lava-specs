@@ -42,8 +42,8 @@ run() { # releases (JSON objects, one per line), then the tags that ship the val
 }
 
 run "$(rel v1.7.3) $(rel v1.8.0) $(rel v1.8.2) $(rel v1.10.0) $(rel v1.10.1 false true) $(rel v1.11.0 true) $(rel nightly)"
-[ "$RC" -eq 0 ] && [ "$OUT" = '["v1.8.0","v1.10.0"]' ] || fail "range: exit=$RC out=$OUT"
-echo "the first release at min_router and the newest, by version not by text, no drafts or prereleases: OK"
+[ "$RC" -eq 0 ] && [ "$OUT" = '["v1.8.0","v1.10.1"]' ] || fail "range: exit=$RC out=$OUT"
+echo "the first release at min_router and the newest, by version not by text, prereleases in and drafts out: OK"
 
 run "$(rel v1.7.3) $(rel v1.8.1)"
 [ "$RC" -eq 0 ] && [ "$OUT" = '["v1.8.1"]' ] || fail "one in range: exit=$RC out=$OUT"

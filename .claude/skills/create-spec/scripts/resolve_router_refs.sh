@@ -36,9 +36,10 @@ fi
 min=$(jq -r --arg v "$version" '.schema_versions[$v].min_router // empty' "$COMPAT")
 [[ -n "$min" ]] || { echo "schema_version $version has no min_router in $COMPAT" >&2; exit 2; }
 
-# Published releases with a plain vX.Y.Z tag, oldest first.
+# Published releases with a plain vX.Y.Z tag, oldest first. Prereleases count: smart-router marks
+# most patch releases prerelease, and routers run them.
 mapfile -t tags < <(gh api --paginate "repos/$REPO/releases?per_page=100" \
-  --jq '.[] | select(.draft | not) | select(.prerelease | not) | .tag_name' \
+  --jq '.[] | select(.draft | not) | .tag_name' \
   | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V -u)
 [[ ${#tags[@]} -gt 0 ]] || { echo "no releases found in $REPO" >&2; exit 1; }
 
