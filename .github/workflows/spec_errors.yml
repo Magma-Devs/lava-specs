@@ -5,13 +5,14 @@
 #
 #   errors JSON Schema               every section against its schema_version's schema (Draft
 #                                    2020-12), and one schema_version across the catalog
-#   errors validator and write lock  per router release: the validator over the specs the change
-#                                    reaches (a parent reaches its importers), and no api the
-#                                    router's write-method table lists loses `stateful`
-#   approval (rnd | product | write_safety)
-#                                    what the change needs approved, computed from the sections,
-#                                    and whether the current head has it. Advisory until R&D names
-#                                    the owners teams (.github/spec-owners.json, .github/CODEOWNERS)
+#   errors validator and write lock  per router release: a self-test that the checks below fail
+#                                    on known-bad mutations, with this release's binaries; the
+#                                    validator, failing on findings the change adds (one the base
+#                                    has too is a warning); and no api the router's write-method
+#                                    table lists loses `stateful` or its declaration
+#
+# The approval checks are spec_errors_approvals.yml's. They run on reviews too, and a review must
+# never produce a run of these checks: a skipped required check counts as passed.
 #
 # The router releases are the first and the newest from the catalog's schema_version's min_router
 # up (compatibility.json), or the newest release that ships the validator until min_router is out
@@ -21,18 +22,14 @@ name: "Spec errors and write safety"
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-  # A review changes only the approval checks' answer.
-  pull_request_review:
-    types: [submitted, dismissed]
   push:
     branches: [main]
 
 permissions:
   contents: read
-  pull-requests: read
 
 concurrency:
-  group: spec-errors-${{ github.event_name == 'pull_request_review' && 'review' || 'code' }}-${{ github.event.pull_request.number || github.ref }}
+  group: spec-errors-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -41,7 +38,6 @@ env:
 jobs:
   routers:
     name: router releases to check with
-    if: github.event_name != 'pull_request_review'
     runs-on: ubuntu-latest
     outputs:
       refs: ${{ steps.resolve.outputs.refs }}
@@ -116,6 +112,8 @@ jobs:
           cd router
           go build -buildvcs=false -o "$RUNNER_TEMP/bin/specvalidate" ./cmd/specvalidate
           go build -buildvcs=false -o "$RUNNER_TEMP/bin/writelock" ./cmd/lavaspecs-writelock
+      - name: The checks fail on known-bad mutations, with this release's binaries
+        run: bash "specs/$SCRIPTS/selftest_errors_ci.sh" "$RUNNER_TEMP/bin" specs
       - name: Resolve the base and the specs this change reaches
         id: scope
         working-directory: specs
@@ -127,7 +125,10 @@ jobs:
             base=$(git rev-parse HEAD^1)
           else
             base="$BEFORE"
-            git fetch --quiet --depth=1 origin "$base" 2>/dev/null || base=""
+            if ! git fetch --quiet --depth=1 origin "$base" 2>/dev/null; then
+              echo "::warning::the push's base $base could not be fetched: the validator fails every finding, and the write lock compares nothing"
+              base=""
+            fi
           fi
           : > "$RUNNER_TEMP/changed.txt"
           if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
@@ -143,27 +144,34 @@ jobs:
         if: ${{ !cancelled() && steps.scope.outcome == 'success' }}
         env:
           EVENT: ${{ github.event_name }}
+          BASE: ${{ steps.scope.outputs.base }}
         run: |
-          # On a pull request, a finding in a spec the change doesn't reach is main's: a warning.
-          # On a push to main, every finding fails.
-          scope=()
-          [ "$EVENT" = pull_request ] && scope=("$RUNNER_TEMP/affected.txt")
-          bash "specs/$SCRIPTS/check_specvalidate.sh" "$RUNNER_TEMP/bin/specvalidate" specs "${scope[@]}"
+          # A finding the base has too is main's: a warning. A finding only the head has fails.
+          # Without a base, a pull request fails findings in the specs it reaches, a push every one.
+          args=()
+          if [ "$EVENT" = pull_request ]; then args=("$RUNNER_TEMP/affected.txt"); else args=(-); fi
+          [ -n "$BASE" ] && args+=("$RUNNER_TEMP/base")
+          bash "specs/$SCRIPTS/check_specvalidate.sh" "$RUNNER_TEMP/bin/specvalidate" specs "${args[@]}"
       - name: No write the router lists loses stateful
         if: ${{ !cancelled() && steps.scope.outcome == 'success' }}
         env:
           BASE: ${{ steps.scope.outputs.base }}
         run: |
-          [ -n "$BASE" ] || { echo "no base commit to compare with"; exit 0; }
-          "$RUNNER_TEMP/bin/writelock" "$RUNNER_TEMP/base" > "$RUNNER_TEMP/base-lock.json" 2>/dev/null
-          "$RUNNER_TEMP/bin/writelock" specs > "$RUNNER_TEMP/head-lock.json" 2>/dev/null
+          [ -n "$BASE" ] || { echo "::warning::no base commit to compare with: the write lock compares nothing"; exit 0; }
+          lock() { # dir, report: the lock's warnings go to a file, shown only when it fails
+            if ! "$RUNNER_TEMP/bin/writelock" "$1" > "$2" 2> "$2.log"; then
+              cat "$2.log"; echo "::error::writelock could not read $1"; return 1
+            fi
+          }
+          lock "$RUNNER_TEMP/base" "$RUNNER_TEMP/base-lock.json"
+          lock specs "$RUNNER_TEMP/head-lock.json"
           bash "specs/$SCRIPTS/check_write_lock.sh" "$RUNNER_TEMP/base-lock.json" "$RUNNER_TEMP/head-lock.json" "$RUNNER_TEMP/affected.txt"
 
   # One stable check name over the per-release matrix, for branch protection to require.
   validate-all:
     name: errors validator and write lock
     needs: [routers, validate]
-    if: ${{ always() && github.event_name != 'pull_request_review' }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -172,41 +180,3 @@ jobs:
         run: |
           echo "router releases: $ROUTERS; validator and write lock: $VALIDATE"
           [ "$ROUTERS" = success ] && [ "$VALIDATE" = success ]
-
-  approvals:
-    name: approval (${{ matrix.role }})
-    if: github.event_name != 'push'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        role: [rnd, product, write_safety]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - name: Compute what this change needs approved
-        run: |
-          base=$(git rev-parse HEAD^1)
-          mkdir -p "$RUNNER_TEMP/base"
-          git archive "$base" | tar -x -C "$RUNNER_TEMP/base"
-          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
-          xargs -r -a "$RUNNER_TEMP/changed.txt" bash "$SCRIPTS/check_errors_approvals.sh" needs "$RUNNER_TEMP/base" . > "$RUNNER_TEMP/needs.txt"
-          # Approvers come from the base: a change can't name its own.
-          if [ -f "$RUNNER_TEMP/base/.github/spec-owners.json" ]; then
-            cp "$RUNNER_TEMP/base/.github/spec-owners.json" "$RUNNER_TEMP/owners.json"
-          else
-            echo '{}' > "$RUNNER_TEMP/owners.json"
-          fi
-      - name: Fetch the reviews
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.number }}
-        run: gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --jq '.[]' | jq -s . > "$RUNNER_TEMP/reviews.json"
-      - name: Check the approval on the current head
-        env:
-          ROLE: ${{ matrix.role }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          bash "$SCRIPTS/check_errors_approvals.sh" check "$ROLE" "$RUNNER_TEMP/needs.txt" \
-            "$RUNNER_TEMP/owners.json" "$RUNNER_TEMP/reviews.json" "$HEAD_SHA"

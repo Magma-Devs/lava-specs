@@ -15,6 +15,17 @@
 #                       `write`, or a disabling entry); a reorder of the rows (the first match
 #                       wins); any change to the shapes. A parent's row reaches every importer's
 #                       stateful apis, so it counts in the parent's file.
+#       And what changes the rows a chain inherits rather than its own:
+#         an `inherit` change (absent is true): rnd, product and write_safety;
+#         a `plain_text` change: rnd and write_safety;
+#         an `imports` change on a spec whose import closure, before or after, carries any
+#         `errors` section: rnd, product and write_safety;
+#         any change to a disabling entry: product too (the parent row it removes may give a
+#         `write`).
+#       PRD §8.1 asks for a diff of each affected chain's effective policy. Until the spec reader
+#       resolves inheritance (MAG-5606), these per-file rules plus the inherited-row ones above
+#       stand in for it, erring towards asking: an `imports` change asks every role whether or not
+#       the rows it brings differ.
 #
 #   check_errors_approvals.sh check <role> <needs-file> <owners.json> <reviews.json> <head-sha>
 #       PASS when nothing in needs-file names the role, or when someone owners.json lists for it
@@ -44,19 +55,36 @@ section() {
   jq -c --arg i "$2" '[.proposal.specs[]? | select(.index == $i) | .errors] | first // null' "$1"
 }
 
+# The spec's imports in file, or null when the file holds no such spec.
+imports() {
+  [[ -f "$1" ]] || { echo null; return; }
+  jq -c --arg i "$2" '[.proposal.specs[]? | select(.index == $i) | (.imports // [])] | first // null' "$1"
+}
+
+# dir's import graph: {INDEX: {imports, has}} over its top-level spec files, has = carries a section.
+graph() {
+  find "$1" -maxdepth 1 -name '*.json' ! -name compatibility.json -print0 \
+    | xargs -0 -r jq -c '.proposal.specs[]? | {index, imports: (.imports // []), has: (.errors != null)}' \
+    | jq -s -c 'map({(.index): {imports, has}}) | add // {}'
+}
+
 needs() {
   [[ $# -ge 2 && -d "$1" && -d "$2" ]] || usage
   local base="$1" head="$2"
   shift 2
-  local names
+  local names base_graph head_graph
   names=$(verdict_names "$base")
+  base_graph=$(graph "$base")
+  head_graph=$(graph "$head")
   local path idx
   for path in "$@"; do
     [[ "$path" =~ ^[^/]+\.json$ && "$path" != compatibility.json ]] || continue
     while IFS= read -r idx; do
       [[ -z "$idx" ]] && continue
       jq -n -r --arg spec "$idx" --argjson names "$names" \
-        --argjson b "$(section "$base/$path" "$idx")" --argjson h "$(section "$head/$path" "$idx")" '
+        --argjson b "$(section "$base/$path" "$idx")" --argjson h "$(section "$head/$path" "$idx")" \
+        --argjson bimports "$(imports "$base/$path" "$idx")" --argjson himports "$(imports "$head/$path" "$idx")" \
+        --argjson bgraph "$base_graph" --argjson hgraph "$head_graph" '
         def canon: walk(if type == "object" then to_entries | sort_by(.key) | from_entries else . end) | tojson;
         def rows($s): ($s.rows // []);
         def shapes($s): ($s.shapes // []);
@@ -65,6 +93,19 @@ needs() {
         def reason($r): if ($r.class // null) == "C2" then ($r.reason // "invalid") else ($r.reason // null) end;
         def write($r): if $r == null or ($r.disabled // false) or scope($r) == "read" then "may_have_run" else ($r.write // "may_have_run") end;
         def stateful($r): $r != null and (($r.disabled // false) or scope($r) != "read");
+        # `//` treats false like null, so an explicit "inherit": false needs its own test.
+        def inherits($s): ($s.inherit | if . == false then false else true end);
+        def sectioned($g; $roots):
+          def walk($seen; $todo):
+            if ($todo | length) == 0 then false
+            else $todo[0] as $i
+              | if ($seen | index($i)) != null then walk($seen; $todo[1:])
+                else ($g[$i] // {imports: [], has: false}) as $n
+                  | if $n.has then true else walk($seen + [$i]; $todo[1:] + $n.imports) end
+                end
+            end;
+          walk([]; $roots);
+        def all_roles($why): "rnd|\($spec)||\($why)", "product|\($spec)||\($why)", "write_safety|\($spec)||\($why)";
         byid(rows($b)) as $was | byid(rows($h)) as $now
         | ([$was, $now] | map(keys) | add | unique) as $ids
         | ([rows($b)[].id | select($now[.] != null)]) as $order_was
@@ -85,7 +126,17 @@ needs() {
               | select(stateful($was[$id]) or stateful($now[$id]))
               | "write_safety|\($spec)|\($id)|\(if $was[$id] == null then "added" elif $now[$id] == null then "removed" else "changed" end) a row that can read a stateful api"),
             (if $order_was != $order_now then "write_safety|\($spec)||the rows are reordered" else empty end),
-            (if $shapes_changed then "write_safety|\($spec)||the shapes change" else empty end)
+            (if $shapes_changed then "write_safety|\($spec)||the shapes change" else empty end),
+            ($ids[] as $id | select((($was[$id] // null) | canon) != (($now[$id] // null) | canon))
+              | select(($was[$id].disabled // false) or ($now[$id].disabled // false))
+              | "product|\($spec)|\($id)|a disabling entry changes: the parent row it removes may give a write"),
+            (if inherits($b) != inherits($h)
+               then all_roles("inherit \(inherits($b)) -> \(inherits($h)): which inherited rows apply changes") else empty end),
+            (if ((($b.plain_text // []) | sort) != (($h.plain_text // []) | sort))
+               then "rnd|\($spec)||plain_text changes which 2xx bodies are an answer", "write_safety|\($spec)||plain_text changes which 2xx bodies are an answer" else empty end),
+            (if $bimports != null and $himports != null and (($bimports | sort) != ($himports | sort))
+                and (sectioned($bgraph; $bimports) or sectioned($hgraph; $himports))
+               then all_roles("imports \($bimports | tojson) -> \($himports | tojson): which inherited rows and shapes apply changes") else empty end)
           )'
     done < <( { [[ -f "$base/$path" ]] && jq -r '.proposal.specs[]?.index // empty' "$base/$path";
                [[ -f "$head/$path" ]] && jq -r '.proposal.specs[]?.index // empty' "$head/$path"; } | sort -u)

@@ -6,12 +6,21 @@
 // router release and builds it there, so the table (`specvalidate write-methods` exports the same
 // one), an api's identity and the import expansion are that release's own, never a copy kept here.
 // The workflow runs it over a PR's base and head and fails a write the lock forces only at head:
-// the PR cleared or omitted `stateful` on an api the router's table lists.
+// the PR cleared or omitted `stateful` on an api the router's table lists. It also fails a listed
+// write the base declares and the head no longer has at all: a request for it is then relayed as a
+// read, to one provider.
 //
 //	writelock DIR
 //
-// prints {"<INDEX>": {"forced": {"<interface>": ["<api>", ...]}}, ...}, or {"error": "..."} for a
-// spec that does not expand. DIR's top-level *.json files are the catalog, as the router's GitHub
+// prints, per spec, three lists of the listed writes, each {"<interface>": ["<api>", ...]}:
+//
+//	forced    the ones the spec leaves non-stateful, which the router loads stateful anyway
+//	declared  the ones the spec declares enabled, whatever their `stateful`
+//	present   the ones the spec declares at all, enabled or not
+//
+// or {"error": "..."} for a spec that does not expand. declared and present come from the same lock,
+// run over a copy of the spec's closure with every api's `stateful` cleared (and, for present, every
+// api enabled): the lock then names every listed write the spec has. DIR's top-level *.json files are the catalog, as the router's GitHub
 // fetcher and specvalidate read it: what sits below is tooling, such as skill fixtures.
 package main
 
@@ -28,8 +37,41 @@ import (
 )
 
 type result struct {
-	Forced map[string][]string `json:"forced,omitempty"`
-	Error  string              `json:"error,omitempty"`
+	Forced   map[string][]string `json:"forced,omitempty"`
+	Declared map[string][]string `json:"declared,omitempty"`
+	Present  map[string][]string `json:"present,omitempty"`
+	Error    string              `json:"error,omitempty"`
+}
+
+// lock expands index from a fresh decoding of its closure, with edit applied to every api first, and
+// returns what the write-method lock forced.
+func lock(raw map[string]json.RawMessage, index string, edit func(*spectypes.Api)) (map[string][]string, error) {
+	catalog, err := closure(raw, index)
+	if err != nil {
+		return nil, err
+	}
+	if edit != nil {
+		for _, spec := range catalog {
+			for _, collection := range spec.ApiCollections {
+				if collection == nil {
+					continue
+				}
+				for _, api := range collection.Apis {
+					if api != nil {
+						edit(api)
+					}
+				}
+			}
+		}
+	}
+	_, report, err := keeper.ExpandSpecWithWriteLock(catalog, index)
+	if err != nil {
+		return nil, err
+	}
+	for _, names := range report.Forced {
+		sort.Strings(names)
+	}
+	return report.Forced, nil
 }
 
 func main() {
@@ -44,22 +86,24 @@ func main() {
 	}
 	out := make(map[string]result, len(raw))
 	for index := range raw {
-		// Expansion writes the parents' collections into the specs it reads, so every spec expands
-		// from a fresh decoding of its own import closure, never from a map another expansion used.
-		catalog, err := closure(raw, index)
+		// Expansion writes the parents' collections into the specs it reads, so every run expands
+		// from a fresh decoding of the spec's own import closure, never from a map another run used.
+		forced, err := lock(raw, index, nil)
 		if err != nil {
 			out[index] = result{Error: err.Error()}
 			continue
 		}
-		_, report, err := keeper.ExpandSpecWithWriteLock(catalog, index)
+		declared, err := lock(raw, index, func(api *spectypes.Api) { api.Category.Stateful = 0 })
 		if err != nil {
 			out[index] = result{Error: err.Error()}
 			continue
 		}
-		for _, names := range report.Forced {
-			sort.Strings(names)
+		present, err := lock(raw, index, func(api *spectypes.Api) { api.Category.Stateful = 0; api.Enabled = true })
+		if err != nil {
+			out[index] = result{Error: err.Error()}
+			continue
 		}
-		out[index] = result{Forced: report.Forced}
+		out[index] = result{Forced: forced, Declared: declared, Present: present}
 	}
 	encoder := json.NewEncoder(os.Stdout)
 	encoder.SetIndent("", "  ")

@@ -11,6 +11,10 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 cat > "$T/specvalidate" <<'EOF'
 #!/usr/bin/env bash
 [ "$1" = -json ] || { echo "want -json first, got $1" >&2; exit 2; }
+if [ -n "${STUB_BASE_DIR:-}" ] && [ "$2" = "$STUB_BASE_DIR" ]; then
+  printf '%s\n' "$STUB_BASE_FINDINGS"
+  exit 0
+fi
 printf '%s\n' "$STUB_FINDINGS"
 exit "$STUB_RC"
 EOF
@@ -43,6 +47,37 @@ echo "a finding in a spec the change doesn't reach is a warning: OK"
 run "[$ELSEWHERE]" 1
 [ "$RC" -eq 1 ] || fail "no scope: exit=$RC want 1 ($OUT)"
 echo "with no affected file (a push to main) every finding fails: OK"
+
+run "[$ELSEWHERE]" 1 -
+[ "$RC" -eq 1 ] || fail "dash: exit=$RC want 1 ($OUT)"
+echo "\"-\" for no affected file: OK"
+
+# With the base tree: a finding the base has too is main's, a new one fails wherever it is.
+mkdir -p "$T/base"
+runb() { # head findings, base findings, then the script's affected argument
+  set +e
+  OUT="$(STUB_FINDINGS="$1" STUB_RC=1 STUB_BASE_DIR="$T/base" STUB_BASE_FINDINGS="$2" GITHUB_ACTIONS='' "$SCRIPT" "$T/specvalidate" "$T" "$3" "$T/base" 2>&1)"
+  RC=$?
+  set -e
+}
+runb "[$ROW]" "[$ROW]" "$T/affected.txt"
+[ "$RC" -eq 0 ] || fail "on base too: exit=$RC want 0 ($OUT)"
+echo "$OUT" | grep -q '^WARN|SOLANA|solana.bad|' || fail "on base too: no warning for a reached spec ($OUT)"
+echo "a finding the base has too, in a reached spec, is a warning: OK"
+
+runb "[$ELSEWHERE]" "[$ELSEWHERE]" "$T/affected.txt"
+[ "$RC" -eq 0 ] || fail "on base, unreached: exit=$RC ($OUT)"
+echo "$OUT" | grep -q 'BTC' && fail "on base, unreached: printed ($OUT)"
+echo "a finding the base has too, outside what the change reaches, is left out: OK"
+
+runb "[$ROW,$ELSEWHERE]" "[$ELSEWHERE]" -
+[ "$RC" -eq 1 ] || fail "new: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q '^FAIL|SOLANA|solana.bad|' || fail "new: no FAIL ($OUT)"
+echo "$OUT" | grep -q '^WARN|BTC|' || fail "new: base finding not warned with no scope ($OUT)"
+echo "a finding only the head has fails; on a push (no scope) the base's are warnings: OK"
+
+runb "[$ROW]" '[]' "$T/affected.txt"
+[ "$RC" -eq 1 ] || fail "new in reached: exit=$RC want 1 ($OUT)"
 
 run 'not json' 2 "$T/affected.txt"
 [ "$RC" -eq 2 ] || fail "unreadable: exit=$RC want 2 ($OUT)"

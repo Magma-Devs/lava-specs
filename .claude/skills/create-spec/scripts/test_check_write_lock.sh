@@ -57,6 +57,26 @@ run '{}' '{"NEW": {"error": "imported spec unknown: X"}}' ""
 [ "$RC" -eq 1 ] || fail "new broken: exit=$RC want 1 ($OUT)"
 echo "a spec the change breaks fails; one broken at base already doesn't: OK"
 
+DECLARED='{"ETH1": {"declared": {"jsonrpc": ["eth_sendRawTransaction"]}, "present": {"jsonrpc": ["eth_sendRawTransaction"]}}, "BASE": {"declared": {"jsonrpc": ["eth_sendRawTransaction"]}, "present": {"jsonrpc": ["eth_sendRawTransaction"]}}}'
+run "$DECLARED" "$DECLARED" "ETH1 BASE"
+[ "$RC" -eq 0 ] || fail "declared both sides: exit=$RC ($OUT)"
+run "$DECLARED" '{"ETH1": {}, "BASE": {}}' "ETH1 BASE"
+[ "$RC" -eq 1 ] || fail "removed: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q '^FAIL|ETH1|jsonrpc eth_sendRawTransaction|no longer declares a listed write' || fail "removed: ETH1 not failed ($OUT)"
+echo "$OUT" | grep -q '^FAIL|BASE|jsonrpc eth_sendRawTransaction|no longer declares a listed write' || fail "removed: importer not failed ($OUT)"
+echo "a listed write the head no longer declares at all fails, on the spec and its importer: OK"
+
+run "$DECLARED" '{"ETH1": {"present": {"jsonrpc": ["eth_sendRawTransaction"]}}, "BASE": {"present": {"jsonrpc": ["eth_sendRawTransaction"]}}}' "ETH1 BASE"
+[ "$RC" -eq 0 ] || fail "disabled: exit=$RC want 0 ($OUT)"
+echo "$OUT" | grep -q '^WARN|ETH1|jsonrpc eth_sendRawTransaction|disables a listed write' || fail "disabled: no warning ($OUT)"
+echo "a listed write the head disables is a warning (the router rejects it): OK"
+
+run "$DECLARED" '{"ETH1": {"declared": {"jsonrpc": ["eth_sendRawTransaction"]}, "present": {"jsonrpc": ["eth_sendRawTransaction"]}}}' "ETH1"
+[ "$RC" -eq 0 ] || fail "spec deleted: exit=$RC want 0 ($OUT)"
+run '{"ETH1": {"error": "x"}}' '{"ETH1": {}}' "ETH1"
+[ "$RC" -eq 0 ] || fail "broken at base: exit=$RC want 0 ($OUT)"
+echo "a spec the head deleted, and one that did not expand at base, are not compared: OK"
+
 set +e; "$SCRIPT" "$T/nope.json" "$T/head.json" >/dev/null 2>&1; rc=$?; set -e
 [ "$rc" -eq 2 ] || fail "unreadable: exit=$rc want 2"
 echo "usage: OK"

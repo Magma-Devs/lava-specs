@@ -70,6 +70,48 @@ NEEDS="$("$SCRIPT" needs "$T/base" "$T/head" README.md compatibility.json)"
 [ -z "$NEEDS" ] || fail "not specs: $NEEDS"
 echo "a spec file that goes away, and files that are not specs: OK"
 
+needs '.rows += [{"id":"demo.parent_row","disabled":true}]'
+has product demo.parent_row "disabling entry, product"
+echo "a disabling entry also needs product (the parent row it removes may give a write): OK"
+
+# What changes the rows a chain inherits: inherit, plain_text and imports, on their own catalog.
+mkdir -p "$T/b2" "$T/h2"
+cat2() { # dir, then index:imports(comma):errors-json triples as separate args
+  local dir="$1"; shift
+  printf '%s\n' "$@" | jq -R 'split("|") | {index: .[0], imports: ((.[1] // "") | split(",") | map(select(length > 0)))} + (if (.[2] // "") == "" then {} else {errors: (.[2] | fromjson)} end)' \
+    | jq -s '{proposal: {specs: .}}' > "$dir/specs.json"
+}
+needs2() { NEEDS="$("$SCRIPT" needs "$T/b2" "$T/h2" specs.json)"; }
+has2() { echo "$NEEDS" | grep -q "^$1|$2|" || fail "$3: no $1 line for $2 (got: $NEEDS)"; }
+PARENT='PARENT||{"schema_version":1,"rows":[{"id":"parent.row","interface":"jsonrpc","code":-32000,"error":"CHAIN_STATE_PRUNED","source":"s"}]}'
+
+cat2 "$T/b2" "$PARENT" 'CANTO|PARENT|{"schema_version":1,"inherit":false}'
+cat2 "$T/h2" "$PARENT" 'CANTO|PARENT|{"schema_version":1}'
+needs2
+for role in rnd product write_safety; do has2 $role CANTO "inherit false removed"; done
+echo "removing \"inherit\": false (the chain gains its parents' rows) needs every role: OK"
+
+cat2 "$T/b2" "$PARENT" 'CANTO|PARENT|{"schema_version":1}'
+cat2 "$T/h2" "$PARENT" 'CANTO|PARENT|{"schema_version":1,"plain_text":["GET /status"]}'
+needs2
+has2 rnd CANTO "plain_text"; has2 write_safety CANTO "plain_text"
+echo "$NEEDS" | grep -q '^product|' && fail "plain_text: unexpected product ($NEEDS)"
+echo "a plain_text change needs R&D and write-safety: OK"
+
+cat2 "$T/b2" "$PARENT" 'KID||'
+cat2 "$T/h2" "$PARENT" 'KID|PARENT|'
+needs2
+for role in rnd product write_safety; do has2 $role KID "import of a sectioned parent"; done
+cat2 "$T/b2" 'PLAIN||' 'KID||'
+cat2 "$T/h2" 'PLAIN||' 'KID|PLAIN|'
+needs2
+[ -z "$NEEDS" ] || fail "import of a parent with no section: $NEEDS"
+cat2 "$T/b2" "$PARENT" 'MID|PARENT|' 'KID|MID|'
+cat2 "$T/h2" "$PARENT" 'MID|PARENT|' 'KID||'
+needs2
+for role in rnd product write_safety; do has2 $role KID "dropping an import whose closure has a section"; done
+echo "an imports change asks every role when either closure carries a section, and nobody otherwise: OK"
+
 # check
 printf 'product|DEMO|demo.pruned|write may_have_run -> took_it\n' > "$T/needs.txt"
 echo '{"product": ["omer"], "rnd": []}' > "$T/owners.json"
