@@ -25,12 +25,17 @@
 # built with the wrong spec of the pair expects interfaces the provider may not
 # serve. Decided in MAG-2850 (comment 30372).
 #
-# Kept on purpose: AVAX is the C/P/X umbrella for node-root URLs, and AVALANCHEC
-# the C-chain-only spec for gateways that serve nothing else.
+# Kept on purpose: AVAX is the C/P/X umbrella for node-root URLs, AVALANCHEC
+# the C-chain-only spec for gateways that serve nothing else, and AVALANCHEP the
+# P-chain-only one. AVAX /P and AVALANCHEP /P ask the same staking asset ID.
 UNSEPARATED AVAX jsonrpc /C/rpc                # C/P/X umbrella for node-root URLs
 UNSEPARATED AVALANCHEC jsonrpc /C/rpc          # C-chain only, the same chain as AVAX /C/rpc
 UNSEPARATED AVAXT jsonrpc /C/rpc
 UNSEPARATED AVALANCHECT jsonrpc /C/rpc
+UNSEPARATED AVAX jsonrpc /P                    # C/P/X umbrella for node-root URLs
+UNSEPARATED AVALANCHEP jsonrpc /P              # P-chain only, the same chain as AVAX /P
+UNSEPARATED AVAXT jsonrpc /P
+UNSEPARATED AVALANCHEPT jsonrpc /P
 
 # To be disabled: one spec of each pair, once no deployment is confirmed to use
 # it. That leaves both of the pair's rows stale, so delete them in the same PR.
@@ -66,21 +71,13 @@ UNIDENTIFIED KOIIT jsonrpc -
 # Endpoint shapes of chains that ARE identified elsewhere, where an endpoint
 # serving only this interface or path is not. Found by this guard.
 # Fix: MAG-5081.
-UNIDENTIFIED AVAX jsonrpc /P                   # AVALANCHEP's staking-asset-id check would fit
-UNIDENTIFIED AVAX jsonrpc /X
 UNIDENTIFIED AVAX jsonrpc /C/avax
-UNIDENTIFIED AVAXT jsonrpc /P
-UNIDENTIFIED AVAXT jsonrpc /X
 UNIDENTIFIED AVAXT jsonrpc /C/avax
 UNIDENTIFIED AVALANCHEC jsonrpc /C/avax
 UNIDENTIFIED AVALANCHECT jsonrpc /C/avax
-UNIDENTIFIED CONCORDIUM rest -                 # identified on grpc only
-UNIDENTIFIED CONCORDIUMT rest -
 UNIDENTIFIED HEDERAT rest -                    # its REST chain-id is Warning by design (MAG-3966)
 UNIDENTIFIED STRK jsonrpc /rpc/pathfinder/v0.1
 UNIDENTIFIED STRKS jsonrpc /rpc/pathfinder/v0.1
-UNIDENTIFIED TON rest /v3                      # identified on /v2 only
-UNIDENTIFIED TONT rest /v3
 
 # ---------------------------------------------------------------------------
 # Not a chain: a multi-chain data API with no network of its own to identify.
