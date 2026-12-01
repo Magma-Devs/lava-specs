@@ -138,6 +138,18 @@ Two workflows automate the same pipeline headless:
 
 Both workflows run the removed-field guard (`check_unused_fields.sh`, strict) as a hard gate: **Create Spec** checks the freshly written spec before it commits/opens the PR, and **Spec Pipeline** checks the PR's spec after the Phase-10 fix pass before it commits — either fails the run if any of the 15 removed fields is present.
 
+### Errors sections and write methods (`spec_errors.yml`)
+
+Every PR and every push to `main` checks the specs' `errors` sections and write methods with smart-router's own code at the router releases that read them: the first and the newest release from the catalog's `schema_version`'s `min_router` up (`compatibility.json`), or, until `min_router` is released, the newest release that ships the validator (`resolve_router_refs.sh`). Nothing here keeps a copy of the router's rules.
+
+| Check | Fails when |
+|---|---|
+| **errors JSON Schema** | a section breaks its `schema_version`'s schema (Draft 2020-12, the release's `errors.v<N>.schema.json`), or the catalog mixes two `schema_version`s |
+| **errors validator and write lock** | per release: the validator (`cmd/specvalidate`) finds a broken rule in a spec the PR reaches (its changed specs and every spec that imports one; a finding elsewhere is a warning); or an api the router's write-method table lists is non-stateful at head and wasn't at base (`.github/ci/writelock`, the router's own lock, built inside the release, so a parent's change counts on every importer) |
+| **approval (rnd)**, **approval (product)**, **approval (write_safety)** | the PR changes what the role approves (a new verdict, a class, reason or shape; a `write` or `write_rows`; a row or shape that can read a stateful api) and no one `.github/spec-owners.json` lists for it, on the PR's base, approved the current head. Advisory: the lists are empty until R&D names the owners teams, and the checks pass with a notice |
+
+Run the pieces locally: `affected_specs.sh`, `check_specvalidate.sh`, `check_write_lock.sh`, `check_errors_schema.py` and `check_errors_approvals.sh` under `.claude/skills/create-spec/scripts/`, each with its `test_*.sh`.
+
 **Create Spec** example:
 <kbd>
   <img width="1300" height="917" alt="image" src="https://github.com/user-attachments/assets/c98cc2ae-5ed5-47b9-8984-e88979b76ddd" />

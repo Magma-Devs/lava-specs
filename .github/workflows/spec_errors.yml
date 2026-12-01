@@ -1,0 +1,212 @@
+# A spec's `errors` section and its write methods, checked with smart-router's own code at the
+# router releases that read them (smart-router PRD for per-chain error classification, §4, §4.5
+# and §8.1; MAG-5846). Nothing here keeps a copy of the router's rules: the validator
+# (cmd/specvalidate), the errors JSON Schema and the write-method lock all come from a release.
+#
+#   errors JSON Schema               every section against its schema_version's schema (Draft
+#                                    2020-12), and one schema_version across the catalog
+#   errors validator and write lock  per router release: the validator over the specs the change
+#                                    reaches (a parent reaches its importers), and no api the
+#                                    router's write-method table lists loses `stateful`
+#   approval (rnd | product | write_safety)
+#                                    what the change needs approved, computed from the sections,
+#                                    and whether the current head has it. Advisory until R&D names
+#                                    the owners teams (.github/spec-owners.json, .github/CODEOWNERS)
+#
+# The router releases are the first and the newest from the catalog's schema_version's min_router
+# up (compatibility.json), or the newest release that ships the validator until min_router is out
+# (resolve_router_refs.sh).
+name: "Spec errors and write safety"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  # A review changes only the approval checks' answer.
+  pull_request_review:
+    types: [submitted, dismissed]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: spec-errors-${{ github.event_name == 'pull_request_review' && 'review' || 'code' }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  SCRIPTS: .claude/skills/create-spec/scripts
+
+jobs:
+  routers:
+    name: router releases to check with
+    if: github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    outputs:
+      refs: ${{ steps.resolve.outputs.refs }}
+      newest: ${{ steps.resolve.outputs.newest }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve the router releases
+        id: resolve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          refs=$(bash "$SCRIPTS/resolve_router_refs.sh" .)
+          echo "router releases: $refs"
+          echo "refs=$refs" >> "$GITHUB_OUTPUT"
+          echo "newest=$(jq -r 'last' <<<"$refs")" >> "$GITHUB_OUTPUT"
+
+  schema:
+    name: errors JSON Schema
+    needs: routers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet 'jsonschema>=4.18,<5'
+      - name: Fetch the errors schemas of the newest router release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REF: ${{ needs.routers.outputs.newest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/schemas"
+          gh api "repos/Magma-Devs/smart-router/contents/protocol/specvalidate?ref=$REF" \
+            --jq '.[] | select(.name | test("^errors\\.v[0-9]+\\.schema\\.json$")) | .name' > "$RUNNER_TEMP/schemas.txt"
+          [ -s "$RUNNER_TEMP/schemas.txt" ] || { echo "::error::smart-router $REF ships no errors schema"; exit 1; }
+          while IFS= read -r name; do
+            gh api -H 'Accept: application/vnd.github.raw' \
+              "repos/Magma-Devs/smart-router/contents/protocol/specvalidate/$name?ref=$REF" > "$RUNNER_TEMP/schemas/$name"
+            echo "fetched $name from smart-router $REF"
+          done < "$RUNNER_TEMP/schemas.txt"
+      - name: Check every errors section
+        run: python "$SCRIPTS/check_errors_schema.py" "$RUNNER_TEMP/schemas" .
+
+  validate:
+    name: errors validator and write lock, router ${{ matrix.router }}
+    needs: routers
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        router: ${{ fromJSON(needs.routers.outputs.refs) }}
+    steps:
+      # On a pull request this is the merge commit, whose first parent is the base it is compared with.
+      - uses: actions/checkout@v4
+        with:
+          path: specs
+          fetch-depth: 2
+      - uses: actions/checkout@v4
+        with:
+          repository: Magma-Devs/smart-router
+          ref: ${{ matrix.router }}
+          path: router
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: router/go.mod
+          cache-dependency-path: router/go.sum
+      - name: Build the validator and the write-method lock from the release
+        id: build
+        run: |
+          mkdir -p router/cmd/lavaspecs-writelock "$RUNNER_TEMP/bin"
+          cp specs/.github/ci/writelock/main.go router/cmd/lavaspecs-writelock/
+          cd router
+          go build -buildvcs=false -o "$RUNNER_TEMP/bin/specvalidate" ./cmd/specvalidate
+          go build -buildvcs=false -o "$RUNNER_TEMP/bin/writelock" ./cmd/lavaspecs-writelock
+      - name: Resolve the base and the specs this change reaches
+        id: scope
+        working-directory: specs
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            base=$(git rev-parse HEAD^1)
+          else
+            base="$BEFORE"
+            git fetch --quiet --depth=1 origin "$base" 2>/dev/null || base=""
+          fi
+          : > "$RUNNER_TEMP/changed.txt"
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
+            mkdir -p "$RUNNER_TEMP/base"
+            git archive "$base" | tar -x -C "$RUNNER_TEMP/base"
+            echo "base=$base" >> "$GITHUB_OUTPUT"
+          fi
+          xargs -r -a "$RUNNER_TEMP/changed.txt" bash "$SCRIPTS/affected_specs.sh" . > "$RUNNER_TEMP/affected.txt"
+          echo "specs this change reaches: $(wc -l < "$RUNNER_TEMP/affected.txt" | tr -d ' ')"
+          paste -sd' ' "$RUNNER_TEMP/affected.txt"
+      - name: The errors sections pass the validator
+        if: ${{ !cancelled() && steps.scope.outcome == 'success' }}
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # On a pull request, a finding in a spec the change doesn't reach is main's: a warning.
+          # On a push to main, every finding fails.
+          scope=()
+          [ "$EVENT" = pull_request ] && scope=("$RUNNER_TEMP/affected.txt")
+          bash "specs/$SCRIPTS/check_specvalidate.sh" "$RUNNER_TEMP/bin/specvalidate" specs "${scope[@]}"
+      - name: No write the router lists loses stateful
+        if: ${{ !cancelled() && steps.scope.outcome == 'success' }}
+        env:
+          BASE: ${{ steps.scope.outputs.base }}
+        run: |
+          [ -n "$BASE" ] || { echo "no base commit to compare with"; exit 0; }
+          "$RUNNER_TEMP/bin/writelock" "$RUNNER_TEMP/base" > "$RUNNER_TEMP/base-lock.json" 2>/dev/null
+          "$RUNNER_TEMP/bin/writelock" specs > "$RUNNER_TEMP/head-lock.json" 2>/dev/null
+          bash "specs/$SCRIPTS/check_write_lock.sh" "$RUNNER_TEMP/base-lock.json" "$RUNNER_TEMP/head-lock.json" "$RUNNER_TEMP/affected.txt"
+
+  # One stable check name over the per-release matrix, for branch protection to require.
+  validate-all:
+    name: errors validator and write lock
+    needs: [routers, validate]
+    if: ${{ always() && github.event_name != 'pull_request_review' }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          ROUTERS: ${{ needs.routers.result }}
+          VALIDATE: ${{ needs.validate.result }}
+        run: |
+          echo "router releases: $ROUTERS; validator and write lock: $VALIDATE"
+          [ "$ROUTERS" = success ] && [ "$VALIDATE" = success ]
+
+  approvals:
+    name: approval (${{ matrix.role }})
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [rnd, product, write_safety]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Compute what this change needs approved
+        run: |
+          base=$(git rev-parse HEAD^1)
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive "$base" | tar -x -C "$RUNNER_TEMP/base"
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
+          xargs -r -a "$RUNNER_TEMP/changed.txt" bash "$SCRIPTS/check_errors_approvals.sh" needs "$RUNNER_TEMP/base" . > "$RUNNER_TEMP/needs.txt"
+          # Approvers come from the base: a change can't name its own.
+          if [ -f "$RUNNER_TEMP/base/.github/spec-owners.json" ]; then
+            cp "$RUNNER_TEMP/base/.github/spec-owners.json" "$RUNNER_TEMP/owners.json"
+          else
+            echo '{}' > "$RUNNER_TEMP/owners.json"
+          fi
+      - name: Fetch the reviews
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --jq '.[]' | jq -s . > "$RUNNER_TEMP/reviews.json"
+      - name: Check the approval on the current head
+        env:
+          ROLE: ${{ matrix.role }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          bash "$SCRIPTS/check_errors_approvals.sh" check "$ROLE" "$RUNNER_TEMP/needs.txt" \
+            "$RUNNER_TEMP/owners.json" "$RUNNER_TEMP/reviews.json" "$HEAD_SHA"

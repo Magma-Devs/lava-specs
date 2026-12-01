@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Tests for check_errors_approvals.sh: each kind of change names the roles it needs, and the check
+# counts only a listed owner's approval of the current head.
+set -euo pipefail
+DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT="$DIR/check_errors_approvals.sh"
+T=$(mktemp -d "${TMPDIR:-/tmp}/check_errors_approvals_test.XXXXXX")
+trap 'rm -rf "$T"' EXIT
+fail() { echo "FAIL: $1" >&2; exit 1; }
+
+mkdir -p "$T/base" "$T/head"
+SRC='"source":"https://example.invalid/node/v1/errors.go"'
+SECTION='{"schema_version":1,
+  "shapes":[{"id":"demo.shape","interface":"rest","code":"/code",'"$SRC"'}],
+  "rows":[
+    {"id":"demo.pruned","interface":"jsonrpc","code":-32001,"error":"CHAIN_STATE_PRUNED",'"$SRC"'},
+    {"id":"demo.read","interface":"jsonrpc","scope":"read","contains":"not found","error":"CHAIN_DEMO_NOT_FOUND","class":"C3","reason":"not_found",'"$SRC"'},
+    {"id":"demo.bad_params","interface":"jsonrpc","code":-32602,"error":"CHAIN_DEMO_BAD_PARAMS","class":"C2",'"$SRC"'}]}'
+specfile() { jq -n --argjson e "$1" '{proposal: {specs: [{index: "DEMO", errors: $e}]}}'; }
+specfile "$SECTION" > "$T/base/demo.json"
+
+# needs <jq edit of the section> -> NEEDS (the lines); an empty edit leaves the section as is.
+needs() {
+  jq --indent 2 ".proposal.specs[0].errors |= ($1)" "$T/base/demo.json" > "$T/head/demo.json"
+  NEEDS="$("$SCRIPT" needs "$T/base" "$T/head" demo.json)"
+}
+has() { echo "$NEEDS" | grep -q "^$1|DEMO|$2|" || fail "$3: no $1 line for '$2' (got: $NEEDS)"; }
+hasnt() { echo "$NEEDS" | grep -q "^$1|" && fail "$2: unexpected $1 line ($NEEDS)"; return 0; }
+
+needs '.'
+[ -z "$NEEDS" ] || fail "unchanged: $NEEDS"
+echo "an unchanged section needs nothing: OK"
+
+needs '.rows += [{"id":"demo.new","interface":"jsonrpc","code":-32099,"error":"CHAIN_DEMO_BRAND_NEW","class":"C5",'"$SRC"'}]'
+has rnd demo.new "new verdict"; has write_safety demo.new "new verdict"; hasnt product "new verdict"
+echo "a new verdict needs R&D, and write-safety for a row that can read a write: OK"
+
+needs '(.rows[] | select(.id == "demo.bad_params") | .reason) = "over_limit"'
+has rnd demo.bad_params "reason"
+needs '(.rows[] | select(.id == "demo.bad_params") | .reason) = "invalid"'
+hasnt rnd "C2's default reason written out"
+echo "a reason change needs R&D; writing out C2's default reason does not: OK"
+
+needs '.shapes[0].code = "/error/code"'
+has rnd "" "shape"; has write_safety "" "shape"
+echo "a shape change needs R&D and write-safety: OK"
+
+needs '(.rows[] | select(.id == "demo.pruned") | .write) = "took_it"'
+has product demo.pruned "write"; has write_safety demo.pruned "write"; hasnt rnd "write"
+needs '.write_rows = ["jsonrpc"]'
+has product "" "write_rows"; hasnt write_safety "write_rows"
+echo "a write verdict or write_rows needs product: OK"
+
+needs '(.rows[] | select(.id == "demo.read") | .contains) = "no such block"'
+[ -z "$NEEDS" ] || fail "read row matcher: $NEEDS"
+echo "a read-only row's matcher change needs no approval here (spec owners review it): OK"
+
+needs '(.rows[] | select(.id == "demo.pruned") | .contains) = "pruned"'
+has write_safety demo.pruned "matcher"; hasnt rnd "matcher"
+needs '.rows |= reverse'
+has write_safety "" "reorder"
+needs '.rows += [{"id":"demo.parent_row","disabled":true}]'
+has write_safety demo.parent_row "disabling entry"
+echo "a matcher, a reorder or a disabling entry on a row that can read a write needs write-safety: OK"
+
+rm "$T/head/demo.json"
+NEEDS="$("$SCRIPT" needs "$T/base" "$T/head" demo.json)"
+has write_safety demo.pruned "dropped file"; hasnt product "dropped file"
+NEEDS="$("$SCRIPT" needs "$T/base" "$T/head" README.md compatibility.json)"
+[ -z "$NEEDS" ] || fail "not specs: $NEEDS"
+echo "a spec file that goes away, and files that are not specs: OK"
+
+# check
+printf 'product|DEMO|demo.pruned|write may_have_run -> took_it\n' > "$T/needs.txt"
+echo '{"product": ["omer"], "rnd": []}' > "$T/owners.json"
+review() { jq -n --arg u "$1" --arg s "$2" --arg c "$3" --arg t "$4" '{user: {login: $u}, state: $s, commit_id: $c, submitted_at: $t}'; }
+checkrun() { # role, reviews as JSON objects
+  local role="$1"; shift
+  printf '%s\n' "$@" | jq -s . > "$T/reviews.json"
+  set +e
+  OUT="$(GITHUB_ACTIONS='' "$SCRIPT" check "$role" "$T/needs.txt" "$T/owners.json" "$T/reviews.json" HEAD1 2>&1)"
+  RC=$?
+  set -e
+}
+checkrun rnd
+[ "$RC" -eq 0 ] || fail "not needed: exit=$RC ($OUT)"
+printf 'rnd|DEMO|x|y\n' >> "$T/needs.txt"; checkrun rnd
+[ "$RC" -eq 0 ] && echo "$OUT" | grep -q advisory || fail "advisory: exit=$RC ($OUT)"
+echo "not needed, or needed with nobody listed yet (advisory): PASS: OK"
+
+checkrun product "$(review omer APPROVED HEAD1 2026-12-01T10:00:00Z)"
+[ "$RC" -eq 0 ] || fail "approved: exit=$RC ($OUT)"
+checkrun product "$(review omer APPROVED OLD 2026-12-01T10:00:00Z)"
+[ "$RC" -eq 1 ] || fail "stale approval: exit=$RC want 1 ($OUT)"
+checkrun product "$(review someone APPROVED HEAD1 2026-12-01T10:00:00Z)"
+[ "$RC" -eq 1 ] || fail "unlisted approver: exit=$RC want 1 ($OUT)"
+checkrun product "$(review omer APPROVED HEAD1 2026-12-01T10:00:00Z)" "$(review omer CHANGES_REQUESTED HEAD1 2026-12-01T11:00:00Z)"
+[ "$RC" -eq 1 ] || fail "later changes requested: exit=$RC want 1 ($OUT)"
+checkrun product "$(review omer APPROVED HEAD1 2026-12-01T10:00:00Z)" "$(review omer COMMENTED HEAD1 2026-12-01T11:00:00Z)"
+[ "$RC" -eq 0 ] || fail "later comment: exit=$RC want 0 ($OUT)"
+echo "only a listed owner's latest review, approving the current head, counts: OK"
