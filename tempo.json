@@ -121,11 +121,39 @@
                                 "category": {"deterministic": true, "stateful": 0}
                             },
                             {
+                                "name": "tempo_simulateV1",
+                                "block_parsing": {"parser_arg": ["1"], "parser_func": "PARSE_BY_ARG"},
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {"deterministic": true, "stateful": 0}
+                            },
+                            {
                                 "name": "eth_fillTransaction",
                                 "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
                                 "compute_units": 10,
                                 "enabled": true,
                                 "category": {"deterministic": false, "stateful": 0}
+                            },
+                            {
+                                "name": "eth_config",
+                                "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"},
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {"deterministic": false, "stateful": 0}
+                            },
+                            {
+                                "name": "consensus_getLatest",
+                                "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {"deterministic": true, "stateful": 0}
+                            },
+                            {
+                                "name": "consensus_getFinalization",
+                                "block_parsing": {"parser_arg": ["0", "height"], "parser_func": "PARSE_CANONICAL", "default_value": "latest"},
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {"deterministic": true, "stateful": 0}
                             },
                             {
                                 "name": "tempo_forkSchedule",
@@ -242,7 +270,15 @@
                             "type": "POST",
                             "add_on": ""
                         },
-                        "apis": [],
+                        "apis": [
+                            {
+                                "name": "tempo_fundAddress",
+                                "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"},
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {"deterministic": false, "stateful": 0}
+                            }
+                        ],
                         "headers": [],
                         "inheritance_apis": [],
                         "parse_directives": [],
