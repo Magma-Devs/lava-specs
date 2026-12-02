@@ -171,9 +171,7 @@ If `$ARGUMENTS[2]` was provided:
 
 ### Phase 10: Error rows audit (the `errors` section)
 
-Only when the spec or its base carries an `errors` section (smart-router's per-chain error classification, PRD on Magma-Devs/smart-router#661). The base is the same file on the branch the change goes into: `git show origin/main:<file>`, or the PR's base branch when reviewing a PR. A file that isn't there is new, and every row and shape in it is added. Compare the two by `id`, per spec entry (`.proposal.specs[].errors`: `rows`, `shapes`, `write_rows`, `inherit`), and compare the order of `rows` and `shapes` separately: the first one that matches wins, so a reorder is a change.
-
-**Run the router's validator first.** smart-router's `cmd/specvalidate` checks a section against the rules the router itself enforces: the strict schema, row and shape fields, ids, verdict names and their registered classes, the interfaces the spec serves, and imports. lava-specs has no copy of these rules, so build the validator from smart-router's main and record its commit in the report:
+**Run the router's validator on every review**, whether or not the spec under review has an `errors` section (MAG-5617: every changed spec). A spec with no section of its own still fails the sections of the chains that import it, directly or through another import: the router's boot check drops a chain's rows when a spec it imports fails (`specvalidate.Chain`). smart-router's `cmd/specvalidate` checks a section against the rules the router itself enforces: the strict schema, row and shape fields, ids, verdict names and their registered classes, the interfaces the spec serves, and imports. lava-specs has no copy of these rules, so build the validator from smart-router's main and record its commit in the report:
 
 ```bash
 sv=$(mktemp -d)
@@ -184,11 +182,20 @@ git -C "$sv/sr" rev-parse --short HEAD    # the validator commit, for the report
 ```
 
 - **Run it over the repo root, not one file.** A spec is checked together with its imports, and a spec whose imports weren't read fails `4.1/imports` (`dependency_invalid`). Running the validator on `celestia.json` alone fails that way, because COSMOSSDKFULL lives in another file. Pass `.` first, then each spec under review. For the same index, a path given later replaces an earlier one, so this also works for a candidate that isn't at the repo root.
-- **Exit status:** 0 means clean, 1 means findings, and 2 means a path couldn't be read. Exit 2 is not a pass: fix the path and run it again.
-- **Each finding** is `{spec, item, rule, reason, detail}`. Keep the ones whose `spec` is an index in a file under review, or one that imports such an index: a change to a parent can fail its children.
-- **Every kept finding is CRITICAL.** At boot the router runs the same validation, and a chain whose section fails gets the router's own rules instead of its rows, and so do the chains that import it (PRD §5.6, `smartrouter_spec_errors_section_dropped_total`). Report each finding with its `spec`, `item`, `rule` and `detail`.
-- **Pre-existing findings:** main passed clean on 29 Nov 2026. If the base checkout fails the same way, mark the finding pre-existing, but it stays CRITICAL.
+- **Exit status:** 0 means clean and 1 means findings. 2 means something wasn't read: a path that doesn't exist, a spec file that doesn't decode, or a path with no spec in it. stderr names each one, and the findings for the files that did decode still print beside it. Exit 2 is never a pass. A spec under review that doesn't decode is CRITICAL, because the router can't load it at all; a mistyped path is not a finding: fix it and run again.
+- **Each finding** is `{spec, item, rule, reason, detail}`. Keep the ones whose `spec` is an index in a file under review, or one that imports such an index, directly or through another import: a change to a parent can fail its children.
+- **Every kept finding is CRITICAL.** At boot the router runs the same validation, and a chain whose section fails gets the router's own rules instead of its rows, and so do the chains that import it (PRD §5.6, `smartrouter_spec_errors_section_dropped_total`). Report each finding with its `spec`, `item`, `rule` and `detail`, and under **Impact** name the chains that import the failing spec, directly or not: they lose its rows too, including the ones with no section of their own, which the validator's output doesn't list.
+- **Pre-existing findings:** smart-router's CI runs the same validator over lava-specs main (`lava-specs-chain-families.yml`, smart-router #871), so main is expected to be clean. To check the base, extract it beside the clone, without touching the working tree (it may hold an uncommitted candidate), and run the validator over it:
+
+  ```bash
+  mkdir "$sv/base" && git archive origin/main | tar -x -C "$sv/base"
+  "$sv/specvalidate" -json "$sv/base"
+  ```
+
+  A finding the base shows too is pre-existing, but it stays CRITICAL.
 - **When it can't run** (no Go toolchain matching smart-router's `go.mod`, or no network for the clone), say so in the report, under its own heading, as a limitation. Never report the section as validated when the validator didn't run.
+
+The row audit below runs only when the spec or its base carries an `errors` section (smart-router's per-chain error classification, PRD on Magma-Devs/smart-router#661). The base is the same file on the branch the change goes into: `git show origin/main:<file>`, or the PR's base branch when reviewing a PR. A file that isn't there is new, and every row and shape in it is added. Compare the two by `id`, per spec entry (`.proposal.specs[].errors`: `rows`, `shapes`, `write_rows`, `inherit`), and compare the order of `rows` and `shapes` separately: the first one that matches wins, so a reorder is a change.
 
 The validator does not check items 1 to 4 below: whether a source is official and pinned to the node software, whether each matcher has a representative reply, product's approval, or production evidence. Those stay the reviewer's job.
 
