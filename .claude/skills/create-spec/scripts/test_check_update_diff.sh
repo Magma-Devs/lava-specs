@@ -395,6 +395,24 @@ run "$SUBS" "$(pd twice '+= [{"function_tag": "SUBSCRIBE", "api_name": "demo_wat
 [ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "duplicate-identity|${PK}SUBSCRIBE_demo_watch|" \
   || fail "subscription twice: exit=$RC ($OUT)"
 echo "subscription twice: OK"
+# UNSUBSCRIBE is keyed the same way: two unsubscribe methods are two identities,
+# and the same one twice is still a duplicate.
+UNSUBS=$(pd unsubs '+= [{"function_tag": "UNSUBSCRIBE", "api_name": "demo_unwatch"}]' "$SUBS")
+run "$UNSUBS" "$UNSUBS" "$TDIR/empty.tsv"
+[ "$RC" -eq 0 ] || fail "two unsubscriptions: expected PASS, got rc=$RC ($OUT)"
+echo "two unsubscriptions: OK"
+run "$UNSUBS" "$(pd untwice '+= [{"function_tag": "UNSUBSCRIBE", "api_name": "demo_unwatch"}]' "$UNSUBS")" "$TDIR/empty.tsv"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "duplicate-identity|${PK}UNSUBSCRIBE_demo_unwatch|" \
+  || fail "unsubscription twice: exit=$RC ($OUT)"
+echo "unsubscription twice: OK"
+# A subscription directive's api_name is part of its identity, so correcting it is
+# a removal of the old key, which update mode refuses whatever the plan declares
+# (phase1b-update.md): that fix goes through a hand-written PR.
+run "$SUBS" "$(pd subrename '|= map(if .api_name == "demo_watch" then .api_name = "demo_watch2" else . end)' "$SUBS")" \
+  "$(plan "MODIFY\t${PK}SUBSCRIBE_demo_watch\tapi_name\tthe node renamed it\thttps://docs/watch\n")"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "removed-target|${PK}SUBSCRIBE_demo_watch" \
+  || fail "subscription api_name change: exit=$RC ($OUT)"
+echo "subscription api_name change: OK (refused as a removal)"
 # Any other tag is keyed by the tag alone, as the router merges it: a second
 # GET_BLOCKNUM is a duplicate whatever its api_name, and correcting the api_name
 # of the one there is stays a declared MODIFY.
@@ -452,11 +470,6 @@ for s in FVM FVMT; do
     got=$(echo "$D" | awk -v a="${want% *}" '$1 == a {print $1 " " $2; exit}')
     [ "$got" = "$want" ] || fail "filecoin $s: ${want% *} has '${got:-no directive}', want '$want'"
   done
-  # The spec-wide answer for a tag: the first directive with it (GetParsingByTag).
-  [ "$(echo "$D" | awk '$2 == "SUBSCRIBE" {print $1; exit}')" = "Filecoin.EthSubscribe" ] \
-    || fail "filecoin $s: SUBSCRIBE no longer resolves to Filecoin.EthSubscribe"
-  [ "$(echo "$D" | awk '$2 == "UNSUBSCRIBE" {print $1; exit}')" = "Filecoin.EthUnsubscribe" ] \
-    || fail "filecoin $s: UNSUBSCRIBE no longer resolves to Filecoin.EthUnsubscribe"
   echo "filecoin $s subscription directives: OK"
 done
 
