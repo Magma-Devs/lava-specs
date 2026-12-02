@@ -367,4 +367,97 @@ expect "errors shape edit" 0 "$(mutate shape "$E0.shapes[0].message = \"/error/m
 # interface and methods are sets: written as one name or as a list, in any order, they read alike.
 expect "errors interface as a list" 0 "$(mutate iflist "$E0.rows[0].interface = [\"jsonrpc\"]")" ''
 
+# Parse directives are keyed the way the router merges them (smart-router
+# types/spec/combinable.go, ParseDirective.Differeniator): SUBSCRIBE and
+# UNSUBSCRIBE by tag + "_" + api_name, every other tag by the tag alone. Keyed by
+# the tag alone, a collection with two subscription methods read as one identity
+# declared twice, and the guard refused all 27 specs on main that have one
+# (FVM among them: PR #228).
+PDS='(.proposal.specs[0].api_collections[0].parse_directives)'
+PK='S:DEMO|C:jsonrpc~~POST~|P:'
+pd() { jq --indent 4 "$PDS $2" "$3" > "$TDIR/pd_$1.json"; echo "$TDIR/pd_$1.json"; }
+SUBS=$(pd subs '+= [{"function_tag": "SUBSCRIBE", "api_name": "demo_subscribe"},
+                   {"function_tag": "UNSUBSCRIBE", "api_name": "demo_unsubscribe"},
+                   {"function_tag": "SUBSCRIBE", "api_name": "demo_watch"}]' "$F/update_base.json")
+run "$SUBS" "$SUBS" "$TDIR/empty.tsv"
+[ "$RC" -eq 0 ] || fail "two subscriptions: expected PASS, got rc=$RC ($OUT)"
+echo "two subscriptions: OK"
+run "$SUBS" "$(pd nowatch '|= map(select(.api_name != "demo_watch"))' "$SUBS")" "$TDIR/empty.tsv"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "removed-target|${PK}SUBSCRIBE_demo_watch" \
+  || fail "subscription removed: exit=$RC ($OUT)"
+echo "subscription removed: OK"
+run "$SUBS" "$(pd other '+= [{"function_tag": "SUBSCRIBE", "api_name": "demo_other"}]' "$SUBS")" \
+  "$(plan "ADD\t${PK}SUBSCRIBE_demo_other\t-\tnew stream\thttps://docs/subscribe\n")"
+[ "$RC" -eq 0 ] || fail "subscription added: expected PASS, got rc=$RC ($OUT)"
+echo "subscription added: OK"
+# The same method twice is still one identity declared twice.
+run "$SUBS" "$(pd twice '+= [{"function_tag": "SUBSCRIBE", "api_name": "demo_watch"}]' "$SUBS")" "$TDIR/empty.tsv"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "duplicate-identity|${PK}SUBSCRIBE_demo_watch|" \
+  || fail "subscription twice: exit=$RC ($OUT)"
+echo "subscription twice: OK"
+# Any other tag is keyed by the tag alone, as the router merges it: a second
+# GET_BLOCKNUM is a duplicate whatever its api_name, and correcting the api_name
+# of the one there is stays a declared MODIFY.
+run "$F/update_base.json" "$(pd blocknum2 '+= [{"function_tag": "GET_BLOCKNUM", "api_name": "demo_height"}]' "$F/update_base.json")" "$TDIR/empty.tsv"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "duplicate-identity|${PK}GET_BLOCKNUM|" \
+  || fail "GET_BLOCKNUM twice: exit=$RC ($OUT)"
+echo "GET_BLOCKNUM twice: OK"
+run "$F/update_base.json" "$(pd rename '[0].api_name = "demo_height"' "$F/update_base.json")" \
+  "$(plan "MODIFY\t${PK}GET_BLOCKNUM\tapi_name\tthe node renamed it\thttps://docs/height\n")"
+[ "$RC" -eq 0 ] || fail "GET_BLOCKNUM api_name fix: expected PASS, got rc=$RC ($OUT)"
+echo "GET_BLOCKNUM api_name fix: OK"
+
+# PR #228, on the catalogue's own filecoin.json. FVM's jsonrpc collection declares
+# SUBSCRIBE for Filecoin.EthSubscribe and Filecoin.ChainNotify and UNSUBSCRIBE for
+# Filecoin.EthUnsubscribe. The router reads a request's directive by its api_name
+# (GetParseDirective), and its websocket manager serves ChainNotify as a
+# subscription only because of that directive. FVMT declares none of its own and
+# gets all three through its import of FVM.
+ROOT="$(cd "$DIR/../../../.." && pwd)"
+FC="$ROOT/filecoin.json"
+[ -r "$FC" ] && [ -r "$ROOT/ethereum.json" ] || fail "filecoin: catalogue not found under $ROOT"
+run "$FC" "$FC" "$TDIR/empty.tsv"
+[ "$RC" -eq 0 ] || fail "filecoin as is: expected PASS, got rc=$RC ($OUT)"
+echo "filecoin as is: OK"
+jq --indent 4 '(.proposal.specs[] | select(.index == "FVM") | .api_collections[]
+                 | select(.collection_data.api_interface == "jsonrpc") | .parse_directives)
+               |= map(select(.api_name != "Filecoin.ChainNotify"))' "$FC" > "$TDIR/fvm_nochainnotify.json"
+run "$FC" "$TDIR/fvm_nochainnotify.json" "$TDIR/empty.tsv"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF 'removed-target|S:FVM|C:jsonrpc~~POST~|P:SUBSCRIBE_Filecoin.ChainNotify' \
+  || fail "filecoin ChainNotify directive dropped: exit=$RC ($OUT)"
+echo "filecoin ChainNotify directive dropped: OK"
+
+# A spec's jsonrpc directives in the order the router holds them after import
+# expansion: its own first, then each import's whose merge key it lacks
+# (CombineWithOthers, CombineUnique). Prints "<api_name> <tag>" per directive.
+directives() {  # $1 = spec index
+  jq -n -r --arg idx "$1" '
+    def ckey: .collection_data
+      | "\(.api_interface // "")~\(.internal_path // "")~\(.type // "")~\(.add_on // "")";
+    def dkey: if .function_tag == "SUBSCRIBE" or .function_tag == "UNSUBSCRIBE"
+              then "\(.function_tag)_\(.api_name // "")" else .function_tag end;
+    def effective($by; $i; $ck):
+      ($by[$i] // error("spec not loaded: \($i)")) as $s
+      | reduce (($s.imports // [])[] as $imp | effective($by; $imp; $ck)[]) as $d
+          ([ $s.api_collections[]? | select(.enabled == true and ckey == $ck) | .parse_directives[]? ];
+           if any(.[]; dkey == ($d | dkey)) then . else . + [$d] end);
+    ([inputs.proposal.specs[]] | map({(.index): .}) | add) as $by
+    | effective($by; $idx; "jsonrpc~~POST~")[] | "\(.api_name // "-") \(.function_tag)"' \
+    "$FC" "$ROOT/ethereum.json"
+}
+for s in FVM FVMT; do
+  D=$(directives "$s") || fail "filecoin $s: could not expand its directives"
+  # A request's directive: the first one with its api_name (GetParseDirective).
+  for want in "Filecoin.ChainNotify SUBSCRIBE" "Filecoin.EthSubscribe SUBSCRIBE" "Filecoin.EthUnsubscribe UNSUBSCRIBE"; do
+    got=$(echo "$D" | awk -v a="${want% *}" '$1 == a {print $1 " " $2; exit}')
+    [ "$got" = "$want" ] || fail "filecoin $s: ${want% *} has '${got:-no directive}', want '$want'"
+  done
+  # The spec-wide answer for a tag: the first directive with it (GetParsingByTag).
+  [ "$(echo "$D" | awk '$2 == "SUBSCRIBE" {print $1; exit}')" = "Filecoin.EthSubscribe" ] \
+    || fail "filecoin $s: SUBSCRIBE no longer resolves to Filecoin.EthSubscribe"
+  [ "$(echo "$D" | awk '$2 == "UNSUBSCRIBE" {print $1; exit}')" = "Filecoin.EthUnsubscribe" ] \
+    || fail "filecoin $s: UNSUBSCRIBE no longer resolves to Filecoin.EthUnsubscribe"
+  echo "filecoin $s subscription directives: OK"
+done
+
 echo "ALL TESTS PASSED"

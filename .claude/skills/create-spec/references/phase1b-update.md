@@ -181,6 +181,7 @@ S:<INDEX>
 S:<INDEX>|C:<iface>~<internal_path>~<type>~<add_on>
 S:<INDEX>|C:<iface>~~POST~|A:<method name>
 S:<INDEX>|C:<iface>~~POST~|E:<extension>     P:<function_tag>   V:<verification>
+S:<INDEX>|C:<iface>~~POST~|P:SUBSCRIBE_<api_name>   a subscription directive (also UNSUBSCRIBE_<api_name>)
 S:<INDEX>|X:errors                           the spec's errors section
 S:<INDEX>|X:errors|R:<row id>                 one error row
 S:<INDEX>|X:errors|SH:<shape id>              one shape

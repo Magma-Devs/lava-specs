@@ -93,7 +93,21 @@ def entry_leaves($t):
           ( .extensions[]? | .name as $n | "\($cp)|E:\($n)" as $t
             | ("\($t)|@\t1", (del(.name) | emit($t))) ),
 
-          ( .parse_directives[]? | .function_tag as $n | "\($cp)|P:\($n)" as $t
+          # A directive's identity is the router's merge key for it,
+          # ParseDirective.Differeniator() in smart-router types/spec/combinable.go:
+          # SUBSCRIBE and UNSUBSCRIBE are keyed by tag + "_" + api_name, every other
+          # tag by the tag alone. One collection may declare several subscription
+          # methods (FVM's Filecoin.EthSubscribe and Filecoin.ChainNotify), and the
+          # router keeps each one: it reads a request's directive by its api_name
+          # (GetParseDirective), which is how its websocket manager tells a
+          # subscription from an ordinary relay. Keyed by tag alone, those read as
+          # one identity declared twice. The api_name leaf stays: many subscription
+          # directives carry nothing else, and an object emptied by the del would
+          # read as a removed field once a later edit gave it one.
+          ( .parse_directives[]?
+            | (if .function_tag == "SUBSCRIBE" or .function_tag == "UNSUBSCRIBE"
+               then "\(.function_tag)_\(.api_name // "")" else .function_tag end) as $n
+            | "\($cp)|P:\($n)" as $t
             | ("\($t)|@\t1", (del(.function_tag) | emit($t))) ),
 
           ( .verifications[]? | .name as $n | "\($cp)|V:\($n)" as $t
