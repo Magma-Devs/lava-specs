@@ -32,10 +32,12 @@
 #     a mining consumer; it changes CHAIN state, not the node's own view of it.
 #     Its typing (stateful/deterministic) is a different question and belongs to
 #     the method-schema gate.
-#   - Substrate's other unsafe RPCs. system_peers and system_unstable_networkState
-#     only report the node's peers; state_getKeys, state_getPairs,
-#     state_queryStorage, state_traceBlock, state_callRecorded and
-#     dev_getBlockStats read chain state, at a cost. None changes the node.
+#   - Substrate's other unsafe RPCs, the ones that don't change the node. For
+#     example: system_peers and system_unstable_networkState only report the
+#     node's peers; state_getKeys, state_getPairs, state_queryStorage,
+#     state_traceBlock, state_callRecorded, childstate_getKeys, system_dryRun
+#     and dev_getBlockStats read chain state, at a cost. This is not the full
+#     list of what polkadot-sdk marks unsafe.
 #   - Anything behind a non-empty add_on. That is the opt-in boundary working.
 #
 # Usage:

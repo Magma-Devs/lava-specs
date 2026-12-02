@@ -107,6 +107,28 @@ done
 echo "$OUT" | grep -qE 'author_rotateKeysWithOwner\|behind add_on "unsafe"' || fail "substrate: add-on-gated method not reported as INFO"
 echo "substrate: OK (2 findings; the submit, the peer report, a disabled one and an add-on one not flagged)"
 
+# Every one of the 13 names is in the list: one base-collection entry each, all
+# enabled, must give 13 findings, one per name. Dropping any name from
+# NODE_ADMIN_RE fails here; the catalogue check below can't notice, because every
+# shipped Substrate spec now declares the 13 disabled.
+SUBSTRATE_13="author_insertKey author_rotateKeys author_rotateKeysWithOwner author_hasKey author_hasSessionKeys author_removeExtrinsic offchain_localStorageGet offchain_localStorageSet offchain_localStorageClear system_addLogFilter system_resetLogFilter system_addReservedPeer system_removeReservedPeer"
+ALL13="$(mktemp)"
+jq --arg names "$SUBSTRATE_13" '.proposal.specs[0].api_collections[0].apis
+    = [($names | split(" "))[] | {name: ., enabled: true, compute_units: 10,
+       block_parsing: {parser_func: "EMPTY", parser_arg: [""]},
+       category: {deterministic: false, stateful: 1}}]' \
+  "$FIX/node_admin_substrate.json" > "$ALL13"
+set +e; OUT=$("$SCRIPT" "$ALL13" --baseline "$EMPTY_BASELINE"); RC=$?; set -e
+rm -f "$ALL13"
+[ "$RC" -eq 1 ] || fail "substrate 13: exit=$RC, want 1"
+N=$(new_rows "$OUT" | wc -l | tr -d ' ')
+[ "$N" -eq 13 ] || fail "substrate 13: expected 13 new findings, got $N:
+$(new_rows "$OUT")"
+for m in $SUBSTRATE_13; do
+  new_rows "$OUT" | grep -q "/$m\$" || fail "substrate 13: did not flag $m"
+done
+echo "substrate 13: OK (each of the 13 names flagged)"
+
 # --- the real baseline must make the shipped catalogue clean ---
 # If this fails, the guard cannot be wired as a hard gate without breaking
 # unrelated PRs — which is the whole reason the baseline exists.
