@@ -37,28 +37,6 @@ UNSEPARATED AVALANCHEP jsonrpc /P              # P-chain only, the same chain as
 UNSEPARATED AVAXT jsonrpc /P
 UNSEPARATED AVALANCHEPT jsonrpc /P
 
-# To be disabled: one spec of each pair, once no deployment is confirmed to use
-# it. That leaves both of the pair's rows stale, so delete them in the same PR.
-# Fix: MAG-5071.
-UNSEPARATED MOONBEAMT jsonrpc -                # both check Moonbase Alpha (0x507)
-UNSEPARATED MOONRIVERT jsonrpc -
-UNSEPARATED KUSAMAT jsonrpc -                  # both specs are Westend
-UNSEPARATED POLKADOTT jsonrpc -
-UNSEPARATED KUSAMAASSETHUBT jsonrpc -          # both specs are Westend Asset Hub
-UNSEPARATED KUSAMAASSETHUBT rest -
-UNSEPARATED POLKADOTASSETHUBT jsonrpc -
-UNSEPARATED POLKADOTASSETHUBT rest -
-UNSEPARATED BERAT jsonrpc -                    # named Artio, checks bArtio's 0x138d4
-UNSEPARATED BERAT2 jsonrpc -
-
-# ---------------------------------------------------------------------------
-# A testnet spec that inherits mainnet's answer: ARWEAVET expects mainnet's
-# network name, so a mainnet node passes as testnet and the other way round.
-# Fix: MAG-5071 — give ARWEAVET its own network's answer, or disable it with
-# the pairs above.
-UNSEPARATED ARWEAVE rest -
-UNSEPARATED ARWEAVET rest -
-
 # ---------------------------------------------------------------------------
 # KOII has no identity check: it imports SOLANA and overrides SOLANA's chain-id
 # (getGenesisHash) with `*`, because no public Koii endpoint answers, so its
