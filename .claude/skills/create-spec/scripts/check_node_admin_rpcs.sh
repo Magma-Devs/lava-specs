@@ -24,15 +24,16 @@
 # was bumped to opus. This gate is so the next one is caught by a script.
 #
 # Substrate's set, MAG-4266: the RPCs polkadot-sdk refuses on a public port
-# unless the operator runs `--rpc-methods unsafe` (`deny_unsafe` in
-# substrate/client/rpc, polkadot-stable2611) and that act on the node itself.
+# unless the operator runs `--rpc-methods unsafe` (`check_if_safe` in
+# substrate/client/rpc, polkadot-stable2611) and that act on the node itself:
+# its keystore, transaction pool, offchain storage, log filter or reserved peers.
 #
 # NOT in scope, deliberately:
 #   - submitblock / submitblocklight. Block submission is arguably legitimate for
 #     a mining consumer; it changes CHAIN state, not the node's own view of it.
 #     Its typing (stateful/deterministic) is a different question and belongs to
 #     the method-schema gate.
-#   - Substrate's other unsafe RPCs, the ones that don't change the node. For
+#   - Substrate's other unsafe RPCs, the ones that touch none of those five. For
 #     example: system_peers and system_unstable_networkState only report the
 #     node's peers; state_getKeys, state_getPairs, state_queryStorage,
 #     state_traceBlock, state_callRecorded, childstate_getKeys, system_dryRun

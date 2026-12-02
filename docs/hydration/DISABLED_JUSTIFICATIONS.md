@@ -6,8 +6,9 @@ not implementing/refusing it, cited with a source. Runtime probe results alone (
 HTTP 404/501/5xx, timeouts) are NOT sufficient evidence.
 
 All 15 disabled entries fall under a single, documented Substrate mechanism: they are
-**node-local RPCs gated by the `--rpc-methods=Safe` policy**, which every public endpoint
-runs. The node does not merely fail them — it refuses them with an explicit classification:
+**RPCs gated by the `--rpc-methods=Safe` policy**, which every public endpoint runs. 13 of
+them act on the node itself (its keystore, transaction pool, offchain storage, log filter or
+peers); `state_getPairs` and `state_traceBlock` read chain state, at an unbounded cost. The node does not merely fail them — it refuses them with an explicit classification:
 
 ```
 $ curl -s -X POST https://rpc.hydradx.cloud -d \
@@ -32,7 +33,7 @@ answers, so relaying them through Lava is incoherent by construction.
 disables this same set. Hydration's 15 are an exact subset of its 16 — the only extra there
 is `dev_getBlockStats`, which Hydration does not declare. `author_removeExtrinsic` and
 `author_rotateKeysWithOwner` joined the set with MAG-4266, which declares Substrate's 13
-node-local RPCs disabled in every Substrate spec (source: `deny_unsafe` in polkadot-sdk's
+node-local RPCs disabled in every Substrate spec (source: `check_if_safe` in polkadot-sdk's
 `substrate/client/rpc`, tag `polkadot-stable2611`).
 
 | name | interface | evidence-type | source | justification |
@@ -41,8 +42,8 @@ node-local RPCs disabled in every Substrate spec (source: `deny_unsafe` in polka
 | `author_hasSessionKeys` | jsonrpc | client-source | polkadot-sdk `substrate/client/rpc-api/src/author` (`with_extensions`) | Same keystore query for session keys. Safe-policy gated and node-local. Disabled in `POLKADOTASSETHUB`. |
 | `author_insertKey` | jsonrpc | client-source | polkadot-sdk `substrate/client/rpc-api/src/author` (`with_extensions`) | **Writes** a private key into this node's keystore. Never valid to relay: it would target one arbitrary provider and is a key-custody hazard. Disabled in `POLKADOTASSETHUB`. |
 | `author_rotateKeys` | jsonrpc | client-source | polkadot-sdk `substrate/client/rpc-api/src/author` (`with_extensions`) | Generates and stores new session keys on this node — a validator-operator action, not chain state. Disabled in `POLKADOTASSETHUB`. |
-| `author_rotateKeysWithOwner` | jsonrpc | client-source | polkadot-sdk `substrate/client/rpc` (`deny_unsafe`), tag `polkadot-stable2611` | Generates session keys on this node for a given owner — the newer form of `author_rotateKeys`, guarded the same way. Validator-operator action. Disabled in `POLKADOTASSETHUB` (MAG-4266). |
-| `author_removeExtrinsic` | jsonrpc | client-source | polkadot-sdk `substrate/client/rpc` (`deny_unsafe`), tag `polkadot-stable2611` | Evicts pending extrinsics from **this node's** transaction pool, so one consumer could drop another's transaction on that provider. Unsafe-gated. Disabled in `POLKADOTASSETHUB` (MAG-4266). |
+| `author_rotateKeysWithOwner` | jsonrpc | client-source | polkadot-sdk `substrate/client/rpc/src/author` (`check_if_safe`), tag `polkadot-stable2611` | Generates session keys on this node for a given owner — the newer form of `author_rotateKeys`, guarded the same way. Validator-operator action. Disabled in `POLKADOTASSETHUB` (MAG-4266). |
+| `author_removeExtrinsic` | jsonrpc | client-source | polkadot-sdk `substrate/client/rpc/src/author` (`check_if_safe`), tag `polkadot-stable2611` | Evicts pending extrinsics from **this node's** transaction pool, so one consumer could drop another's transaction on that provider. Unsafe-gated. Disabled in `POLKADOTASSETHUB` (MAG-4266). |
 | `offchain_localStorageGet` | jsonrpc | client-source | polkadot-sdk `substrate/client/rpc-api/src/offchain` (`with_extensions`) | Reads **per-node** offchain-worker storage, which is not consensus state; providers hold different contents. Safe-policy gated. Disabled in `POLKADOTASSETHUB`. |
 | `offchain_localStorageSet` | jsonrpc | client-source | polkadot-sdk `substrate/client/rpc-api/src/offchain` (`with_extensions`) | Writes per-node offchain storage. Mutates one provider's local state only. Disabled in `POLKADOTASSETHUB`. |
 | `offchain_localStorageClear` | jsonrpc | client-source | polkadot-sdk `substrate/client/rpc-api/src/offchain` (`with_extensions`) | Clears per-node offchain storage. Same node-local mutation class. Disabled in `POLKADOTASSETHUB`. |
