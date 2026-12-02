@@ -88,6 +88,25 @@ echo "$OUT" | grep -q '=== STALE, TEMPORARY' || fail "stale-temp: missing STALE/
 echo "$OUT" | grep -q '=== STALE BASELINE ROWS' && fail "stale-temp: must not report as a hard stale row"
 echo "stale-temp: OK (reported, does not fail)"
 
+# --- Substrate's node-local RPCs (MAG-4266) ---
+# author_insertKey and author_removeExtrinsic are enabled in a base collection:
+# both are new. author_submitExtrinsic submits to the chain and system_peers only
+# reports the node's peers, so neither is flagged; a disabled
+# offchain_localStorageClear is the fix shape; an add-on-gated one is INFO.
+set +e; OUT=$("$SCRIPT" "$FIX/node_admin_substrate.json" --baseline "$EMPTY_BASELINE"); RC=$?; set -e
+[ "$RC" -eq 1 ] || fail "substrate: exit=$RC, want 1"
+N=$(new_rows "$OUT" | wc -l | tr -d ' ')
+[ "$N" -eq 2 ] || fail "substrate: expected 2 new findings, got $N:
+$(new_rows "$OUT")"
+for m in author_insertKey author_removeExtrinsic; do
+  new_rows "$OUT" | grep -q "/$m\$" || fail "substrate: did not flag $m"
+done
+for m in author_submitExtrinsic system_peers offchain_localStorageClear; do
+  new_rows "$OUT" | grep -q "/$m\$" && fail "substrate: flagged $m"
+done
+echo "$OUT" | grep -qE 'author_rotateKeysWithOwner\|behind add_on "unsafe"' || fail "substrate: add-on-gated method not reported as INFO"
+echo "substrate: OK (2 findings; the submit, the peer report, a disabled one and an add-on one not flagged)"
+
 # --- the real baseline must make the shipped catalogue clean ---
 # If this fails, the guard cannot be wired as a hard gate without breaking
 # unrelated PRs — which is the whole reason the baseline exists.

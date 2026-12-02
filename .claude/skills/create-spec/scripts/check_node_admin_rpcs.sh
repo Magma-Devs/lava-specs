@@ -23,11 +23,19 @@
 # without anyone objecting, and the review phases only caught it once a reviewer
 # was bumped to opus. This gate is so the next one is caught by a script.
 #
+# Substrate's set, MAG-4266: the RPCs polkadot-sdk refuses on a public port
+# unless the operator runs `--rpc-methods unsafe` (`deny_unsafe` in
+# substrate/client/rpc, polkadot-stable2611) and that act on the node itself.
+#
 # NOT in scope, deliberately:
 #   - submitblock / submitblocklight. Block submission is arguably legitimate for
 #     a mining consumer; it changes CHAIN state, not the node's own view of it.
 #     Its typing (stateful/deterministic) is a different question and belongs to
 #     the method-schema gate.
+#   - Substrate's other unsafe RPCs. system_peers and system_unstable_networkState
+#     only report the node's peers; state_getKeys, state_getPairs,
+#     state_queryStorage, state_traceBlock, state_callRecorded and
+#     dev_getBlockStats read chain state, at a cost. None changes the node.
 #   - Anything behind a non-empty add_on. That is the opt-in boundary working.
 #
 # Usage:
@@ -45,7 +53,7 @@ SPEC=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --baseline) BASELINE="${2:-}"; shift 2 ;;
-    -h|--help)  sed -n '2,30p' "$0"; exit 0 ;;
+    -h|--help)  sed -n '2,/^# Exit 0/p' "$0"; exit 0 ;;
     -*)         echo "unknown flag: $1" >&2; exit 2 ;;
     *)          SPEC="$1"; shift ;;
   esac
@@ -70,6 +78,11 @@ done
 #                     transaction from the node's own wallet.
 #   regtest mining  — `generate*` fabricates blocks. Harmless on regtest, which
 #                     is not what a mainnet spec is serving.
+#   substrate       — Substrate's node-local RPCs: the keystore (insert, rotate
+#                     and probe session keys), the transaction pool
+#                     (author_removeExtrinsic evicts an extrinsic another
+#                     consumer submitted), offchain storage, the log filter and
+#                     the reserved peers.
 NODE_ADMIN_RE='^('
 NODE_ADMIN_RE+='parkblock|unparkblock|finalizeblock'                  # consensus view (BCHN)
 NODE_ADMIN_RE+='|invalidateblock|reconsiderblock|preciousblock'       # consensus view (Core family)
@@ -79,6 +92,11 @@ NODE_ADMIN_RE+='|admin_addPeer|admin_removePeer|admin_addTrustedPeer|admin_remov
 NODE_ADMIN_RE+='|stop|admin_startHTTP|admin_stopHTTP|admin_startWS|admin_stopWS|admin_startRPC|admin_stopRPC'  # lifecycle
 NODE_ADMIN_RE+='|miner_start|miner_stop|miner_setEtherbase|miner_setGasPrice|miner_setExtra|miner_setRecommitInterval'  # mining
 NODE_ADMIN_RE+='|generate|generatetoaddress|generatetodescriptor|setgenerate'  # regtest mining
+NODE_ADMIN_RE+='|author_insertKey|author_rotateKeys|author_rotateKeysWithOwner|author_hasKey|author_hasSessionKeys'  # keystore (Substrate)
+NODE_ADMIN_RE+='|author_removeExtrinsic'                               # transaction pool (Substrate)
+NODE_ADMIN_RE+='|offchain_localStorageGet|offchain_localStorageSet|offchain_localStorageClear'  # offchain storage (Substrate)
+NODE_ADMIN_RE+='|system_addLogFilter|system_resetLogFilter'            # logging (Substrate)
+NODE_ADMIN_RE+='|system_addReservedPeer|system_removeReservedPeer'     # peering (Substrate)
 NODE_ADMIN_RE+=')$'
 # The `personal_` namespace is matched by prefix — it is uniformly key material,
 # and enumerating it invites the list to fall behind a client release.
