@@ -413,6 +413,14 @@ run "$SUBS" "$(pd subrename '|= map(if .api_name == "demo_watch" then .api_name 
 [ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "removed-target|${PK}SUBSCRIBE_demo_watch" \
   || fail "subscription api_name change: exit=$RC ($OUT)"
 echo "subscription api_name change: OK (refused as a removal)"
+# UNSUBSCRIBE_ALL is keyed by its tag alone, as the router merges it
+# (combinable.go: only SUBSCRIBE and UNSUBSCRIBE carry the api_name), so two of
+# them in one collection are one identity declared twice, whatever their names.
+run "$SUBS" "$(pd unsuball '+= [{"function_tag": "UNSUBSCRIBE_ALL", "api_name": "demo_unsubscribe_all"},
+                               {"function_tag": "UNSUBSCRIBE_ALL", "api_name": "demo_unwatch_all"}]' "$SUBS")" "$TDIR/empty.tsv"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "duplicate-identity|${PK}UNSUBSCRIBE_ALL|" \
+  || fail "UNSUBSCRIBE_ALL twice: exit=$RC ($OUT)"
+echo "UNSUBSCRIBE_ALL twice: OK (keyed by tag)"
 # Any other tag is keyed by the tag alone, as the router merges it: a second
 # GET_BLOCKNUM is a duplicate whatever its api_name, and correcting the api_name
 # of the one there is stays a declared MODIFY.

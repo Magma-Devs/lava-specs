@@ -211,7 +211,7 @@ changing it is a delete-and-re-add wearing a MODIFY costume.
 | `average_block_time` + `block_distance_for_finalized_data` + `blocks_in_finalization_proof` + `allowed_block_lag_for_qos_sync` | empirical disagrees by >20% | the measurement (chain-metadata researcher, or Phase 8 `BLOCK_TIME:`) |
 | `values[*].expected_value` | a verification value is wrong | the live curl output |
 | `cu_multiplier`, `rule.block` | archive extension mis-tuned | archive-researcher report |
-| `function_template`, `api_name`, `result_parsing.*` | a directive is wrong | docs URL, or a Phase-8 `PARSE:`/`VERIFY: FAIL`. A SUBSCRIBE or UNSUBSCRIBE directive's `api_name` is part of its identity (`P:SUBSCRIBE_<api_name>`), so changing it removes the old key: update mode refuses that, and the fix goes through a hand-written PR |
+| `function_template`, `api_name`, `result_parsing.*` | a directive is wrong | docs URL, or a Phase-8 `PARSE:`/`VERIFY: FAIL`. A SUBSCRIBE or UNSUBSCRIBE directive's `api_name` is part of its identity (`P:SUBSCRIBE_<api_name>`), so changing it removes the old key. Update mode may add the new directive, but it refuses the removal, so dropping the old one goes through a hand-written PR |
 | `enabled` false → true | docs now document the method | docs URL |
 | `enabled` true → false | **positive evidence of absence only** | docs-explicit or client-source URL. The guard **rejects** `probe:` evidence here |
 
