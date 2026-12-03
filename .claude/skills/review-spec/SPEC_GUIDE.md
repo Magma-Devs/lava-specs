@@ -180,7 +180,7 @@ This section provides a comprehensive step-by-step guide for creating a high-qua
 ```
 Blockchain: Polygon
 Block Time: ~2 seconds (2000ms)
-Finality: Fast finality (1 block distance)
+Finality: 15-minute window from the operator list (600 block distance at 1.5 s)
 Protocol: JSON-RPC (EVM-compatible)
 Inheritance: ETH1 ✓
 ```
@@ -285,18 +285,18 @@ Testnet: MYCHAINT
    - Examples: Ethereum=13000, Polygon=2000, StarkNet=30000
 
 2. **`block_distance_for_finalized_data`** — derived **per chain** from that chain's own consensus behaviour. There is no default by consensus family (PoW / PoS / BFT): chains in the same family finalize at very different depths, so a family range is never a valid source.
-   - Formula: `ceil(finality_window_seconds / (average_block_time / 1000))` — the window is how long this chain takes before a block can no longer be replaced.
-   - Where the window comes from, in order of preference:
+   - **Operator finality list first.** The operator keeps a per-chain finality list; it is shared out-of-band (Slack), not committed to this repo. If the chain is on it, its row is a **block depth** that goes into `block_distance_for_finalized_data` as-is — do not divide it by the block time again, do not re-derive it from a measurement, and do not let an update/recompute pass overwrite it. Record "operator list" as the source. Only re-derive when `average_block_time` itself changes and the row was given as a time window rather than a depth (then `ceil(window_s / block_time_s)` against the new block time, as POLYGON/POLYGONA were).
+   - Otherwise the formula is `ceil(finality_window_seconds / (average_block_time / 1000))` — the window is how long this chain takes before a block can no longer be replaced. Where the window comes from, in order of preference:
      1. The chain exposes a `finalized` (or `safe`) block tag → measure `latest − finalized` on the live network several times and size the window to cover the observed maximum, not the median.
      2. The chain documents its own finality rule (BFT commit, checkpoint/epoch finality, L1 settlement for rollups) → use that time, plus margin for documented stalls.
      3. Probabilistic finality with no rule (longest-chain PoW, etc.) → the chain's deepest observed reorg, plus margin.
-     4. An operator-supplied finality list overrides the above for chains it covers.
    - Rollups: the window follows L1 settlement, not L2 block production — at 1–2 s L2 blocks that is thousands of blocks.
-   - `0` is never valid: it marks the chain head itself as final.
-   - Record the source of the window in the PR so the value can be checked.
+   - `0` is never valid: it marks the chain head itself as final (`check_network_params.sh` rejects it).
+   - Upper bound: in smart-router the value only selects the 1-hour finalized cache tier vs the short temp tier, so a depth whose window is far beyond 1 hour just disables the long tier for that chain. Flag anything above `ceil(3600 / block_time_s)` for a stated reason (an operator-list row is a sufficient reason).
+   - Record the source (operator list, measurement, doc, reorg) in the PR so the value can be checked.
 
 3. **`blocks_in_finalization_proof`**
-   - Finality-typed: `3` for probabilistic finality (PoW / slow PoS); `1` for fast/instant finality (BFT, Tendermint/Cosmos, instant-settlement L2s — base.json and optimism.json use 1)
+   - Finality-typed: `3` for probabilistic finality (PoW / slow PoS); `1` for fast/instant finality (BFT, Tendermint/Cosmos; OP-stack L2s such as base.json and optimism.json also use 1 — this field is independent of `block_distance_for_finalized_data`, which on those L2s is an L1-settlement window of 1,000+ blocks)
    - Fallback ONLY when the finality model can't be confidently classified: `max(ceil(1000ms / average_block_time), 3)`
    - Examples: Ethereum=3, Polygon=3, StarkNet=3, Base/Optimism=1 — do not flag `1` on a fast-finality chain
 
@@ -308,11 +308,13 @@ Testnet: MYCHAINT
 ```json
 {
   "average_block_time": 2000,
-  "block_distance_for_finalized_data": 1,
+  "block_distance_for_finalized_data": 450,
   "blocks_in_finalization_proof": 3,
   "allowed_block_lag_for_qos_sync": 5
 }
 ```
+(`block_distance_for_finalized_data` here is a 900 s finality window at 2 s blocks — an example, not a default; derive it per chain as above.)
+
 
 #### Step 2.2: Chain Verification
 **Objective**: Configure chain identity verification
