@@ -37,6 +37,10 @@
 #               S:ETH1|C:jsonrpc~~POST~
 #               S:ETH1|C:jsonrpc~~POST~|A:eth_getProof
 #               S:ETH1|C:jsonrpc~~POST~|E:archive
+#               S:ETH1|C:jsonrpc~~POST~|P:GET_BLOCKNUM
+#               S:FVM|C:jsonrpc~~POST~|P:SUBSCRIBE_Filecoin.ChainNotify
+#             A directive is keyed the way the router merges it: SUBSCRIBE and
+#             UNSUBSCRIBE by tag + "_" + api_name, every other tag by the tag.
 #   FIELD     ADD rows: '-', except an errors row or shape added to a section
 #             that exists: its place (first, last, before:<id>, after:<id>).
 #             MODIFY rows: the leaf path inside TARGET,
@@ -191,7 +195,9 @@ FAIL=()
 
 # ---------------------------------------------------------------- identities
 # Two apis with the same name in one collection collapse to one key, which would
-# hide a change. That is a spec defect in its own right — fail loudly.
+# hide a change. That is a spec defect in its own right — fail loudly. Directives
+# are keyed as the router merges them (see spec_leaves.jq), so two SUBSCRIBE
+# directives for different methods are two identities, not a duplicate.
 for side in base cand; do
   dupes=$(awk -F'\t' '$1 ~ /\|@$/ {print $1}' "$WORK/$side.tsv" | uniq -d || true)
   while IFS= read -r d; do
