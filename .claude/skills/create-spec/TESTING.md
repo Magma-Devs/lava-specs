@@ -479,7 +479,7 @@ Each reviewer first reads `docs/<chain>/METHOD_PROBE_REPORT.md` and folds the pr
 | 7 | Collection inheritance | child-overrides-parent semantics; **empty `headers: []` / `verifications: []` / `extensions: []` in a child OVERRIDE the parent's values** — a common bug source |
 | 8 | Headers | REST auth headers with `pass_send`; content-type overrides that don't break sibling endpoints |
 | 9 | Live testing | only if a credentials path was passed |
-| 10 | Error rows | only if the spec or its base on `origin/main` carries an `errors` section: each added or edited row's pinned official source (node software or protocol spec, never a vendor) and a reply per matcher; product's approval for any `write` or `write_rows` change, removals included; no production evidence in public |
+| 10 | Error rows | on every review: smart-router's `cmd/specvalidate`, run over the repo root plus the candidate (each finding on the candidate or a spec importing it is CRITICAL; a run that couldn't happen is named in the report). Only if the spec or its base on `origin/main` carries an `errors` section: each added or edited row's pinned official source (node software or protocol spec, never a vendor) and a reply per matcher; product's approval for any `write` or `write_rows` change, removals included; no production evidence in public |
 
 Rules corpus: `.claude/skills/review-spec/SPEC_GUIDE.md` (2226 lines), which each reviewer full-reads to a sentinel before starting.
 
