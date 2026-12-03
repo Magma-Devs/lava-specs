@@ -3368,11 +3368,9 @@
                                 "eth_sendRawTransaction"
                             ],
                             "error": "CHAIN_TX_TOO_LARGE",
-                            "class": "C2",
-                            "reason": "over_limit",
                             "contains": "mpool message too large",
                             "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L68 (MaxMessageSize = 64KiB) ; https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L753",
-                            "note": "CHAIN_TX_TOO_LARGE has no Class in error_codes.go, so it is router-owned; class/reason here should be dropped if the validator rejects a class on a router-owned verdict -- flagged for the orchestrator to confirm against cmd/specvalidate before this ships."
+                            "note": "CHAIN_TX_TOO_LARGE has no Class in error_codes.go, so the router owns its class: a row naming it gives no class or reason. cmd/specvalidate rejects one here (rule 4.1/class), and the router would drop this spec's whole errors section."
                         },
                         {
                             "id": "evm.value_exceeds_supply",
