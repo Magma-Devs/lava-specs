@@ -103,7 +103,7 @@
                                 "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
                                 "compute_units": 100,
                                 "enabled": true,
-                                "timeout_ms": 10000,
+                                "timeout_ms": 30000,
                                 "category": {"deterministic": false, "stateful": 1, "hanging_api": true}
                             },
                             {
@@ -178,10 +178,10 @@
                             },
                             {
                                 "name": "eth_config",
-                                "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"},
+                                "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
                                 "compute_units": 10,
                                 "enabled": true,
-                                "category": {"deterministic": false, "stateful": 0}
+                                "category": {"deterministic": true, "stateful": 0}
                             },
                             {
                                 "name": "consensus_getLatest",
@@ -202,7 +202,7 @@
                                 "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"},
                                 "compute_units": 10,
                                 "enabled": true,
-                                "category": {"deterministic": false, "stateful": 0}
+                                "category": {"deterministic": true, "stateful": 0}
                             },
                             {
                                 "name": "eth_baseFee",
@@ -444,7 +444,7 @@
                                 "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"},
                                 "compute_units": 10,
                                 "enabled": true,
-                                "category": {"deterministic": false, "stateful": 0}
+                                "category": {"deterministic": true, "stateful": 0}
                             },
                             {
                                 "name": "debug_codeByHash",
