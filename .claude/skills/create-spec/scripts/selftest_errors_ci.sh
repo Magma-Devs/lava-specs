@@ -20,9 +20,13 @@
 #   - ETH1's eth_sendRawTransaction deleted: check_write_lock.sh fails on ETH1;
 #   - ETH1's eth_sendRawTransaction disabled: check_write_lock.sh only warns on ETH1 (the router
 #     refuses a disabled api, smart-router #490);
-#   - ETH1's collection holding it disabled: check_write_lock.sh fails on ETH1 (a router release
-#     without smart-router #869 relays a disabled collection's method as a read, to one provider),
-#     and on the spec that imports it, whose collections no longer inherit it.
+#   - ETH1's collection holding it disabled: check_write_lock.sh only warns on ETH1 (no enabled
+#     collection serves the path, so the router refuses the request), and fails on the spec that
+#     imports it, whose collections no longer inherit it;
+#   - eth_sendRawTransaction moved into an add-on collection of ETH1 on the same path, and that
+#     collection disabled: check_write_lock.sh fails on ETH1 (the base collection still serves the
+#     path, so a router release without smart-router #869 relays the request as Default-<api>, a
+#     read, to one provider).
 #
 # Exit: 0 every case behaved · 1 a case did not · 2 usage, or the catalog lacks what a case needs.
 set -euo pipefail
@@ -119,12 +123,34 @@ fi
 
 mutate offcoll "$efile" '(.proposal.specs[] | select(.index == "ETH1") | .api_collections[]? | select(any(.apis[]?; .name == "eth_sendRawTransaction")) | .enabled) = false'
 lock "$T/offcoll" "$T/offcoll-lock.json"
-if expect "ETH1's collection holding eth_sendRawTransaction disabled: the write lock fails" 1 \
+if expect "ETH1's collection holding eth_sendRawTransaction disabled: the write lock fails on the importer" 1 \
     bash "$HERE/check_write_lock.sh" "$T/base-lock.json" "$T/offcoll-lock.json"; then
-  grep -q '^FAIL|ETH1|jsonrpc eth_sendRawTransaction|only a disabled collection has this listed write' "$T/out" \
-    || { echo "SELFTEST FAIL: ETH1 not failed for the write its disabled collection holds"; cat "$T/out"; failed=1; }
+  if grep -q '^FAIL|ETH1|' "$T/out" || ! grep -q '^WARN|ETH1|jsonrpc eth_sendRawTransaction|disables a listed write' "$T/out"; then
+    echo "SELFTEST FAIL: ETH1 must only warn: the router refuses a request on a path no enabled collection serves"; grep -E '^(FAIL|WARN)\|ETH1\|' "$T/out"; failed=1
+  fi
   grep -q "^FAIL|$importer|jsonrpc eth_sendRawTransaction|no longer declares a listed write" "$T/out" \
     || { echo "SELFTEST FAIL: the importer $importer not failed"; cat "$T/out"; failed=1; }
+fi
+
+# The write moves into ETH1's first add-on collection on its own path, and that collection is
+# disabled: the base collection still serves the path.
+# shellcheck disable=SC2016 # $base, $write and $addon are jq variables, not the shell's
+mutate offaddon "$efile" '(.proposal.specs[] | select(.index == "ETH1") | .api_collections) |= (
+    (map(select(any(.apis[]?; .name == "eth_sendRawTransaction"))) | first) as $base
+    | ([.[] | .apis[]? | select(.name == "eth_sendRawTransaction")] | first) as $write
+    | (map(.collection_data.add_on != "" and .collection_data.type == $base.collection_data.type
+           and .collection_data.internal_path == $base.collection_data.internal_path) | index(true)) as $addon
+    | if $addon == null then error("ETH1 has no add-on collection on the path of its eth_sendRawTransaction") else . end
+    | to_entries
+    | map(if .key == $addon then .value |= (.apis += [$write] | .enabled = false)
+          elif any(.value.apis[]?; .name == "eth_sendRawTransaction") then .value.apis |= map(select(.name != "eth_sendRawTransaction"))
+          else . end)
+    | map(.value))' || { echo "cannot build the disabled add-on case" >&2; exit 2; }
+lock "$T/offaddon" "$T/offaddon-lock.json"
+if expect "eth_sendRawTransaction only in a disabled add-on collection of ETH1: the write lock fails" 1 \
+    bash "$HERE/check_write_lock.sh" "$T/base-lock.json" "$T/offaddon-lock.json"; then
+  grep -q '^FAIL|ETH1|jsonrpc eth_sendRawTransaction|only a disabled collection has this listed write, on a path the spec still serves' "$T/out" \
+    || { echo "SELFTEST FAIL: ETH1 not failed for the write its disabled add-on collection holds"; cat "$T/out"; failed=1; }
 fi
 
 if [[ $failed -ne 0 ]]; then
