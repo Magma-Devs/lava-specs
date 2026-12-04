@@ -138,6 +138,18 @@ Two workflows automate the same pipeline headless:
 
 Both workflows run the removed-field guard (`check_unused_fields.sh`, strict) as a hard gate: **Create Spec** checks the freshly written spec before it commits/opens the PR, and **Spec Pipeline** checks the PR's spec after the Phase-10 fix pass before it commits — either fails the run if any of the 15 removed fields is present.
 
+### Errors sections and write methods (`spec_errors.yml`, `spec_errors_approvals.yml`)
+
+Every PR, every push to `main` and a daily run over `main` check the specs' `errors` sections and write methods with smart-router's own code at the router releases that read them: the first and the newest release from the catalog's `schema_version`'s `min_router` up (`compatibility.json`), or, until `min_router` is released, the newest release that ships the validator (`resolve_router_refs.sh`). Nothing here keeps a copy of the router's rules.
+
+| Check | Fails when |
+|---|---|
+| **errors JSON Schema** | a section breaks its `schema_version`'s schema (Draft 2020-12, the release's `errors.v<N>.schema.json`), or the catalog mixes two `schema_version`s. On a PR, a finding the base has too is a warning; on `main` (a push, the daily run) every finding fails |
+| **errors validator and write lock** | per release, after a self-test (`selftest_errors_ci.sh`) that proves with that release's binaries, over a fixture catalog (`fixtures/errors_ci`), that each check fails on a known-bad change: the validator (`cmd/specvalidate`) reports a finding the change adds (on a PR, one the base has too, same row, rule and detail, is a warning, so a new router rule never blocks a change that didn't add the finding; on `main`, a push or the daily run, every finding fails, since the router drops the errors section of a chain that has one); an api the router's write-method table lists is non-stateful at head and wasn't at base; or a listed write the base declares is gone from the head (the router would relay it as a read, to one provider), or left only in a disabled collection on a path the spec still serves, such as a disabled add-on collection beside its base one (a router release without smart-router #869 relays that the same way). Disabling the api, or a collection on a path no enabled collection then serves, is a warning, since the router refuses a request for it. `.github/ci/writelock` runs the router's own lock, built inside the release, so a parent's change counts on every importer |
+| **approval (rnd)**, **approval (product)**, **approval (write_safety)** (`spec_errors_approvals.yml`) | the PR changes what the role approves and no one `.github/spec-owners.json` lists for it, on the PR's base, approved the current head. rnd: a new verdict, a class, reason or shape; product: a `write`, `write_rows` or a disabling entry; write_safety: a row or shape that can read a stateful api; all three: an `inherit` change, an `imports` change that changes which sections are inherited, or a new spec whose imports carry a section; rnd and write_safety: a `plain_text` change. Advisory: the lists are empty until R&D names the owners teams, and the checks pass with a notice. A workflow of their own, because a review re-runs them and must never produce a skipped run of the code checks |
+
+Run the pieces locally: `affected_specs.sh`, `check_specvalidate.sh`, `check_write_lock.sh`, `check_errors_schema.py`, `check_errors_approvals.sh` and `selftest_errors_ci.sh` under `.claude/skills/create-spec/scripts/`, each but the self-test with its `test_*.sh`.
+
 **Create Spec** example:
 <kbd>
   <img width="1300" height="917" alt="image" src="https://github.com/user-attachments/assets/c98cc2ae-5ed5-47b9-8984-e88979b76ddd" />
