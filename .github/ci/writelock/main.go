@@ -7,22 +7,27 @@
 // one), an api's identity and the import expansion are that release's own, never a copy kept here.
 // The workflow runs it over a PR's base and head and fails a write the lock forces only at head:
 // the PR cleared or omitted `stateful` on an api the router's table lists. It also fails a listed
-// write the base declares and the head no longer has at all: a request for it is then relayed as a
+// write the base declares and the head no longer serves: a request for it is then relayed as a
 // read, to one provider.
 //
 //	writelock DIR
 //
-// prints, per spec, three lists of the listed writes, each {"<interface>": ["<api>", ...]}:
+// prints, per spec, four lists, each {"<interface>": ["<api>", ...]}:
 //
-//	forced    the ones the spec leaves non-stateful, which the router loads stateful anyway
-//	declared  the ones the spec declares enabled, whatever their `stateful`
-//	present   the ones the spec declares at all, enabled or not, and every api in a collection the
-//	          spec disables: the router rejects a request for either, so neither is relayed as a read
+//	forced                the listed writes the spec leaves non-stateful, which the router loads
+//	                      stateful anyway
+//	declared              the listed writes the spec declares enabled, whatever their `stateful`
+//	present               the listed writes the spec declares at all in an enabled collection,
+//	                      enabled or not: the router refuses a request for a disabled api
+//	                      (smart-router #490), so a disabled one is not relayed as a read
+//	disabled_collections  every api in a collection the spec disables. A router release without
+//	                      smart-router #869 serves enabled collections only, so it relays a request
+//	                      for one of them as an undeclared method: a read, to one provider
 //
 // or {"error": "..."} for a spec that does not expand. declared and present come from the same lock,
 // run over a copy of the spec's closure with every api's `stateful` cleared (and, for present, every
 // api enabled): the lock then names every listed write the spec has in an enabled collection. It
-// skips a disabled collection, so present adds that collection's apis from the expanded spec.
+// skips a disabled collection, so disabled_collections comes from the expanded spec.
 // DIR's top-level *.json files are the catalog, as the router's GitHub fetcher and specvalidate read
 // it: what sits below is tooling, such as skill fixtures.
 package main
@@ -40,10 +45,11 @@ import (
 )
 
 type result struct {
-	Forced   map[string][]string `json:"forced,omitempty"`
-	Declared map[string][]string `json:"declared,omitempty"`
-	Present  map[string][]string `json:"present,omitempty"`
-	Error    string              `json:"error,omitempty"`
+	Forced              map[string][]string `json:"forced,omitempty"`
+	Declared            map[string][]string `json:"declared,omitempty"`
+	Present             map[string][]string `json:"present,omitempty"`
+	DisabledCollections map[string][]string `json:"disabled_collections,omitempty"`
+	Error               string              `json:"error,omitempty"`
 }
 
 // lock expands index from a fresh decoding of its closure, with edit applied to every api first, and
@@ -77,10 +83,11 @@ func lock(raw map[string]json.RawMessage, index string, edit func(*spectypes.Api
 	return report.Forced, spec, nil
 }
 
-// withDisabledCollections adds every api of the collections spec disables to present. The parser
-// serves enabled collections only, so the router rejects a request for one of them: a write there is
-// disabled, not gone.
-func withDisabledCollections(present map[string][]string, spec *spectypes.Spec) map[string][]string {
+// disabledCollections lists every api of the collections spec disables. A router release without
+// smart-router #869 serves enabled collections only, and relays a request for one of these apis as a
+// read, to one provider: a listed write there is not refused, as a disabled api is.
+func disabledCollections(spec *spectypes.Spec) map[string][]string {
+	var apis map[string][]string
 	for _, collection := range spec.ApiCollections {
 		if collection == nil || collection.Enabled {
 			continue
@@ -90,18 +97,18 @@ func withDisabledCollections(present map[string][]string, spec *spectypes.Spec) 
 			if api == nil {
 				continue
 			}
-			if present == nil {
-				present = map[string][]string{}
+			if apis == nil {
+				apis = map[string][]string{}
 			}
-			if !contains(present[apiInterface], api.Name) {
-				present[apiInterface] = append(present[apiInterface], api.Name)
+			if !contains(apis[apiInterface], api.Name) {
+				apis[apiInterface] = append(apis[apiInterface], api.Name)
 			}
 		}
 	}
-	for _, names := range present {
+	for _, names := range apis {
 		sort.Strings(names)
 	}
-	return present
+	return apis
 }
 
 func contains(names []string, name string) bool {
@@ -142,8 +149,7 @@ func main() {
 			out[index] = result{Error: err.Error()}
 			continue
 		}
-		present = withDisabledCollections(present, expanded)
-		out[index] = result{Forced: forced, Declared: declared, Present: present}
+		out[index] = result{Forced: forced, Declared: declared, Present: present, DisabledCollections: disabledCollections(expanded)}
 	}
 	encoder := json.NewEncoder(os.Stdout)
 	encoder.SetIndent("", "  ")

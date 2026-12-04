@@ -28,8 +28,9 @@ BASEDIR="${4:-}"
 [[ -z "$AFFECTED" || -r "$AFFECTED" ]] || { echo "cannot read: $AFFECTED" >&2; exit 2; }
 [[ -z "$BASEDIR" || -d "$BASEDIR" ]] || { echo "not a directory: $BASEDIR" >&2; exit 2; }
 
-ERR=$(mktemp "${TMPDIR:-/tmp}/specvalidate.err.XXXXXX")
-trap 'rm -f "$ERR"' EXIT
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/specvalidate.XXXXXX")
+trap 'rm -rf "$TMP"' EXIT
+ERR="$TMP/err"
 
 # validate <dir>: the validator's findings as a JSON array; exits 2 when it could not read dir.
 validate() {
@@ -47,9 +48,10 @@ validate() {
 }
 
 findings=$(validate "$DIR")
-base='null'
+# The base's findings go to jq as a file: an argument over 128 KiB (about 500 findings) fails exec.
+echo null > "$TMP/base.json"
 if [[ -n "$BASEDIR" ]]; then
-  base=$(validate "$BASEDIR")
+  validate "$BASEDIR" > "$TMP/base.json"
 fi
 
 if [[ -n "$AFFECTED" ]]; then
@@ -58,9 +60,9 @@ else
   scope=null
 fi
 
-lines=$(jq -r --argjson scope "$scope" --argjson base "$base" '
+lines=$(jq -r --argjson scope "$scope" --slurpfile base "$TMP/base.json" '
   def key: "\(.spec)|\(.item // "")|\(.rule)|\(.reason)|\(.detail)";
-  ($base | if . == null then null else map(key) end) as $known
+  ($base[0] | if . == null then null else map(key) end) as $known
   | .[] | .spec as $spec | key as $key
   | ($scope == null or ($scope | index($spec)) != null) as $reached
   | (if $known == null then (if $reached then "FAIL" else "WARN" end)

@@ -6,10 +6,11 @@
 #   errors JSON Schema               every section against its schema_version's schema (Draft
 #                                    2020-12), and one schema_version across the catalog
 #   errors validator and write lock  per router release: a self-test that the checks below fail
-#                                    on known-bad mutations, with this release's binaries; the
-#                                    validator, failing on findings the change adds (one the base
-#                                    has too is a warning); and no api the router's write-method
-#                                    table lists loses `stateful` or its declaration
+#                                    on known-bad mutations of a fixture catalog, with this
+#                                    release's binaries; the validator, failing on findings the
+#                                    change adds (one the base has too is a warning); and no api
+#                                    the router's write-method table lists loses `stateful` or its
+#                                    declaration, or is left only in a disabled collection
 #
 # The approval checks are spec_errors_approvals.yml's. They run on reviews too, and a review must
 # never produce a run of these checks: a skipped required check counts as passed.
@@ -34,9 +35,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: spec-errors-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
-  # A push to main or a scheduled run is never cut short by the next one: each is the only check of
-  # what main holds.
+  # A PR's runs share a group, and its newest push cancels the run before it. Every other run has a
+  # group of its own: GitHub cancels a pending run when a newer one joins its group, even with
+  # cancel-in-progress off, and a push to main is the only check of its own diff.
+  group: spec-errors-${{ github.event.pull_request.number || github.run_id }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -64,6 +66,8 @@ jobs:
   schema:
     name: errors JSON Schema
     needs: routers
+    # Runs, and fails, when the router releases job fails: a skipped required check counts as passed.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       # On a pull request this is the merge commit, whose first parent is the base it is compared with.
@@ -78,7 +82,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REF: ${{ needs.routers.outputs.newest }}
+          ROUTERS: ${{ needs.routers.result }}
         run: |
+          # An empty ref would fetch the default branch's schema, not a release's.
+          [ "$ROUTERS" = success ] && [ -n "$REF" ] || { echo "::error::no router release to read the schema from (router releases: $ROUTERS)"; exit 1; }
           mkdir -p "$RUNNER_TEMP/schemas"
           gh api "repos/Magma-Devs/smart-router/contents/protocol/specvalidate?ref=$REF" \
             --jq '.[] | select(.name | test("^errors\\.v[0-9]+\\.schema\\.json$")) | .name' > "$RUNNER_TEMP/schemas.txt"
@@ -134,8 +141,10 @@ jobs:
           cd router
           go build -buildvcs=false -o "$RUNNER_TEMP/bin/specvalidate" ./cmd/specvalidate
           go build -buildvcs=false -o "$RUNNER_TEMP/bin/writelock" ./cmd/lavaspecs-writelock
+      # Over the fixture catalog, never the change's own specs: a change to an api a case mutates
+      # would otherwise fail here, and skip the checks below that judge it.
       - name: The checks fail on known-bad mutations, with this release's binaries
-        run: bash "specs/$SCRIPTS/selftest_errors_ci.sh" "$RUNNER_TEMP/bin" specs
+        run: bash "specs/$SCRIPTS/selftest_errors_ci.sh" "$RUNNER_TEMP/bin" "specs/$SCRIPTS/fixtures/errors_ci"
       - name: Resolve the base and the specs this change reaches
         id: scope
         working-directory: specs

@@ -5,17 +5,24 @@
 #
 #   selftest_errors_ci.sh <bin-dir> <catalog-dir>
 #
-# bin-dir holds specvalidate and writelock as spec_errors.yml builds them. Over a temporary copy of
-# catalog-dir's top-level specs:
+# bin-dir holds specvalidate and writelock as spec_errors.yml builds them. catalog-dir is
+# fixtures/errors_ci, never the change's own specs: a change to the apis a case mutates would
+# otherwise stop the self-test before the checks it guards run. The fixture holds three specs as
+# lava-specs main had them on 2026-12-04: ETH1, cut down to six apis and one add-on collection;
+# SEP1, which imports it; and NEAR, cut down to three apis, with its errors section. Over a
+# temporary copy of catalog-dir's top-level specs:
 #
 #   - unchanged: check_specvalidate.sh and check_write_lock.sh pass;
 #   - a row that names a chain's own verdict with no class, cloned into a spec with such rows:
 #     check_specvalidate.sh fails with 4.1/class;
-#   - ETH1's eth_sendRawTransaction at stateful 0: check_write_lock.sh fails on ETH1;
+#   - ETH1's eth_sendRawTransaction at stateful 0: check_write_lock.sh fails on ETH1 and on the
+#     spec that imports it;
 #   - ETH1's eth_sendRawTransaction deleted: check_write_lock.sh fails on ETH1;
-#   - ETH1's collection holding it disabled: check_write_lock.sh only warns on ETH1 (the router
-#     rejects a request for a disabled collection's method), and fails on its importers, whose own
-#     collections no longer inherit it.
+#   - ETH1's eth_sendRawTransaction disabled: check_write_lock.sh only warns on ETH1 (the router
+#     refuses a disabled api, smart-router #490);
+#   - ETH1's collection holding it disabled: check_write_lock.sh fails on ETH1 (a router release
+#     without smart-router #869 relays a disabled collection's method as a read, to one provider),
+#     and on the spec that imports it, whose collections no longer inherit it.
 #
 # Exit: 0 every case behaved · 1 a case did not · 2 usage, or the catalog lacks what a case needs.
 set -euo pipefail
@@ -45,7 +52,11 @@ efile=$(grep -l '"index": *"ETH1"' "$T"/base/*.json | head -1 || true)
 efile=$(basename "$efile")
 jq -e '[.proposal.specs[] | select(.index == "ETH1") | .api_collections[]?.apis[]? | select(.name == "eth_sendRawTransaction" and .enabled)] | length > 0' "$T/base/$efile" >/dev/null \
   || { echo "ETH1 declares no enabled eth_sendRawTransaction: cannot test the write lock" >&2; exit 2; }
-echo "validator case: $sidx ($sfile); write-lock cases: ETH1 ($efile)"
+importer=$(find "$T/base" -maxdepth 1 -name '*.json' -print0 \
+  | xargs -0 jq -c '[.proposal.specs[]? | select((.imports // []) | index("ETH1")) | .index]' \
+  | jq -s -r 'add // [] | sort | first // empty')
+[[ -n "$importer" ]] || { echo "no spec imports ETH1: cannot test the write lock on an importer" >&2; exit 2; }
+echo "validator case: $sidx ($sfile); write-lock cases: ETH1 ($efile) and its importer $importer"
 
 failed=0
 expect() { # name, wanted exit, then the command
@@ -64,7 +75,7 @@ expect() { # name, wanted exit, then the command
   echo "ok: $name (exit $rc)"
 }
 mutate() { # case dir, file, jq edit
-  rm -rf "$T/$1"
+  rm -rf "${T:?}/${1:?}"
   cp -R "$T/base" "$T/$1"
   jq --indent 4 "$3" "$T/base/$2" > "$T/$1/$2"
 }
@@ -89,6 +100,7 @@ lock "$T/stateful0" "$T/stateful0-lock.json"
 if expect "ETH1 eth_sendRawTransaction at stateful 0: the write lock fails" 1 \
     bash "$HERE/check_write_lock.sh" "$T/base-lock.json" "$T/stateful0-lock.json"; then
   grep -q '^FAIL|ETH1|jsonrpc eth_sendRawTransaction|' "$T/out" || { echo "SELFTEST FAIL: ETH1 not named"; cat "$T/out"; failed=1; }
+  grep -q "^FAIL|$importer|jsonrpc eth_sendRawTransaction|" "$T/out" || { echo "SELFTEST FAIL: the importer $importer not named"; cat "$T/out"; failed=1; }
 fi
 
 mutate deleted "$efile" '(.proposal.specs[] | select(.index == "ETH1") | .api_collections[]?.apis) |= map(select(.name != "eth_sendRawTransaction"))'
@@ -98,12 +110,21 @@ if expect "ETH1 eth_sendRawTransaction deleted: the write lock fails" 1 \
   grep -q '^FAIL|ETH1|jsonrpc eth_sendRawTransaction|no longer declares' "$T/out" || { echo "SELFTEST FAIL: ETH1 not named"; cat "$T/out"; failed=1; }
 fi
 
+mutate offapi "$efile" '(.proposal.specs[] | select(.index == "ETH1") | .api_collections[]?.apis[]? | select(.name == "eth_sendRawTransaction") | .enabled) = false'
+lock "$T/offapi" "$T/offapi-lock.json"
+if expect "ETH1 eth_sendRawTransaction disabled: the write lock only warns" 0 \
+    bash "$HERE/check_write_lock.sh" "$T/base-lock.json" "$T/offapi-lock.json"; then
+  grep -q '^WARN|ETH1|jsonrpc eth_sendRawTransaction|disables a listed write' "$T/out" || { echo "SELFTEST FAIL: no warning on ETH1"; cat "$T/out"; failed=1; }
+fi
+
 mutate offcoll "$efile" '(.proposal.specs[] | select(.index == "ETH1") | .api_collections[]? | select(any(.apis[]?; .name == "eth_sendRawTransaction")) | .enabled) = false'
 lock "$T/offcoll" "$T/offcoll-lock.json"
-expect "ETH1's collection holding eth_sendRawTransaction disabled: the write lock reports it" 1 \
-    bash "$HERE/check_write_lock.sh" "$T/base-lock.json" "$T/offcoll-lock.json" || true
-if grep -q '^FAIL|ETH1|' "$T/out" || ! grep -q '^WARN|ETH1|jsonrpc eth_sendRawTransaction|disables' "$T/out"; then
-  echo "SELFTEST FAIL: a disabled collection on ETH1 itself must warn, not fail"; grep -E '^(FAIL|WARN)\|ETH1\|' "$T/out"; failed=1
+if expect "ETH1's collection holding eth_sendRawTransaction disabled: the write lock fails" 1 \
+    bash "$HERE/check_write_lock.sh" "$T/base-lock.json" "$T/offcoll-lock.json"; then
+  grep -q '^FAIL|ETH1|jsonrpc eth_sendRawTransaction|only a disabled collection has this listed write' "$T/out" \
+    || { echo "SELFTEST FAIL: ETH1 not failed for the write its disabled collection holds"; cat "$T/out"; failed=1; }
+  grep -q "^FAIL|$importer|jsonrpc eth_sendRawTransaction|no longer declares a listed write" "$T/out" \
+    || { echo "SELFTEST FAIL: the importer $importer not failed"; cat "$T/out"; failed=1; }
 fi
 
 if [[ $failed -ne 0 ]]; then
