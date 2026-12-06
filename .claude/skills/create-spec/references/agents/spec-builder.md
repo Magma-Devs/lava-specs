@@ -124,6 +124,8 @@ Write the single file `<chain>.json` (lowercase, matching the mainnet index lowe
 }
 ```
 
+Emit the testnet entry only when the orchestrator passed a `<TESTNET_INDEX>`. With none, `specs` holds the mainnet entry alone — the chain has no public testnet — and you must NOT write a disabled (`enabled: false`) placeholder testnet entry in its place: 18 chains on `main` ship their mainnet entry alone.
+
 Apply the resolved archive decisions passed in: include/omit the `archive` extension on mainnet and on testnet per the inputs, use the given `rule.block`, and set the `pruning` verification `expected_value` to the given value.
 
 ## Step 5 — Inheritance audit (CONDITIONAL)

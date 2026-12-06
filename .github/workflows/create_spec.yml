@@ -33,7 +33,7 @@ on:
         required: true
         type: string
       chain_testnet_index:
-        description: "Uppercase testnet spec index (e.g. IOTAT). Required for new_chain and add_testnet; ignored by update."
+        description: "Uppercase testnet spec index (e.g. IOTAT). Required for add_testnet. For new_chain, leave it empty when the chain has no public testnet: the spec then ships its mainnet entry only. Ignored by update and add_collection."
         required: false
         type: string
         default: ""
@@ -188,15 +188,15 @@ jobs:
             echo "::error::mode add_collection requires collection_indexes (e.g. 'BTC,BTCT')."
             exit 1
           fi
-          # The testnet index is meaningless in update mode, so the input is
-          # optional at the form level and validated per-mode here instead.
-          case "$mode" in
-            new_chain|add_testnet)
-              if [ -z "${TESTNET_INDEX:-}" ]; then
-                echo "::error::mode '$mode' requires chain_testnet_index."
-                exit 1
-              fi ;;
-          esac
+          # Only add_testnet needs the index: it is the entry that mode adds. A
+          # new chain with no public testnet ships its mainnet entry alone, so
+          # new_chain takes an empty index (MAG-3343: a required index made the
+          # run emit a disabled placeholder testnet that then had to be deleted
+          # by hand, leaving the PR body describing an entry the file lacked).
+          if [ "$mode" = "add_testnet" ] && [ -z "${TESTNET_INDEX:-}" ]; then
+            echo "::error::mode '$mode' requires chain_testnet_index."
+            exit 1
+          fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           # Modes that amend a file already on main share a lot of wiring.
           if [ "$mode" = "new_chain" ]; then echo "existing=false" >> "$GITHUB_OUTPUT";
@@ -337,7 +337,7 @@ jobs:
             Inputs (do NOT ask me for these — use exactly these values):
             - Chain name: ${{ github.event.inputs.chain_name }}
             - Mainnet spec index: ${{ github.event.inputs.chain_mainnet_index }}
-            - Testnet spec index: ${{ github.event.inputs.chain_testnet_index }}
+            - Testnet spec index: ${{ github.event.inputs.chain_testnet_index || '(none given)' }}
             - Additional data (docs URLs, node URLs, inheritance hints): ${{ github.event.inputs.additional_data }}
 
             ═══ IF MODE IS UPDATE — follow ONLY this block; IGNORE the others ═══
@@ -443,7 +443,7 @@ jobs:
 
             Execution rules for this unattended CI run:
             - The spec MUST use the canonical envelope EXACTLY:
-              { "proposal": { "specs": [ <mainnet entry>, <testnet entry> ] } }
+              { "proposal": { "specs": [ <mainnet entry>, <testnet entry, only if the chain has one> ] } }
               — nothing else at the top level. Do NOT emit any of the 15 fields
               smart-router removed in #218: spec-level governance
               (min_stake_provider, providers_types, contributor,
@@ -455,6 +455,11 @@ jobs:
               subscription IFF it carries a FUNCTION_TAG_SUBSCRIBE parse directive
               (never category.subscription). A CI guard fails this run — no PR is
               opened — if the spec carries any of these fields.
+            - Testnet entry: emit it ONLY when the testnet spec index above is given AND a
+              public testnet RPC answered your live chain-id probe (SKILL.md Phase 2). Otherwise
+              ship the mainnet entry alone — never a disabled or placeholder testnet entry;
+              18 chains on main ship their mainnet entry alone. Record the outcome as an
+              auto-decision and fill the Testnet index row below with `none (<why>)`.
             - Run ONLY Phases 1 through 7 (research → network params → synthesis →
               static validation → write <chain>.json → jq validation). STOP after
               Phase 7 produces a jq-valid <chain>.json. Do NOT run Phase 8 or later
@@ -488,9 +493,12 @@ jobs:
             |-------|-------|
             | Chain name | ${{ github.event.inputs.chain_name }} |
             | Mainnet index | ${{ github.event.inputs.chain_mainnet_index }} |
-            | Testnet index | ${{ github.event.inputs.chain_testnet_index }} |
+            | Testnet index | <the testnet index <chain>.json ships, or `none (<why>)` when it ships the mainnet entry alone> |
             | Spec file | <chain>.json |
 
+            <!-- spec_guards.yml checks both index rows against the file (check_spec_indexes.sh):
+                 every index they name must be in <chain>.json, and a Testnet row of none means
+                 the file holds the mainnet entry alone. Keep them true if the file changes. -->
             <!-- Machine-readable; .claude/skills/create-spec/scripts/check_disabled_count.sh
                  compares this against the file's actual `enabled: false` set. Count DISTINCT
                  method names, and count them from the file you are shipping — not from what

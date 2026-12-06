@@ -5,7 +5,7 @@ description: "Use when the user asks to add support for a new blockchain, create
 
 # Create Spec — Lava Chain Specification
 
-This skill produces a single JSON file at `<chain>.json` that contains both mainnet and testnet spec entries under one `proposal.specs[]` array (matching the format of `iota.json`). The testnet entry imports the mainnet entry and overrides only the `chain-id` verification value.
+This skill produces a single JSON file at `<chain>.json` that holds the mainnet spec entry and, when the chain has a public testnet, a testnet entry, under one `proposal.specs[]` array (matching the format of `iota.json`). The testnet entry imports the mainnet entry and overrides only the `chain-id` verification value. A chain with no public testnet ships its mainnet entry alone — 18 chains on `main` do (`canto.json`, `fuel.json`, `moralis.json`, …) — and never a disabled placeholder testnet entry (MAG-3343).
 
 The skill orchestrates a 12-phase pipeline. It does NOT generate documentation, governance proposals, or execute git operations. If the user asks for any of those, stop and confirm scope before continuing.
 
@@ -227,12 +227,14 @@ Ask the user only for what they alone can decide. Do not guess defaults:
 
 - **Chain name** (e.g., "Iota")
 - **Mainnet spec index** (uppercase, 3–10 chars, e.g., `IOTA`)
-- **Testnet spec index** (uppercase, e.g., `IOTAT` or `IOTAS`)
+- **Testnet spec index** (uppercase, e.g., `IOTAT` or `IOTAS`) — only when the chain has a public testnet. None means the spec ships its mainnet entry alone.
 - **Docs URL** (optional — Phase 3 will pick one and report if missing)
 - **Public RPC URLs** (optional — Phase 3 will pick 2-3 each for mainnet and testnet if missing)
 - **Inheritance hint** (optional — e.g., "EVM-compatible, imports ETH1")
 
-If the user is vague ("add Polygon"), ask. Don't proceed until you have at minimum the chain name, mainnet index, and testnet index.
+If the user is vague ("add Polygon"), ask. Don't proceed until you have at minimum the chain name and the mainnet index, and know whether the chain has a public testnet (and its index, if it does).
+
+**No public testnet → mainnet only.** Emit the testnet entry only when a testnet index was given AND a public testnet RPC answers the live chain-id probe (Phase 6). If no testnet index was given, or no public testnet answers, the file holds the mainnet entry alone: do not emit a disabled placeholder (`enabled: false`) testnet entry "because the envelope needs one" — it doesn't. A placeholder has to be deleted by hand after the PR opens, and the body that described it is then wrong (#123, #124). Say so in the PR body: the `Testnet index` row reads `none (<why>)`, which `check_spec_indexes.sh` checks against the file.
 
 ## Phase 3 — Parallel research (6 foreground Agent calls)
 
@@ -341,11 +343,11 @@ Walk this checklist to confirm the orchestrator's working state. All six now sur
 - `index` is uppercase, unique, matches the chain
 - `name`, `enabled` present at top level of each spec entry (no `min_stake_provider`/`shares` — the governance fields were removed from the model)
 - `chain-id` `expected_value` obtained from a **live curl** against the mainnet RPC (not converted from a docs decimal)
-- Testnet entry's `chain-id` `expected_value` obtained from a live curl against the testnet RPC
+- Testnet entry's `chain-id` `expected_value` obtained from a live curl against the testnet RPC (when a testnet entry ships; with no public testnet there is no testnet entry to check)
 - Every API with `category.hanging_api: true` has an explicit `timeout_ms`, that `timeout_ms` is at least `max(1s, compute_units × 100ms)`, and no `SUBSCRIBE`-tagged API sets `hanging_api` at all (all three are now enforced by `check_hanging_api.sh` inside the `method-schema` gate — see TESTING.md §9 for why the router makes each one a defect)
 - `category.stateful` is set only on broadcast / state-modifying methods, and every method that *does* broadcast has it (`check_stateful.sh` inside the `method-schema` gate enforces both directions against a curated list, and reports cross-spec disagreement as advisory INFO — read those INFO rows, they are not failures but they are usually right)
 
-For the chain-id curl step, run this for both mainnet and testnet:
+For the chain-id curl step, run this for mainnet, and for the testnet when one ships:
 
 ```bash
 curl -s -X POST -H "Content-Type: application/json" \
@@ -506,7 +508,7 @@ bash .claude/skills/create-spec/scripts/check_internal_paths.sh <chain>.json
 
 `NAME_CARRIES_PATH` and `LABEL_AS_PATH` are errors — fix them the same way, via the Phase 6 fixer. `AMBIGUOUS_REST_NAME` is a warning that never blocks: a REST name declared under two paths is reachable under only one, which is sometimes the correct trade (TON accepts it for `/estimateFee` and `/runGetMethod`) — decide deliberately and say so in the PR. `AMBIGUOUS_REST_SHAPE` is the other warning: two names that differ only inside their `{placeholders}` compile to one pattern, so the later one replaces the earlier at load — drop the shadowed name rather than accepting this one. See `references/phase3.3-api-collections.md` → Step 3.3c.
 
-Do not proceed to Phase 7.5 until BOTH `jq` exits 0 AND the guard passes. The canonical file structure (matching `iota.json` — exactly `{ "proposal": { "specs": [ … ] } }` with the mainnet/testnet entries and NO `title`/`description`/`deposit`) is produced and enforced inside spec-builder, not here.
+Do not proceed to Phase 7.5 until BOTH `jq` exits 0 AND the guard passes. The canonical file structure (matching `iota.json` — exactly `{ "proposal": { "specs": [ … ] } }` with the mainnet entry, the testnet entry when the chain has one, and NO `title`/`description`/`deposit`) is produced and enforced inside spec-builder, not here.
 
 ## Phase 7.5 — Endpoint discovery (delegated subagent)
 
@@ -637,7 +639,7 @@ Dispatch THREE Agent subagents in parallel via a SINGLE message, each with `suba
 >
 > Before running `/review-spec`, read `docs/<chain>/METHOD_PROBE_REPORT.md` if it exists and incorporate the probe findings into your review (especially any FAIL or WARN classifications).
 >
-> The following are settled, skill-mandated decisions — do NOT report them as findings: (a) the canonical spec shape is `{ "proposal": { "specs": [ … ] } }` — the absence of `title`/`description`/`deposit` and of the nine governance fields (`min_stake_provider`, `shares`, `contributor`, …) is CORRECT (they were removed from the model); do NOT flag any of them as missing; (b) `blocks_in_finalization_proof` is finality-typed — `3` probabilistic (PoW/slow PoS), `1` fast/instant finality (BFT, Tendermint/Cosmos, instant-settlement L2s), fallback `max(ceil(1000 / average_block_time), 3)` only when the finality model is unclear; (c) a method/addon/collection must NOT be flagged for disabling because a probe returned `-32601`/errors on the provided nodes — free-tier limitation; disabling requires positive evidence (docs explicitly state unsupported/removed, or the chain's node-client implementation lacks it, with URL).
+> The following are settled, skill-mandated decisions — do NOT report them as findings: (a) the canonical spec shape is `{ "proposal": { "specs": [ … ] } }` — the absence of `title`/`description`/`deposit` and of the nine governance fields (`min_stake_provider`, `shares`, `contributor`, …) is CORRECT (they were removed from the model); do NOT flag any of them as missing; (b) `blocks_in_finalization_proof` is finality-typed — `3` probabilistic (PoW/slow PoS), `1` fast/instant finality (BFT, Tendermint/Cosmos, instant-settlement L2s), fallback `max(ceil(1000 / average_block_time), 3)` only when the finality model is unclear; (c) a method/addon/collection must NOT be flagged for disabling because a probe returned `-32601`/errors on the provided nodes — free-tier limitation; disabling requires positive evidence (docs explicitly state unsupported/removed, or the chain's node-client implementation lacks it, with URL). (d) the spec's entries are settled before review: a chain with no public testnet ships its mainnet entry alone, which is CORRECT — do NOT report a missing testnet entry, and never suggest adding, removing or renaming a spec entry.
 >
 > Confirm your report landed at your own path, and that you did not write the shared one:
 >
@@ -679,6 +681,8 @@ wc -l <chain>.json
 
 The consolidation subagent applies this rule when building the list:
 
+**Entry-set filter (enforced).** STRIP every suggestion to add, remove or rename a spec entry (an `index` in `proposal.specs`). The entries were settled before review, and a chain with no public testnet ships its mainnet entry alone; a review that wants a testnet entry back goes in the PR body as a note, never into the fix list.
+
 **Disable-suggestion filter (enforced).** Before dispatching the fixer, STRIP from the gap list every suggestion to set `enabled: false` on (or remove) a method, addon, or collection whose only justification is probe results (JSON-RPC `-32601`/`-32600`, HTTP `501`/`404`/`405`/`429`/`5xx`, connection errors, or timeouts on the provided nodes) — these are free-tier/gateway artifacts, never sufficient evidence (Phase 5 disable rule). An HTTP `501` from a public upstream is NOT proof the node lacks the method. Keep such a suggestion ONLY if it cites positive evidence of absence (official docs explicitly say unsupported/removed, or the chain's node client does not implement it — with a URL); when keeping one, the fixer must also **return** the evidence row so you (the orchestrator) can add it to the **Disabled-API Justifications** PR comment (the durable ledger defined in Phase 5) — never a `docs/` file. Stripped suggestions go to the PR-body watch-list instead, with a note that they need a paid/dedicated node to re-test.
 
 Snapshot the spec before fixing:
@@ -690,6 +694,8 @@ cp <chain>.json /tmp/spec_<chain>_pre_fix.json
 Dispatch one `general-purpose` Agent subagent (`model: "sonnet"`, no worktree needed — main filesystem) with this prompt. When the run's own prompt carries an `ADD-COLLECTION PR` rule (`spec_pipeline.yml` adds one when its add-collection guard enforces), substitute that rule verbatim for `[ADD-COLLECTION RULE]`; otherwise drop that paragraph. The fixer is the one that edits, so a rule only you have read does not bound the fix, and the guard refuses the whole commit when the fix crosses it.
 
 > You are fixing a Lava blockchain spec. Read `<chain>.json` and the deduplicated gap list at `docs/<chain>/FIX_LIST.md`. Apply EVERY listed CRITICAL and MEDIUM fix in one pass. Do not touch any field not mentioned in the gap list. Do not refactor, reformat, or improve adjacent fields.
+>
+> You MUST NOT add, remove or rename a spec entry (an `index` in `proposal.specs`), whatever the gap list says.
 >
 > You MUST NOT set `enabled: false` on any method, addon, or collection unless the gap entry cites positive documentation/client-source evidence with a URL — probe errors alone (`-32601`, HTTP `501`/`4xx`/`5xx`, timeouts) never justify disabling. When you do disable one, include its positive-evidence row — `| name | evidence-type | source URL | one-line quote |` — in your returned summary under a `DISABLED-API JUSTIFICATIONS:` heading so the orchestrator can post it to the PR's Disabled-API Justifications comment; do NOT write a file under `docs/` (it is gitignored and never persists).
 >
@@ -788,6 +794,8 @@ mv docs/<chain>/SPEC_REVIEW_FIXES_*.md docs/<chain>/_archive/ 2>/dev/null || tru
 rm -f docs/<chain>/SPEC_REVIEW_GAPS.md
 ```
 
+**Keep the body's `Mainnet index` and `Testnet index` rows true.** `check_spec_indexes.sh` (spec_guards.yml) fails the PR when a row names an index the file does not ship, or when the Testnet row says `none` and the file ships more than the mainnet entry. If an entry was dropped or added after the body was written, correct the row and the prose about that entry (strike the old text through).
+
 **Keep the body's `<!-- disabled-count: N -->` marker true.** It is the value
 `check_disabled_count.sh` compares against the file, so it is the claim under
 test — the surrounding prose is explanation. Recompute `N` from the file on disk
@@ -860,10 +868,10 @@ If a phase was skipped (e.g., Phase 8 skipped because user didn't supply node UR
 - ☐ QUICK_START.md created
 
 #### Testnet vs Mainnet
-- ✓ Mainnet spec complete                                (Phase 7 wrote both entries to single file)
-- ✓ Testnet spec inherits correctly                      (single-file pattern; Phase 11 reviewer confirmed)
-- ✓ Chain IDs verified for mainnet AND testnet           (Phase 6 dual curl + Phase 8 probe)
-- ~ Both tested on respective networks                   (Phase 8 probed all node URLs provided per variant)
+- ✓ Mainnet spec complete                                (Phase 7 wrote it to the single file)
+- ✓ Testnet spec inherits correctly, or none shipped      (single-file pattern; Phase 11 reviewer confirmed; `none` when the chain has no public testnet)
+- ✓ Chain IDs verified for mainnet (and testnet, if any)  (Phase 6 curl + Phase 8 probe)
+- ~ Each shipped net tested on its own network           (Phase 8 probed all node URLs provided per variant)
 
 #### Error rows
 - ✓ Node software researched from source                 (Phase 3 error-rows researcher: <decision>, <n> rows, <n> shapes, checked at <tags>)

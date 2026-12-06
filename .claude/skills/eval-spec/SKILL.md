@@ -127,7 +127,7 @@ Read `references/chain-families.md`. Select **7 chains** for this iteration:
 
 Prefer chains not yet in `tested_chains`. No duplicates within the batch.
 
-For each selected chain, extract BOTH the mainnet and testnet spec indices from the public repo (`/create-spec` requires both):
+For each selected chain, extract BOTH the mainnet and testnet spec indices from the public repo (the eval scores both entries, so it uses chains that have both):
 
 ```bash
 jq -r '.proposal.specs | map({index, name})' "$PUBLIC_REPO/<chain>.json"
@@ -135,7 +135,7 @@ jq -r '.proposal.specs | map({index, name})' "$PUBLIC_REPO/<chain>.json"
 
 Identify which entry is mainnet (typically `.proposal.specs[0]`) and which is testnet (typically `.proposal.specs[1]`, or any entry whose `index` ends in `T` / `S` or whose `name` contains "testnet"). Record both indices per chain.
 
-If a ground-truth file has only one entry (mainnet-only chain in the public repo), skip that chain and pick another from the same family — `/create-spec` requires a testnet index in Phase 2.
+If a ground-truth file has only one entry (mainnet-only chain in the public repo), skip that chain and pick another from the same family — Gate 5 scores the testnet entry, and `/create-spec` ships none for a chain without a public testnet.
 
 The generator agents receive **only** `chain_name`, `mainnet_index`, and `testnet_index` — no other metadata. Researcher agents inside `/create-spec` discover everything else.
 

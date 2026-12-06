@@ -7,7 +7,7 @@ Chain specifications for the [Lava Network](https://www.lavanet.xyz/). Each `<ch
 Every `<chain>.json` is exactly one canonical proposal envelope — nothing else at the top level:
 
 ```json
-{ "proposal": { "specs": [ /* mainnet entry, testnet entry */ ] } }
+{ "proposal": { "specs": [ /* mainnet entry, then a testnet entry if the chain has a public testnet */ ] } }
 ```
 
 No `proposal.title`, no `proposal.description`, no top-level `deposit`. smart-router [#218](https://github.com/Magma-Devs/smart-router/pull/218) removed 15 spec fields the router never read; specs must not carry any of them:

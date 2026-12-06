@@ -441,7 +441,7 @@ Boot + Step 3.5 only — **no method probe**. Separate container on ports `3460:
 
 This exists because the testnet entry thin-inherits mainnet, and its overrides — above all the testnet `chain-id` `expected_value`, often set by convention rather than live-verified — are exercised by **nothing else in the pipeline**. Skipped only when no testnet index or node URL was supplied, or when the spec has subscriptions and no testnet ws URL exists (don't boot a doomed config).
 
-`TESTNET_VERIFY: FAIL` is a spec defect of the same severity as a mainnet `VERIFY: FAIL` → CRITICAL into Phases 9 and 10. `SKIPPED` means the testnet entry shipped with no live verification at all — surfaced prominently in the PR body and Phase 12 checklist.
+`TESTNET_VERIFY: FAIL` is a spec defect of the same severity as a mainnet `VERIFY: FAIL` → CRITICAL into Phases 9 and 10. `SKIPPED` on a file that ships a testnet entry means that entry shipped with no live verification at all — surfaced prominently in the PR body and Phase 12 checklist. On a mainnet-only file (a chain with no public testnet) there is no testnet entry to verify, and `SKIPPED` is the expected result, not a finding.
 
 ### Step 8 — Empirical block time
 
