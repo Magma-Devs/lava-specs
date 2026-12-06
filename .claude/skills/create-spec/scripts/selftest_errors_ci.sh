@@ -20,6 +20,10 @@
 #   - ETH1's eth_sendRawTransaction deleted: check_write_lock.sh fails on ETH1;
 #   - ETH1's eth_sendRawTransaction disabled: check_write_lock.sh only warns on ETH1 (the router
 #     refuses a disabled api, smart-router #490);
+#   - then, against that as the base, deleted: check_write_lock.sh fails on ETH1 (a change after
+#     the one that disabled it, MAG-6081);
+#   - ETH1's collection holding eth_sendRawTransaction copied onto a second internal path, and the
+#     write dropped from the copy only: check_write_lock.sh fails on ETH1 on that path (MAG-6081);
 #   - ETH1's collection holding it disabled: check_write_lock.sh only warns on ETH1 (no enabled
 #     collection serves the path, so the router refuses the request), and fails on the spec that
 #     imports it, whose collections no longer inherit it;
@@ -119,6 +123,30 @@ lock "$T/offapi" "$T/offapi-lock.json"
 if expect "ETH1 eth_sendRawTransaction disabled: the write lock only warns" 0 \
     bash "$HERE/check_write_lock.sh" "$T/base-lock.json" "$T/offapi-lock.json"; then
   grep -q '^WARN|ETH1|jsonrpc eth_sendRawTransaction|disables a listed write' "$T/out" || { echo "SELFTEST FAIL: no warning on ETH1"; cat "$T/out"; failed=1; }
+fi
+
+# The disabled write deleted by a later change: offapi is that change's base.
+if expect "ETH1 eth_sendRawTransaction disabled, then deleted: the write lock fails" 1 \
+    bash "$HERE/check_write_lock.sh" "$T/offapi-lock.json" "$T/deleted-lock.json"; then
+  grep -q '^FAIL|ETH1|jsonrpc eth_sendRawTransaction|deletes a listed write the base disables' "$T/out" || { echo "SELFTEST FAIL: ETH1 not named"; cat "$T/out"; failed=1; }
+fi
+
+# ETH1's collection holding the write, copied onto a second internal path (the base), then the write
+# dropped from the copy only (the head).
+SECOND_PATH='(.proposal.specs[] | select(.index == "ETH1") | .api_collections) |=
+  (. + [map(select(any(.apis[]?; .name == "eth_sendRawTransaction"))) | first | .collection_data.internal_path = "/selftest"])'
+mutate twopaths "$efile" "$SECOND_PATH"
+mutate onepath "$efile" "$SECOND_PATH"' | (.proposal.specs[] | select(.index == "ETH1") | .api_collections[] | select(.collection_data.internal_path == "/selftest") | .apis) |= map(select(.name != "eth_sendRawTransaction"))'
+lock "$T/twopaths" "$T/twopaths-lock.json"
+lock "$T/onepath" "$T/onepath-lock.json"
+expect "ETH1 eth_sendRawTransaction on two internal paths: the write lock passes" 0 \
+  bash "$HERE/check_write_lock.sh" "$T/twopaths-lock.json" "$T/twopaths-lock.json" || true
+if expect "ETH1 eth_sendRawTransaction dropped from one internal path of two: the write lock fails" 1 \
+    bash "$HERE/check_write_lock.sh" "$T/twopaths-lock.json" "$T/onepath-lock.json"; then
+  grep -q '^FAIL|ETH1|jsonrpc /selftest eth_sendRawTransaction|no longer declares a listed write' "$T/out" || { echo "SELFTEST FAIL: ETH1 not failed on the path it lost the write on"; cat "$T/out"; failed=1; }
+  if grep -q '^FAIL|ETH1|jsonrpc eth_sendRawTransaction|' "$T/out"; then
+    echo "SELFTEST FAIL: ETH1 failed on the path that keeps the write"; cat "$T/out"; failed=1
+  fi
 fi
 
 mutate offcoll "$efile" '(.proposal.specs[] | select(.index == "ETH1") | .api_collections[]? | select(any(.apis[]?; .name == "eth_sendRawTransaction")) | .enabled) = false'

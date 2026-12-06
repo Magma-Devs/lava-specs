@@ -5,18 +5,22 @@
 #   check_write_lock.sh <base-lock.json> <head-lock.json> [<affected-file>]
 #
 # Both reports are writelock's (.github/ci/writelock, built inside a smart-router release), run over
-# the change's base and head. Per spec, after its imports expand: `forced`, the listed writes the
-# spec leaves non-stateful, which the router loads stateful anyway; `declared`, the listed writes it
-# declares enabled; `present`, the ones it declares at all in an enabled collection, and every api of
-# a disabled collection the router refuses a request for; `relayed_as_default`, every api of a
-# disabled collection on a path the spec still serves. What the change introduces fails:
+# the change's base and head. Per spec, after its imports expand, each list names an api where a
+# request for it arrives (the interface, and the internal path or, on REST, the verb and route):
+# `forced`, the listed writes the spec leaves non-stateful, which the router loads stateful anyway;
+# `declared`, the listed writes it declares enabled; `present`, the ones it declares at all in an
+# enabled collection, enabled or not; `refused`, every api of a disabled collection the router
+# refuses a request for; `relayed_as_default`, every api of a disabled collection on a path the spec
+# still serves. What the change introduces fails:
 #
 #   - an api forced at head and not at base, in any spec: the change cleared it, cleared it in a
 #     parent the spec imports, or added a listed write without it;
-#   - a listed write declared at base that the head no longer has at all, in a spec the head still
-#     has: the router no longer handles a request for it as a write (an undeclared method is
-#     relayed as a read, to one provider);
-#   - a listed write declared at base that the head has only in a disabled collection on a path an
+#   - a listed write the base has (enabled or disabled) that the head no longer has at all where
+#     the base had it, in a spec the head still has: a request for it there is relayed as a read,
+#     to one provider, where the router handled it as a write or refused it. So is a write dropped
+#     from one internal path of several, and a disabled write deleted, even by a change after the
+#     one that disabled it (MAG-6081);
+#   - a listed write the base has that the head has only in a disabled collection on a path an
 #     enabled collection without an add-on still serves (a disabled add-on collection beside its
 #     base one): a router release without smart-router #869 relays it as Default-<api>, the same way;
 #   - a spec that expanded at base and does not at head, or a new spec that does not expand.
@@ -26,7 +30,8 @@
 # (api not supported). Once min_router carries #869, relayed_as_default can be a warning too. What
 # was forced or broken at base already is main's; it is reported as a warning for the specs in
 # affected-file (affected_specs.sh), and left out elsewhere. A spec the head deleted is other
-# guards' business.
+# guards' business, and so is a listed write in a disabled collection at base: the lock skips such
+# a collection, so the report can't tell its writes from its reads.
 #
 # Exit: 0 PASS · 1 FAIL · 2 usage or unreadable input.
 set -euo pipefail
@@ -47,8 +52,8 @@ fi
 
 lines=$(jq -n -r --slurpfile base "$BASE" --slurpfile head "$HEAD" --argjson scope "$scope" '
   ($base[0]) as $b | ($head[0]) as $h
-  | def list($r; $k): [($r[$k] // {}) | to_entries[] | .key as $i | .value[] | [$i, .]];
-    def pairs($r): list($r; "forced");
+  | def list($r; $k): [($r[$k] // {}) | to_entries[] | .key as $w | .value[] | [$w, .]];
+    def has($r; $k; $p): any(list($r; $k)[]; . == $p);
     $h | keys[] as $spec
     | ($h[$spec]) as $now | ($b[$spec]) as $was
     | ($scope | index($spec) != null) as $reached
@@ -58,20 +63,25 @@ lines=$(jq -n -r --slurpfile base "$BASE" --slurpfile head "$HEAD" --argjson sco
         elif $reached then "WARN|\($spec)||the spec does not expand, at base either: \($now.error)"
         else empty end
       else
-        (pairs($now)[] as [$iface, $api]
-          | if (pairs($was) | index([[$iface, $api]])) != null then
-              if $reached then "WARN|\($spec)|\($iface) \($api)|non-stateful at base already: the router loads it stateful" else empty end
-            else "FAIL|\($spec)|\($iface) \($api)|the router lists it as a write, and this change leaves it non-stateful (the router loads it stateful anyway)"
+        (list($now; "forced")[] as [$where, $api]
+          | if has($was; "forced"; [$where, $api]) then
+              if $reached then "WARN|\($spec)|\($where) \($api)|non-stateful at base already: the router loads it stateful" else empty end
+            else "FAIL|\($spec)|\($where) \($api)|the router lists it as a write, and this change leaves it non-stateful (the router loads it stateful anyway)"
             end),
         (if $was == null or $was.error then empty else
-          list($was; "declared")[] as [$iface, $api]
-          | if (list($now; "present") | index([[$iface, $api]])) != null then
-              if (list($now; "declared") | index([[$iface, $api]])) == null then
-                "WARN|\($spec)|\($iface) \($api)|disables a listed write: the router refuses a request for it"
+          list($was; "present")[] as [$where, $api]
+          | [$where, $api] as $p
+          | has($was; "declared"; $p) as $was_declared
+          | if has($now; "present"; $p) or has($now; "refused"; $p) then
+              if $was_declared and (has($now; "declared"; $p) | not) then
+                "WARN|\($spec)|\($where) \($api)|disables a listed write: the router refuses a request for it"
               else empty end
-            elif (list($now; "relayed_as_default") | index([[$iface, $api]])) != null then
-              "FAIL|\($spec)|\($iface) \($api)|only a disabled collection has this listed write, on a path the spec still serves: a router release without smart-router #869 relays it as a read to one provider (disable the api itself instead)"
-            else "FAIL|\($spec)|\($iface) \($api)|no longer declares a listed write: the router no longer handles a request for it as a write"
+            elif has($now; "relayed_as_default"; $p) then
+              "FAIL|\($spec)|\($where) \($api)|only a disabled collection has this listed write, on a path the spec still serves: a router release without smart-router #869 relays it as a read to one provider (disable the api itself instead)"
+            elif $was_declared then
+              "FAIL|\($spec)|\($where) \($api)|no longer declares a listed write: the router no longer handles a request for it as a write"
+            else
+              "FAIL|\($spec)|\($where) \($api)|deletes a listed write the base disables: the router relays a request for it as a read to one provider instead of refusing it (keep the api, disabled)"
             end
         end)
       end')

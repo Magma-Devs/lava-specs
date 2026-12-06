@@ -10,9 +10,11 @@ against the schema of its own schema_version, and every section in the catalog m
 same schema_version (PRD §2.1: a router drops a section of a version it doesn't know, whole).
 
 With base-catalog-dir (the change's base tree), the base is checked too, and a finding the base
-has as well (same file, spec, pointer and message) is main's: a warning, so a router release that
-tightens the schema never fails a change that didn't add the finding. Without it, every finding
-fails: the push to main, and the scheduled run over the whole catalog.
+has as well (same file, spec, place and message) is main's: a warning, so a router release that
+tightens the schema never fails a change that didn't add the finding. A finding in a row or a shape
+is placed by that item's id, not its position, so a row inserted above it doesn't make it new
+(MAG-6081). Without the base, every finding fails: the push to main, and the scheduled run over
+the whole catalog.
 
 The catalog is catalog-dir's top-level *.json files other than compatibility.json: specs live flat
 at the repository root, and what sits below (skill fixtures) is not the catalog.
@@ -39,6 +41,19 @@ def pointer(path):
     return "/" + "/".join(str(step) for step in path) if path else "(the section)"
 
 
+def place(section, path):
+    """Where a finding is, for matching it with the base's: its pointer, with a row's or a shape's
+    position replaced by that item's id when it has one."""
+    steps = list(path)
+    if len(steps) >= 2 and steps[0] in ("rows", "shapes") and isinstance(steps[1], int):
+        items = section.get(steps[0]) if isinstance(section, dict) else None
+        if isinstance(items, list) and 0 <= steps[1] < len(items):
+            item = items[steps[1]]
+            if isinstance(item, dict) and isinstance(item.get("id"), str):
+                steps[1] = "id=" + item["id"]
+    return pointer(steps)
+
+
 def load_validators(schema_dir):
     validators = {}
     for path in sorted(schema_dir.glob("errors.v*.schema.json")):
@@ -56,8 +71,13 @@ def load_validators(schema_dir):
     return validators
 
 
+def finding(file, index, where, message, matched_at=None):
+    return (file, index, where, message), (file, index, matched_at or where, message)
+
+
 def check(validators, catalog):
-    """The catalog's findings as (key, file, index, pointer, message), and its passing sections."""
+    """The catalog's findings as ((file, index, pointer, message), key), the key being what a
+    finding is matched by (its place for the pointer), and its passing sections."""
     findings, passes, versions = [], [], {}
     for path in sorted(catalog.glob("*.json")):
         if path.name == "compatibility.json":
@@ -72,22 +92,23 @@ def check(validators, catalog):
             index, section = spec.get("index", "?"), spec["errors"]
             version = section.get("schema_version") if isinstance(section, dict) else None
             if not isinstance(version, int) or isinstance(version, bool):
-                findings.append((path.name, index, "/schema_version", "an integer schema_version is required"))
+                findings.append(finding(path.name, index, "/schema_version", "an integer schema_version is required"))
                 continue
             versions.setdefault(version, []).append(index)
             validator = validators.get(version)
             if validator is None:
                 known = ", ".join(str(v) for v in sorted(validators))
-                findings.append((path.name, index, "/schema_version", f"schema_version {version}: the router release reads {known}"))
+                findings.append(finding(path.name, index, "/schema_version", f"schema_version {version}: the router release reads {known}"))
                 continue
             errors = sorted(validator.iter_errors(section), key=lambda e: list(e.absolute_path))
             for error in errors:
-                findings.append((path.name, index, pointer(error.absolute_path), error.message))
+                findings.append(finding(path.name, index, pointer(error.absolute_path), error.message,
+                                        place(section, error.absolute_path)))
             if not errors:
                 passes.append(f"PASS|{path.name}|{index}|v{version}")
     if len(versions) > 1:
         spread = "; ".join(f"v{v}: {', '.join(specs)}" for v, specs in sorted(versions.items()))
-        findings.append(("", "", "/schema_version", f"every section carries one schema_version, and the catalog mixes {spread}"))
+        findings.append(finding("", "", "/schema_version", f"every section carries one schema_version, and the catalog mixes {spread}"))
     return findings, passes
 
 
@@ -104,13 +125,13 @@ def main(argv):
     try:
         validators = load_validators(schema_dir)
         findings, passes = check(validators, catalog)
-        known = set(check(validators, base)[0]) if base is not None else set()
+        known = {key for _, key in check(validators, base)[0]} if base is not None else set()
     except Unreadable as err:
         print(err, file=sys.stderr)
         return 2
 
-    fails = [f for f in findings if f not in known]
-    warns = [f for f in findings if f in known]
+    fails = [f for f, key in findings if key not in known]
+    warns = [f for f, key in findings if key in known]
     print("=== PASS ===")
     print("\n".join(passes))
     print("=== WARN (the base has it too) ===")

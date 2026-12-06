@@ -82,6 +82,47 @@ run "$DECLARED" '{"ETH1": {"present": {"jsonrpc": ["eth_sendRawTransaction"]}, "
 echo "$OUT" | grep -q '^WARN|ETH1|jsonrpc eth_sendRawTransaction|disables a listed write' || fail "refused beside relayed: no warning ($OUT)"
 echo "a listed write the router refuses is a warning, whatever else holds it: OK"
 
+run "$DECLARED" '{"ETH1": {"refused": {"jsonrpc": ["eth_blockNumber", "eth_sendRawTransaction"]}}, "BASE": {"refused": {"jsonrpc": ["eth_sendRawTransaction"]}}}' "ETH1 BASE"
+[ "$RC" -eq 0 ] || fail "collection disabled: exit=$RC want 0 ($OUT)"
+echo "$OUT" | grep -q '^WARN|ETH1|jsonrpc eth_sendRawTransaction|disables a listed write' || fail "collection disabled: no warning ($OUT)"
+echo "a listed write whose collection the head disables, on a path nothing else serves, is a warning: OK"
+
+# A write the base disables: the router refuses it until a change deletes it (MAG-6081).
+DISABLED='{"ETH1": {"present": {"jsonrpc": ["eth_sendRawTransaction"]}}, "BASE": {"present": {"jsonrpc": ["eth_sendRawTransaction"]}}}'
+run "$DISABLED" "$DISABLED" "ETH1 BASE"
+[ "$RC" -eq 0 ] || fail "disabled both sides: exit=$RC ($OUT)"
+echo "$OUT" | grep -q '^WARN|' && fail "disabled both sides: warned for a write the base disables already ($OUT)"
+run "$DISABLED" "$DECLARED" "ETH1 BASE"
+[ "$RC" -eq 0 ] || fail "re-enabled: exit=$RC ($OUT)"
+run "$DISABLED" '{"ETH1": {}, "BASE": {}}' "ETH1 BASE"
+[ "$RC" -eq 1 ] || fail "disabled then deleted: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q '^FAIL|ETH1|jsonrpc eth_sendRawTransaction|deletes a listed write the base disables' || fail "disabled then deleted: ETH1 not failed ($OUT)"
+echo "$OUT" | grep -q '^FAIL|BASE|jsonrpc eth_sendRawTransaction|deletes a listed write the base disables' || fail "disabled then deleted: importer not failed ($OUT)"
+run "$DISABLED" '{"ETH1": {"relayed_as_default": {"jsonrpc": ["eth_sendRawTransaction"]}}, "BASE": {"present": {"jsonrpc": ["eth_sendRawTransaction"]}}}' "ETH1 BASE"
+[ "$RC" -eq 1 ] || fail "disabled then relayed: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q '^FAIL|ETH1|jsonrpc eth_sendRawTransaction|only a disabled collection has this listed write' || fail "disabled then relayed: ETH1 not failed ($OUT)"
+echo "a write the base disables passes while disabled or enabled, and fails once deleted or left only in a disabled collection on a served path: OK"
+
+run '{"ETH1": {"refused": {"jsonrpc": ["eth_blockNumber"]}}}' '{"ETH1": {}}' "ETH1"
+[ "$RC" -eq 0 ] || fail "refused read dropped: exit=$RC want 0 ($OUT)"
+echo "an api of a disabled collection at base is not followed (the report can't tell a write from a read there): OK"
+
+# A write on several internal paths is one entry per path (MAG-6081).
+PATHS='{"STRK": {"declared": {"jsonrpc /rpc/v0_9": ["starknet_addInvokeTransaction"], "jsonrpc /rpc/v0_10": ["starknet_addInvokeTransaction"]}, "present": {"jsonrpc /rpc/v0_9": ["starknet_addInvokeTransaction"], "jsonrpc /rpc/v0_10": ["starknet_addInvokeTransaction"]}}}'
+ONE_PATH='{"STRK": {"declared": {"jsonrpc /rpc/v0_9": ["starknet_addInvokeTransaction"]}, "present": {"jsonrpc /rpc/v0_9": ["starknet_addInvokeTransaction"]}}}'
+run "$PATHS" "$PATHS" "STRK"
+[ "$RC" -eq 0 ] || fail "both paths: exit=$RC ($OUT)"
+run "$PATHS" "$ONE_PATH" "STRK"
+[ "$RC" -eq 1 ] || fail "one path dropped: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q '^FAIL|STRK|jsonrpc /rpc/v0_10 starknet_addInvokeTransaction|no longer declares a listed write' || fail "one path dropped: not failed on its path ($OUT)"
+echo "$OUT" | grep -q '/rpc/v0_9' && fail "one path dropped: failed the path that keeps it ($OUT)"
+run "$ONE_PATH" '{"STRK": {"forced": {"jsonrpc /rpc/v0_10": ["starknet_addInvokeTransaction"]}}}' "STRK"
+[ "$RC" -eq 1 ] || fail "forced on another path: exit=$RC want 1 ($OUT)"
+run '{"STRK": {"forced": {"jsonrpc /rpc/v0_9": ["starknet_addInvokeTransaction"]}}}' '{"STRK": {"forced": {"jsonrpc /rpc/v0_9": ["starknet_addInvokeTransaction"], "jsonrpc /rpc/v0_10": ["starknet_addInvokeTransaction"]}}}' "STRK"
+[ "$RC" -eq 1 ] || fail "forced on a second path: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q '^FAIL|STRK|jsonrpc /rpc/v0_10 starknet_addInvokeTransaction|' || fail "forced on a second path: not failed ($OUT)"
+echo "a write dropped from, or left non-stateful on, one internal path of several fails on that path: OK"
+
 run "$DECLARED" '{"ETH1": {"declared": {"jsonrpc": ["eth_sendRawTransaction"]}, "present": {"jsonrpc": ["eth_sendRawTransaction"]}}}' "ETH1"
 [ "$RC" -eq 0 ] || fail "spec deleted: exit=$RC want 0 ($OUT)"
 run '{"ETH1": {"error": "x"}}' '{"ETH1": {}}' "ETH1"
