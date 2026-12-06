@@ -142,6 +142,27 @@
                                 "category": {"deterministic": false, "stateful": 0}
                             },
                             {
+                                "name": "eth_signTypedData",
+                                "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {"deterministic": false, "stateful": 0}
+                            },
+                            {
+                                "name": "eth_submitHashrate",
+                                "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"},
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {"deterministic": false, "stateful": 0}
+                            },
+                            {
+                                "name": "eth_submitWork",
+                                "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"},
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {"deterministic": false, "stateful": 0}
+                            },
+                            {
                                 "name": "eth_getStorageValues",
                                 "block_parsing": {"parser_arg": ["1"], "parser_func": "PARSE_BY_ARG"},
                                 "compute_units": 20,
@@ -503,6 +524,34 @@
                                 "category": {"deterministic": true, "stateful": 0}
                             },
                             {
+                                "name": "debug_dbAncients",
+                                "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"},
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {"deterministic": false, "stateful": 0}
+                            },
+                            {
+                                "name": "debug_dbGet",
+                                "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"},
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {"deterministic": false, "stateful": 0}
+                            },
+                            {
+                                "name": "debug_seedHash",
+                                "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {"deterministic": false, "stateful": 0}
+                            },
+                            {
+                                "name": "debug_stateRootWithUpdates",
+                                "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {"deterministic": false, "stateful": 0}
+                            },
+                            {
                                 "name": "debug_storageRangeAt",
                                 "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
                                 "compute_units": 200,
@@ -523,6 +572,15 @@
                                     "api_name": "debug_getRawHeader"
                                 },
                                 "values": [{"expected_value": "*"}]
+                            }
+                        ],
+                        "extensions": [
+                            {
+                                "name": "archive",
+                                "cu_multiplier": 5,
+                                "rule": {
+                                    "block": 6594
+                                }
                             }
                         ]
                     },
@@ -570,6 +628,30 @@
                                     "api_name": "trace_block"
                                 },
                                 "values": [{"expected_value": "*"}]
+                            },
+                            {
+                                "name": "pruning",
+                                "parse_directive": {
+                                    "function_tag": "GET_EARLIEST_BLOCK"
+                                },
+                                "values": [
+                                    {
+                                        "latest_distance": 6594
+                                    },
+                                    {
+                                        "extension": "archive",
+                                        "expected_value": "0x0"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": [
+                            {
+                                "name": "archive",
+                                "cu_multiplier": 5,
+                                "rule": {
+                                    "block": 6594
+                                }
                             }
                         ]
                     }
