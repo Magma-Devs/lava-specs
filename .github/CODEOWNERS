@@ -1,0 +1,24 @@
+# Owners of the specs' `errors` sections (smart-router PRD for per-chain error classification,
+# §8.1; MAG-5846). CODEOWNERS can't target a JSON section, so the "approval (...)" checks in
+# workflows/spec_errors_approvals.yml compute what a PR changes in the sections and which approval
+# it needs, and .github/spec-owners.json lists who gives each.
+#
+# The owners teams: spec owners, write-safety owners, product and R&D. R&D (Nimrod or Tom) names
+# their members before the checks become required. Until then only R&D is named here, and the
+# other three are placeholders:
+#   spec owners         (to be named)
+#   write-safety owners (to be named)
+#   product             (to be named)
+/*.json                    @Magma-Devs/r-d
+/.github/                  @Magma-Devs/r-d
+
+# The scripts that decide those checks, and the fixture catalog the self-test proves them on. The
+# workflows run them from the PR's head, so a change to one is a change to what the checks enforce.
+/.claude/skills/create-spec/scripts/resolve_router_refs.sh       @Magma-Devs/r-d
+/.claude/skills/create-spec/scripts/affected_specs.sh            @Magma-Devs/r-d
+/.claude/skills/create-spec/scripts/check_specvalidate.sh        @Magma-Devs/r-d
+/.claude/skills/create-spec/scripts/check_write_lock.sh          @Magma-Devs/r-d
+/.claude/skills/create-spec/scripts/check_errors_schema.py       @Magma-Devs/r-d
+/.claude/skills/create-spec/scripts/check_errors_approvals.sh    @Magma-Devs/r-d
+/.claude/skills/create-spec/scripts/selftest_errors_ci.sh        @Magma-Devs/r-d
+/.claude/skills/create-spec/scripts/fixtures/errors_ci/          @Magma-Devs/r-d
