@@ -123,6 +123,30 @@ run '{"STRK": {"forced": {"jsonrpc /rpc/v0_9": ["starknet_addInvokeTransaction"]
 echo "$OUT" | grep -q '^FAIL|STRK|jsonrpc /rpc/v0_10 starknet_addInvokeTransaction|' || fail "forced on a second path: not failed ($OUT)"
 echo "a write dropped from, or left non-stateful on, one internal path of several fails on that path: OK"
 
+# On JSON-RPC a request on a path the spec doesn't serve is looked up by the api name alone, in
+# every enabled collection: the bare interface (MAG-6081).
+W=starknet_addInvokeTransaction
+SERVED='{"STRK": {"declared": {"jsonrpc": ["'$W'"], "jsonrpc /rpc/v0_8": ["'$W'"]}, "present": {"jsonrpc": ["'$W'"], "jsonrpc /rpc/v0_8": ["'$W'"]}, "paths": {"jsonrpc": ["", "/rpc/v0_8"]}}}'
+run "$SERVED" '{"STRK": {"declared": {"jsonrpc": ["'$W'"]}, "present": {"jsonrpc": ["'$W'"]}, "paths": {"jsonrpc": [""]}}}' "STRK"
+[ "$RC" -eq 0 ] || fail "path retired, the bare interface keeps it: exit=$RC want 0 ($OUT)"
+run "$SERVED" '{"STRK": {"paths": {"jsonrpc": [""]}}}' "STRK"
+[ "$RC" -eq 1 ] || fail "path retired, nothing keeps it: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q "^FAIL|STRK|jsonrpc /rpc/v0_8 $W|no longer declares a listed write.*no longer serves this path" || fail "path retired, nothing keeps it: the path not failed ($OUT)"
+echo "$OUT" | grep -q "^FAIL|STRK|jsonrpc $W|no longer declares a listed write" || fail "path retired, nothing keeps it: the bare interface not failed ($OUT)"
+run "$SERVED" '{"STRK": {"declared": {"jsonrpc": ["'$W'"]}, "present": {"jsonrpc": ["'$W'"]}, "paths": {"jsonrpc": ["", "/rpc/v0_8"]}}}' "STRK"
+[ "$RC" -eq 1 ] || fail "a served path drops it: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q "^FAIL|STRK|jsonrpc /rpc/v0_8 $W|no longer declares a listed write" || fail "a served path drops it: not failed ($OUT)"
+echo "$OUT" | grep -q "no longer serves this path" && fail "a served path drops it: looked up at the bare interface ($OUT)"
+run "$SERVED" '{"STRK": {"declared": {"jsonrpc": ["'$W'"]}, "present": {"jsonrpc": ["'$W'"]}}}' "STRK"
+[ "$RC" -eq 1 ] || fail "a head report without paths: exit=$RC want 1 ($OUT)"
+run "$SERVED" '{"STRK": {"present": {"jsonrpc": ["'$W'"]}, "paths": {"jsonrpc": [""]}}}' "STRK"
+[ "$RC" -eq 0 ] || fail "path retired, the bare interface has it disabled: exit=$RC want 0 ($OUT)"
+echo "$OUT" | grep -q "^WARN|STRK|jsonrpc /rpc/v0_8 $W|disables a listed write" || fail "path retired, the bare interface has it disabled: no warning ($OUT)"
+run '{"HUB": {"declared": {"tendermintrpc /x": ["broadcast_tx_sync"]}, "present": {"tendermintrpc /x": ["broadcast_tx_sync"]}}}' \
+  '{"HUB": {"declared": {"tendermintrpc": ["broadcast_tx_sync"]}, "present": {"tendermintrpc": ["broadcast_tx_sync"]}, "paths": {"jsonrpc": [""]}}}' "HUB"
+[ "$RC" -eq 1 ] || fail "a path on another interface: exit=$RC want 1 ($OUT)"
+echo "on JSON-RPC a path the head no longer serves is looked up at the bare interface; a served path, a report without paths and other interfaces are not: OK"
+
 run "$DECLARED" '{"ETH1": {"declared": {"jsonrpc": ["eth_sendRawTransaction"]}, "present": {"jsonrpc": ["eth_sendRawTransaction"]}}}' "ETH1"
 [ "$RC" -eq 0 ] || fail "spec deleted: exit=$RC want 0 ($OUT)"
 run '{"ETH1": {"error": "x"}}' '{"ETH1": {}}' "ETH1"

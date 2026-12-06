@@ -12,7 +12,7 @@
 //
 //	writelock DIR
 //
-// prints, per spec, five lists, each {"<where>": ["<api>", ...]}:
+// prints, per spec, five lists, each {"<where>": ["<api>", ...]}, and paths:
 //
 //	forced                the listed writes the spec leaves non-stateful, which the router loads
 //	                      stateful anyway
@@ -27,6 +27,9 @@
 //	                      without an add-on still serves, such as a disabled add-on collection
 //	                      beside its base one: a router release without smart-router #869 relays a
 //	                      request for one as Default-<api>, a read, to one provider
+//	paths                 {"jsonrpc": ["<internal path>", ...]}: the internal paths of the spec's
+//	                      enabled JSON-RPC collections, add-on ones included, the paths the
+//	                      parser routes a request by
 //
 // or {"error": "..."} for a spec that does not expand. An api is named where a request for it
 // arrives: on REST, the interface and verb, and the route (the collection's internal path, then
@@ -34,6 +37,15 @@
 // interface and the collection's internal path when it has one, and the name, which is all the
 // lock keys there. So a write a spec serves on two internal paths is two entries, and dropping it
 // from one of them is a change (MAG-6081).
+//
+// On JSON-RPC, a request on the root url, or on a path the spec doesn't serve, is looked up by the
+// api's name alone (jsonRPC.go ParseMsg keeps the path only when isValidInternalPath accepts it), and
+// that key holds every enabled collection's api of the name, whatever its path (getServiceApis: the
+// root collection's, else the first collection on a path to declare it; addServerApi: an enabled
+// entry over a disabled one). So declared and present name an api of a JSON-RPC collection on a
+// path at the bare interface too, and check_write_lock.sh looks a request on a path the head no
+// longer serves up there: a version path retired while another collection still declares its
+// writes is no change for the lock, and neither is a write the root drops that a path keeps.
 //
 // forced is what the lock changed: the apis it loads stateful that the expansion without it does
 // not. declared and present come from the same lock, run over a copy of the spec's closure with
@@ -65,6 +77,7 @@ type result struct {
 	Present          map[string][]string `json:"present,omitempty"`
 	Refused          map[string][]string `json:"refused,omitempty"`
 	RelayedAsDefault map[string][]string `json:"relayed_as_default,omitempty"`
+	Paths            map[string][]string `json:"paths,omitempty"`
 	Error            string              `json:"error,omitempty"`
 }
 
@@ -153,13 +166,32 @@ func statefulApis(spec *spectypes.Spec) map[apiKey]bool {
 	return out
 }
 
-// listed names, by where, the apis of stateful that before does not hold.
-func listed(stateful, before map[apiKey]bool) map[string][]string {
+// listed names, by where, the apis of stateful that before does not hold. With bare, an api of a
+// JSON-RPC collection on an internal path is named at the bare interface too, where a request on
+// the root url, or on a path the spec doesn't serve, finds it.
+func listed(stateful, before map[apiKey]bool, bare bool) map[string][]string {
 	var out map[string][]string
 	for key := range stateful {
-		if !before[key] {
-			at, api := where(key.collection, key.name)
-			out = withApi(out, at, api)
+		if before[key] {
+			continue
+		}
+		at, api := where(key.collection, key.name)
+		out = withApi(out, at, api)
+		if bare && key.collection.ApiInterface == spectypes.APIInterfaceJsonRPC && key.collection.InternalPath != "" {
+			out = withApi(out, spectypes.APIInterfaceJsonRPC, api)
+		}
+	}
+	return out
+}
+
+// jsonrpcPaths is the internal paths of spec's enabled JSON-RPC collections, add-on ones included:
+// the paths the parser routes a request by. A request on any other path is looked up by the api's
+// name alone, as one on the root url is.
+func jsonrpcPaths(spec *spectypes.Spec) map[string][]string {
+	var out map[string][]string
+	for _, collection := range spec.ApiCollections {
+		if collection != nil && collection.Enabled && collection.CollectionData.ApiInterface == spectypes.APIInterfaceJsonRPC {
+			out = withApi(out, spectypes.APIInterfaceJsonRPC, collection.CollectionData.InternalPath)
 		}
 	}
 	return out
@@ -176,7 +208,9 @@ type path struct{ apiInterface, connectionType, internalPath string }
 // collection without an add-on; and getApiCollection refuses the request when no enabled collection
 // holds that key. So on a path an enabled collection without an add-on serves, such as a disabled
 // add-on collection beside its base one, the request is relayed, a read to one provider; on any
-// other path it is refused, as a request for a disabled api is.
+// other path it is refused, as a request for a disabled api is. On JSON-RPC, a path no enabled
+// collection has at all is not one the parser routes by: a request on it is looked up by name
+// (see paths), and check_write_lock.sh reads it there.
 func disabledCollections(spec *spectypes.Spec) (relayed, refused map[string][]string) {
 	served := map[path]bool{}
 	for _, collection := range spec.ApiCollections {
@@ -248,11 +282,12 @@ func report(raw map[string]json.RawMessage, index string) (result, error) {
 	}
 	relayed, refused := disabledCollections(expanded)
 	return result{
-		Forced:           listed(statefulApis(locked), statefulApis(expanded)),
-		Declared:         listed(statefulApis(declared), nil),
-		Present:          listed(statefulApis(present), nil),
+		Forced:           listed(statefulApis(locked), statefulApis(expanded), false),
+		Declared:         listed(statefulApis(declared), nil, true),
+		Present:          listed(statefulApis(present), nil, true),
 		Refused:          refused,
 		RelayedAsDefault: relayed,
+		Paths:            jsonrpcPaths(expanded),
 	}, nil
 }
 

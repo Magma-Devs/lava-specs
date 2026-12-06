@@ -24,6 +24,9 @@
 #     the one that disabled it, MAG-6081);
 #   - ETH1's collection holding eth_sendRawTransaction copied onto a second internal path, and the
 #     write dropped from the copy only: check_write_lock.sh fails on ETH1 on that path (MAG-6081);
+#     the copy's path retired whole, or the write dropped from the root collection only: it passes
+#     (a request on a path the spec doesn't serve, or on the root url, is looked up by the api name
+#     alone, in every enabled collection);
 #   - ETH1's collection holding it disabled: check_write_lock.sh only warns on ETH1 (no enabled
 #     collection serves the path, so the router refuses the request), and fails on the spec that
 #     imports it, whose collections no longer inherit it;
@@ -148,6 +151,15 @@ if expect "ETH1 eth_sendRawTransaction dropped from one internal path of two: th
     echo "SELFTEST FAIL: ETH1 failed on the path that keeps the write"; cat "$T/out"; failed=1
   fi
 fi
+# The copy's path retired whole (the head is the base fixture), and the write dropped from the root
+# collection only: the router looks a request on a path it doesn't serve, and one on the root url,
+# up by the api name alone, in every enabled collection, and finds the write (MAG-6081).
+expect "ETH1's second internal path retired, the root still declaring the write: the write lock passes" 0 \
+  bash "$HERE/check_write_lock.sh" "$T/twopaths-lock.json" "$T/base-lock.json" || true
+mutate rootdrop "$efile" "$SECOND_PATH"' | (.proposal.specs[] | select(.index == "ETH1") | .api_collections[] | select(.collection_data.internal_path == "" and .collection_data.add_on == "") | .apis) |= map(select(.name != "eth_sendRawTransaction"))'
+lock "$T/rootdrop" "$T/rootdrop-lock.json"
+expect "eth_sendRawTransaction dropped from ETH1's root collection, kept on the second path: the write lock passes" 0 \
+  bash "$HERE/check_write_lock.sh" "$T/twopaths-lock.json" "$T/rootdrop-lock.json" || true
 
 mutate offcoll "$efile" '(.proposal.specs[] | select(.index == "ETH1") | .api_collections[]? | select(any(.apis[]?; .name == "eth_sendRawTransaction")) | .enabled) = false'
 lock "$T/offcoll" "$T/offcoll-lock.json"
