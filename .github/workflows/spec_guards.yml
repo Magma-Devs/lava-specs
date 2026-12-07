@@ -65,8 +65,10 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           # compatibility.json (schema_version -> min_router) is the one root
-          # JSON that is not a spec.
-          git diff --name-only --diff-filter=d "$BASE" "$HEAD" \
+          # JSON that is not a spec. Three dots: base.sha is main's tip, so a
+          # two-dot diff on a branch behind main lists every spec main changed
+          # since the branch point; this diffs from the merge-base instead.
+          git diff --name-only --diff-filter=d "$BASE"..."$HEAD" \
             | grep -E '^[^/]+\.json$' | grep -vx 'compatibility.json' > /tmp/changed_specs.txt || true
           n=$(wc -l < /tmp/changed_specs.txt | tr -d ' ')
           echo "count=$n" >> "$GITHUB_OUTPUT"
@@ -116,8 +118,9 @@ jobs:
           # Specs live flat at the repo root as <chain>.json. Anything else in
           # the PR (skill scripts, workflows, docs) is not a spec change.
           # compatibility.json (schema_version -> min_router) is the one root
-          # JSON that is not a spec.
-          git diff --name-only --diff-filter=d "$BASE" "$HEAD" \
+          # JSON that is not a spec. Diffed from the merge-base (three dots),
+          # as in node-admin-rpcs.
+          git diff --name-only --diff-filter=d "$BASE"..."$HEAD" \
             | grep -E '^[^/]+\.json$' | grep -vx 'compatibility.json' > /tmp/changed_specs.txt || true
           n=$(wc -l < /tmp/changed_specs.txt | tr -d ' ')
           echo "count=$n" >> "$GITHUB_OUTPUT"
@@ -162,8 +165,9 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           # Same selection as the disabled-count job: root <chain>.json files,
-          # compatibility.json excluded, deleted files left out.
-          git diff --name-only --diff-filter=d "$BASE" "$HEAD" \
+          # compatibility.json excluded, deleted files left out, diffed from
+          # the merge-base.
+          git diff --name-only --diff-filter=d "$BASE"..."$HEAD" \
             | grep -E '^[^/]+\.json$' | grep -vx 'compatibility.json' > /tmp/changed_specs.txt || true
           n=$(wc -l < /tmp/changed_specs.txt | tr -d ' ')
           echo "count=$n" >> "$GITHUB_OUTPUT"
