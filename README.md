@@ -1,6 +1,6 @@
 # Lava Specs
 
-Chain specifications for the [Lava Network](https://www.lavanet.xyz/). Each `<chain>.json` at the repo root defines the APIs a provider commits to serving for one blockchain (mainnet + testnet entries), used to onboard that chain to Lava.
+Chain specifications for the [Lava Network](https://www.lavanet.xyz/). Each `<chain>.json` at the repo root defines the APIs a provider commits to serving for one blockchain (its mainnet entry, plus a testnet entry when the chain has a public testnet), used to onboard that chain to Lava.
 
 ## Spec shape (field contract)
 

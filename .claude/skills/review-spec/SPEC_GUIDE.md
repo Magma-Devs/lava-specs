@@ -1657,7 +1657,8 @@ lavad tx pairing stake-provider \
 **Save Location**:
 ```bash
 # All specs live flat at the repo root, one file per chain. A single
-# <chain>.json holds both the mainnet and testnet entries under proposal.specs[].
+# <chain>.json holds the mainnet entry, plus a testnet entry when the chain
+# has a public testnet, under proposal.specs[].
 chainname.json
 ```
 

@@ -42,7 +42,7 @@ Your (the orchestrator's) context is the single most expensive resource in this 
 ## Output target
 
 - **Path:** `<chain>.json` (lowercase filename matching the mainnet `index` lowercased — e.g. `iota.json`, `polygon.json`)
-- **Structure:** single file, canonical shape `{ "proposal": { "specs": [ … ] } }` — `proposal.specs[]` holds 2 entries (mainnet + testnet); NO `title`, `description`, or `deposit` (all removed from the model)
+- **Structure:** single file, canonical shape `{ "proposal": { "specs": [ … ] } }` — `proposal.specs[]` holds the mainnet entry, plus a testnet entry when the chain has a public testnet; NO `title`, `description`, or `deposit` (all removed from the model)
 - **Reference:** `iota.json` is the canonical example
 
 ## Full-read enforcement (mandatory)
@@ -801,7 +801,7 @@ mv docs/<chain>/SPEC_REVIEW_FIXES_*.md docs/<chain>/_archive/ 2>/dev/null || tru
 rm -f docs/<chain>/SPEC_REVIEW_GAPS.md
 ```
 
-**Keep the body's `Mainnet index` and `Testnet index` rows true.** `check_spec_indexes.sh` (spec_guards.yml) fails the PR when a row names an index the file does not ship, or when the Testnet row says `none` and the file ships more than the mainnet entry. If an entry was dropped or added after the body was written, correct the row and the prose about that entry (strike the old text through).
+**Keep the body's `Mainnet index` and `Testnet index` rows true.** `check_spec_indexes.sh` (spec_guards.yml) fails the PR when a row names an index the file does not ship, or, on a new-chain body (`## New chain spec:`), when the file ships any entry `enabled: false`, or the Testnet row says `none` and the file ships more than the mainnet entry. Other bodies' `none` rows are reported, not asserted. If an entry was dropped or added after the body was written, correct the row and the prose about that entry (strike the old text through).
 
 **Keep the body's `<!-- disabled-count: N -->` marker true.** It is the value
 `check_disabled_count.sh` compares against the file, so it is the claim under

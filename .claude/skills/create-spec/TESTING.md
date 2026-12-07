@@ -572,8 +572,8 @@ Phase 12 prints a checklist annotated `✓` verified / `~` partial / `☐` user-
 | Network params match the formulas | Phase 6 gate 3 + Phase 4 calc table |
 | Parse directives executed by a live router | Phase 8 Step 3.5; re-checked at Phase 10b |
 | Verifications pass on live nodes | Phase 6 chain-id curl + Phase 8 boot-window scan |
-| Chain IDs verified for mainnet **and** testnet | Phase 6 dual curl + Phase 8 Steps 3.5 and 7 |
-| Mainnet + testnet entries complete, testnet inherits correctly | Phase 7 write + Phase 11 reviewer |
+| Chain IDs verified for mainnet, and for the testnet when one ships | Phase 4 testnet decision + Phase 6 curl + Phase 8 Steps 3.5 and 7 |
+| Mainnet entry complete; the testnet entry, when the chain has a public testnet, inherits correctly | Phase 7 write + Phase 11 reviewer |
 
 ### Partially verified
 
