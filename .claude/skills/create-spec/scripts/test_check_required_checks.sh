@@ -20,10 +20,10 @@ run() { # ruleset workflows-dir
 # The repository's ruleset names checks its workflows report on every PR.
 run "$ROOT/.github/rulesets/main.json" "$ROOT/.github/workflows"
 [ "$RC" -eq 0 ] || fail "the repository's ruleset: exit=$RC ($OUT)"
-for c in "errors JSON Schema" "errors validator and write lock" "boot matrix" "approval (rnd)" "approval (product)" "approval (write_safety)"; do
+for c in "errors JSON Schema" "errors validator and write lock" "boot matrix" "guard script self-tests" "approval (rnd)" "approval (product)" "approval (write_safety)"; do
   echo "$OUT" | grep -qF "PASS|$c|" || fail "the repository's ruleset: no PASS for $c ($OUT)"
 done
-echo "the repository's ruleset requires the six errors checks, and its workflows report each on every PR: OK"
+echo "the repository's ruleset requires the six errors checks and the guard self-tests, and its workflows report each on every PR: OK"
 
 ruleset() { # context...
   jq -n --arg n 15368 '{rules: [{type: "required_status_checks", parameters: {required_status_checks:

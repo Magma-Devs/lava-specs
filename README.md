@@ -155,7 +155,7 @@ On a PR the boot matrix boots every chain, not only the ones the change reaches,
 
 #### Required on `main`
 
-`.github/rulesets/main.json` is the ruleset that makes these checks required on `main`. It requires every check above, each pinned to GitHub Actions so that a commit status of the same name can't pass it. For the validator and the boot matrix it names the aggregates, `errors validator and write lock` and `boot matrix`, never a per-release `…, router v<N>` entry, whose name changes with each release. It also requires one approval, from a code owner (`CODEOWNERS`). GitHub enforces the ruleset a lava-specs admin applies, not this file:
+`.github/rulesets/main.json` is the ruleset that makes these checks required on `main`. It requires every check above and `guard script self-tests` (`spec_guards.yml`), each pinned to GitHub Actions so that a commit status of the same name can't pass it. The guard self-tests run every guard script's test, `check_required_checks.py`'s among them (below). So a PR that breaks a guard, or lets a required check be skipped, can't merge. For the validator and the boot matrix it names the aggregates, `errors validator and write lock` and `boot matrix`, never a per-release `…, router v<N>` entry, whose name changes with each release. It also requires one approval, from a code owner (`CODEOWNERS`). GitHub enforces the ruleset a lava-specs admin applies, not this file:
 
 ```bash
 # the first time

@@ -25,6 +25,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # main's ruleset (.github/rulesets/main.json) requires this check by its name: it runs the
+  # test of check_required_checks.py, the guard that no other required check can be skipped.
   guard-scripts-tests:
     name: guard script self-tests
     runs-on: ubuntu-latest
