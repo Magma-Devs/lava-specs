@@ -151,6 +151,8 @@ Every PR, every push to `main` and a daily run over `main` check the specs' `err
 
 Run the pieces locally: `affected_specs.sh`, `check_specvalidate.sh`, `check_write_lock.sh`, `check_boot_matrix.sh`, `boot_matrix_scope.sh`, `check_errors_schema.py`, `check_errors_approvals.sh`, `check_required_checks.py`, `selftest_errors_ci.sh` and `selftest_boot_matrix.sh` under `.claude/skills/create-spec/scripts/`, each but the self-tests with its `test_*.sh`. To build `bootmatrix` (or `writelock`), copy its `main.go` into a smart-router checkout at a release, under `cmd/lavaspecs-bootmatrix/`, and `go build` it there.
 
+On a PR the boot matrix boots every chain, not only the ones the change reaches, when the change touches what the boot matrix measures: `compatibility.json`, `.github/ci/bootmatrix/main.go`, `spec_errors.yml`, `check_boot_matrix.sh`, `boot_matrix_scope.sh`, `affected_specs.sh` or `resolve_router_refs.sh` (`MEASURES` in `boot_matrix_scope.sh`). Such a change can break a chain whose spec it doesn't touch.
+
 #### Required on `main`
 
 `.github/rulesets/main.json` is the ruleset that makes these checks required on `main`. It requires every check above, each pinned to GitHub Actions so that a commit status of the same name can't pass it. For the validator and the boot matrix it names the aggregates, `errors validator and write lock` and `boot matrix`, never a per-release `…, router v<N>` entry, whose name changes with each release. It also requires one approval, from a code owner (`CODEOWNERS`). GitHub enforces the ruleset a lava-specs admin applies, not this file:
