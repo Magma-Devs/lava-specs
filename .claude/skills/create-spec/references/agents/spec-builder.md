@@ -7,7 +7,7 @@ This is the one correctness-critical role in the skill; run it on the top model 
 ## Inputs (substituted by orchestrator before dispatch)
 
 - `<chain>` — lowercased chain name (filename stem, e.g. `iota`)
-- `<INDEX>` / `<TESTNET_INDEX>` — UPPERCASE mainnet/testnet spec indices
+- `<INDEX>` / `<TESTNET_INDEX>` — UPPERCASE mainnet/testnet spec indices. `<TESTNET_INDEX>` comes only when the orchestrator's Phase 4 testnet decision found a public testnet that answered the live chain-id probe; it then also passes `<testnet_chain_id>`, the value that probe returned
 - `<research_brief_path>` — path to the consolidated research brief the orchestrator wrote in Phase 3 (method union with per-method source tags, network params, inheritance/template hints, plugin/addon list)
 - `/tmp/<chain_index_lower>_methods.txt` — api-docs-researcher method list; `/tmp/<chain_index_lower>_directives.txt` — upstream-spec-scout directives (present only when a template was found)
 - **Resolved decisions** (the orchestrator already settled these in Phase 2–3; do NOT re-ask): `<average_block_time_ms>` (already tie-broken against docs/empirical), archive include/omit on mainnet, archive include/omit on testnet, archive `rule.block`, pruning verification `expected_value`
@@ -124,7 +124,7 @@ Write the single file `<chain>.json` (lowercase, matching the mainnet index lowe
 }
 ```
 
-Emit the testnet entry only when the orchestrator passed a `<TESTNET_INDEX>`. With none, `specs` holds the mainnet entry alone — the chain has no public testnet — and you must NOT write a disabled (`enabled: false`) placeholder testnet entry in its place: 18 chains on `main` ship their mainnet entry alone.
+Emit the testnet entry only when the orchestrator passed a `<TESTNET_INDEX>`, with `<testnet_chain_id>` as its chain-id `expected_value`. With none, `specs` holds the mainnet entry alone — no public testnet answered — and you must NOT write a disabled (`enabled: false`) placeholder testnet entry in its place: 18 chains on `main` ship their mainnet entry alone. Nothing after you adds or removes an entry, so do not second-guess the orchestrator's decision either way.
 
 Apply the resolved archive decisions passed in: include/omit the `archive` extension on mainnet and on testnet per the inputs, use the given `rule.block`, and set the `pruning` verification `expected_value` to the given value.
 

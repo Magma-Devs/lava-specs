@@ -455,11 +455,18 @@ jobs:
               subscription IFF it carries a FUNCTION_TAG_SUBSCRIBE parse directive
               (never category.subscription). A CI guard fails this run — no PR is
               opened — if the spec carries any of these fields.
-            - Testnet entry: emit it ONLY when the testnet spec index above is given AND a
-              public testnet RPC answered your live chain-id probe (SKILL.md Phase 2). Otherwise
-              ship the mainnet entry alone — never a disabled or placeholder testnet entry;
-              18 chains on main ship their mainnet entry alone. Record the outcome as an
-              auto-decision and fill the Testnet index row below with `none (<why>)`.
+            - Testnet entry: decide it BEFORE spec-builder runs (SKILL.md Phase 4, "Testnet
+              decision"); after the file is written no phase adds or removes an entry. With no
+              testnet spec index above, ship the mainnet entry alone and fill the Testnet index
+              row below with `none (no testnet index given)`. With one, probe the testnet's
+              chain-id on every testnet RPC you have (Additional data first, then research),
+              retrying each 429, 5xx, timeout or connection error, and emit the entry only when
+              a URL answers. A probe error is never evidence that the chain has no public testnet,
+              so an index given here that ships no entry is the FIRST auto-decision, prefixed
+              `BLOCKING —`: the index, each URL tried and what it returned, and whether the
+              chain's docs say it has no public testnet (URL) or it was only unreachable. Its
+              Testnet index row reads `none (<index> requested; <why>)`. Never emit a disabled or
+              placeholder testnet entry; 18 chains on main ship their mainnet entry alone.
             - Run ONLY Phases 1 through 7 (research → network params → synthesis →
               static validation → write <chain>.json → jq validation). STOP after
               Phase 7 produces a jq-valid <chain>.json. Do NOT run Phase 8 or later
@@ -515,7 +522,7 @@ jobs:
             <!-- ENDPOINTS — machine-readable; spec_pipeline.yml resolve_endpoints.sh parses this. -->
             <!-- ENDPOINTS
             mainnet: <comma-separated mainnet RPC URLs you probed, no spaces inside a URL>
-            testnet: <comma-separated testnet RPC URLs, or leave blank if none>
+            testnet: <comma-separated testnet RPC URLs; blank when <chain>.json ships no testnet entry>
             -->
             - **Upstream parent spec:** <parent spec imported, if any>
             - **Error rows:** <`<n> researched; see the "Error rows" comment.`, or `none (<the
@@ -525,6 +532,7 @@ jobs:
             <the Phase-4 network-params calculations table>
 
             ### ⚠️ Auto-decisions made (review these)
+            <first, any `BLOCKING —` decision (a testnet index given above that ships no entry)>
             <every STOP gate you auto-resolved and the default you chose>
 
             ### Supporting evidence (INLINE — do NOT reference file paths)

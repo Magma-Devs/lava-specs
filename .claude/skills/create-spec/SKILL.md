@@ -234,7 +234,7 @@ Ask the user only for what they alone can decide. Do not guess defaults:
 
 If the user is vague ("add Polygon"), ask. Don't proceed until you have at minimum the chain name and the mainnet index, and know whether the chain has a public testnet (and its index, if it does).
 
-**No public testnet → mainnet only.** Emit the testnet entry only when a testnet index was given AND a public testnet RPC answers the live chain-id probe (Phase 6). If no testnet index was given, or no public testnet answers, the file holds the mainnet entry alone: do not emit a disabled placeholder (`enabled: false`) testnet entry "because the envelope needs one" — it doesn't. A placeholder has to be deleted by hand after the PR opens, and the body that described it is then wrong (#123, #124). Say so in the PR body: the `Testnet index` row reads `none (<why>)`, which `check_spec_indexes.sh` checks against the file.
+**No public testnet → mainnet only.** Emit the testnet entry only when a testnet index was given AND a public testnet RPC answers the live chain-id probe. That probe is Phase 4's **testnet decision**, which runs before spec-builder writes the file: once it is written, no later phase adds or removes an entry. If no testnet index was given, or no public testnet answers, the file holds the mainnet entry alone: do not emit a disabled placeholder (`enabled: false`) testnet entry "because the envelope needs one" — it doesn't. A placeholder has to be deleted by hand after the PR opens, and the body that described it is then wrong (#123, #124). Say so in the PR body: the `Testnet index` row reads `none (<why>)`, which `check_spec_indexes.sh` checks against the file. A testnet index that was given and ships no entry is never a quiet `none`: the testnet decision makes it a decision for a human.
 
 ## Phase 3 — Parallel research (6 foreground Agent calls)
 
@@ -303,7 +303,7 @@ The line count must match the unique-method count in the researcher's structured
 
 ## Phase 4 — Synthesis (delegated to spec-builder subagent)
 
-Synthesis — deriving network params, applying the method-union + CU + `block_parsing` rules, the refuse-to-write gate, the inheritance audit, and writing `<chain>.json` — is delegated to the `spec-builder` subagent so the reference guides and the spec body never enter your context. You do three things: resolve the block-time tie-breaker, dispatch spec-builder, and surface what it returns.
+Synthesis — deriving network params, applying the method-union + CU + `block_parsing` rules, the refuse-to-write gate, the inheritance audit, and writing `<chain>.json` — is delegated to the `spec-builder` subagent so the reference guides and the spec body never enter your context. You do four things: resolve the block-time tie-breaker, make the testnet decision, dispatch spec-builder, and surface what it returns.
 
 **Block-time tie-breaker (resolve BEFORE dispatch).** Determine `average_block_time` by this priority and pass the single resolved value to spec-builder:
 
@@ -312,10 +312,17 @@ Synthesis — deriving network params, applying the method-union + CU + `block_p
 3. **Docs silent** → empirical median.
 4. **>20% disagreement** → ask the user which to trust; in unattended/CI runs, default to the docs value and record the conflict.
 
+**Testnet decision (resolve BEFORE dispatch).** spec-builder writes a testnet entry exactly when you pass it a `<TESTNET_INDEX>`, and after it writes the file no phase adds or removes an entry (the Phase 10 fixer may not). So the live chain-id probe that decides the entry runs here, before the file exists:
+
+1. **No testnet index was given** → pass none. The file ships the mainnet entry alone, and the body's `Testnet index` row reads `none (no testnet index given)`.
+2. **A testnet index was given** → probe the testnet's chain-id (the Phase 6 command, pointed at the testnet) on every testnet RPC URL you have: the Phase 2 inputs (in CI, the run's additional data) first, then any Phase 3 research found. A 429, a 5xx, a timeout or a connection error is not an answer: retry that URL twice more, a few seconds apart, before moving on.
+   - **A URL answers** → pass `<TESTNET_INDEX>` and the value it returned as `<testnet_chain_id>`, with that URL as the testnet RPC URL. The file ships the testnet entry.
+   - **None answers** → do not pass `<TESTNET_INDEX>`: the file ships the mainnet entry alone, never a placeholder. But a probe error is never evidence that a chain has no public testnet (the same rule as the Phase 5 disable rule), and the index was asked for. So the drop goes to a human. In an interactive run, STOP and ask for a working testnet RPC URL or for confirmation to ship mainnet only. In an unattended run, ship mainnet only and record it as the **first** auto-decision, prefixed `BLOCKING —`. It names the requested index and each URL tried with what it returned. It also says which case this is: the chain's docs say it has no public testnet (cite the URL), or the testnet was only unreachable. The body's `Testnet index` row reads `none (<index> requested; <why>)`. A reviewer settles it before merge: accept mainnet only, or add the testnet later in add-testnet mode with a URL that answers.
+
 **Read the subagent prompt fully** before dispatch:
 - `.claude/skills/create-spec/references/agents/spec-builder.md` (observe `END-OF-SPEC-BUILDER-SENTINEL`)
 
-**Dispatch ONE Agent subagent** with `subagent_type: general-purpose`, `model: "opus"` (the one correctness-critical role), no `isolation`. Pass: chain name + mainnet/testnet indices; the research-brief path (`/tmp/<chain_index_lower>_research_brief.md` from Phase 3); the `/tmp/<chain_index_lower>_methods.txt` + `_directives.txt` paths; the resolved `average_block_time` ms value; the archive decisions resolved in Phase 3 (include/omit mainnet, include/omit testnet, `rule.block`, pruning `expected_value`); the mainnet/testnet RPC URLs; and `chain_family` + `api_interface`.
+**Dispatch ONE Agent subagent** with `subagent_type: general-purpose`, `model: "opus"` (the one correctness-critical role), no `isolation`. Pass: chain name + mainnet index; the testnet index and `<testnet_chain_id>` only when the testnet decision above found a testnet that answered; the research-brief path (`/tmp/<chain_index_lower>_research_brief.md` from Phase 3); the `/tmp/<chain_index_lower>_methods.txt` + `_directives.txt` paths; the resolved `average_block_time` ms value; the archive decisions resolved in Phase 3 (include/omit mainnet, include/omit testnet, `rule.block`, pruning `expected_value`); the mainnet/testnet RPC URLs; and `chain_family` + `api_interface`.
 
 ```
 Agent(description: "Synthesize + write spec for <chain>",
@@ -347,7 +354,7 @@ Walk this checklist to confirm the orchestrator's working state. All six now sur
 - Every API with `category.hanging_api: true` has an explicit `timeout_ms`, that `timeout_ms` is at least `max(1s, compute_units × 100ms)`, and no `SUBSCRIBE`-tagged API sets `hanging_api` at all (all three are now enforced by `check_hanging_api.sh` inside the `method-schema` gate — see TESTING.md §9 for why the router makes each one a defect)
 - `category.stateful` is set only on broadcast / state-modifying methods, and every method that *does* broadcast has it (`check_stateful.sh` inside the `method-schema` gate enforces both directions against a curated list, and reports cross-spec disagreement as advisory INFO — read those INFO rows, they are not failures but they are usually right)
 
-For the chain-id curl step, run this for mainnet, and for the testnet when one ships:
+For the chain-id curl step, run this for mainnet, and for the testnet when one ships (the Phase 4 testnet decision already probed it; the testnet entry's value must be the one that probe returned):
 
 ```bash
 curl -s -X POST -H "Content-Type: application/json" \
@@ -514,7 +521,7 @@ Do not proceed to Phase 7.5 until BOTH `jq` exits 0 AND the guard passes. The ca
 
 Now that the spec is resolved, discover and validate an upstream endpoint for **every** interface, subscription, and addon it declares — including ones inherited from imports (gRPC, ws subscriptions, addons) that were invisible at Phase 2/3. This is why discovery runs here, not in the Phase 3 research fan-out.
 
-**Dispatch ONE Agent subagent** with `subagent_type: general-purpose`, no `isolation`. Pass: `<spec_path>`, `<chain_name>`, `<chain_family>`, `<mainnet_index>`, `<testnet_index>`. Before dispatching, read `.claude/skills/create-spec/references/agents/endpoint-discovery.md` end-to-end (observe `END-OF-AGENT-ENDPOINT-DISCOVERY-SENTINEL`) and pass the agent its file path.
+**Dispatch ONE Agent subagent** with `subagent_type: general-purpose`, no `isolation`. Pass: `<spec_path>`, `<chain_name>`, `<chain_family>`, `<mainnet_index>`, `<testnet_index>`. `<testnet_index>` is the testnet entry `<chain>.json` ships, or empty when it ships the mainnet entry alone; never the index Phase 2 asked for if Phase 4 shipped none. Before dispatching, read `.claude/skills/create-spec/references/agents/endpoint-discovery.md` end-to-end (observe `END-OF-AGENT-ENDPOINT-DISCOVERY-SENTINEL`) and pass the agent its file path.
 
 When it returns, collect (a) the **keyed candidate list** — `{network, interface, kind, addon_name, url, transport, source_url, validation}` — which becomes the Phase 8 input, and (b) the **coverage matrix**. Write the coverage matrix into the PR body and the Phase 12 checklist. Carry every `NOT_TESTABLE` row forward verbatim (with its searched-sources evidence) — a requirement with no endpoint is a transparent gap, not a spec defect and not a STOP.
 
@@ -539,7 +546,7 @@ This phase boots the candidate spec inside a dockerized **smart-router** (`ghcr.
 - The validated **subscription (ws)** endpoint for any interface whose Phase-7.5 row is a subscription requirement. The smart-router excludes any provider that lacks a ws upstream for a subscription-enabled chain, and refuses to boot once all providers are excluded (`all static providers failed verification — cannot serve endpoint`).
 - For multi-interface chains (Cosmos), pass one `(INTERFACE, validated-urls, transport)` block per interface from the candidate list.
 - Any requirement Phase 7.5 marked `NOT_TESTABLE` is expected to come back `NOT_TESTABLE` from the probe too — carry its evidence into the report rather than treating the absence as a defect.
-- `<TESTNET_INDEX>` + `<TESTNET_NODE_URL_1..2>` + `<TESTNET_WS_URL>` — testnet spec index and node URLs from Phase 2/3 research. Pass them whenever ANY testnet RPC URL is known, so the subagent runs its Step 7 testnet verification pass (boot + verifications against the TESTNET variant — the only place the testnet chain-id `expected_value` is ever live-executed) and its Step 8 testnet block-time measurement. If no testnet URL is known, the testnet pass comes back SKIPPED — note that in the PR body and Phase 12 checklist.
+- `<TESTNET_INDEX>` + `<TESTNET_NODE_URL_1..2>` + `<TESTNET_WS_URL>` — testnet spec index and node URLs from Phase 2/3 research. Pass them only when `<chain>.json` ships a testnet entry, and take `<TESTNET_INDEX>` from the file (`jq -r '.proposal.specs[].index' <chain>.json`), never from the index Phase 2 asked for: booting `chain-id: <TESTNET_INDEX>` against a file without that entry fails every time, and the Phase 10 fixer may not add the entry back. When the file ships one, pass them whenever ANY testnet RPC URL is known, so the subagent runs its Step 7 testnet verification pass (boot + verifications against the TESTNET variant — the only place the testnet chain-id `expected_value` is ever live-executed) and its Step 8 testnet block-time measurement. If no testnet URL is known, the testnet pass comes back SKIPPED — note that in the PR body and Phase 12 checklist. A mainnet-only file gets no testnet inputs, and its `TESTNET_VERIFY: SKIPPED (no testnet inputs)` is the expected result, not a gap.
 
 **Boot is mandatory whenever at least one node URL is available.** Boot and probe with however many URLs you have (1, 2, or 3) — the router's startup spec resolution + upstream verification catches spec-level defects (e.g. a result_parsing bug or a wrong chain-id `expected_value` that blocks startup) that the static gates cannot see, so a single URL is worth booting. The orchestrator must not invent URLs.
 
@@ -567,7 +574,7 @@ When the subagent returns, it reports a short summary (`PARSE:` and `VERIFY:` ve
 
 **Record the `ADDONS:` coverage summary and table** — every addon/extension the spec declares comes back classified `TESTED_OK`, `TESTED_FAIL`, or `NOT_TESTABLE` (no provided node supports it). `TESTED_FAIL` is a spec/routing defect: carry it into the Phase 9 reviewers and Phase 10 fix list like a FAIL method. `NOT_TESTABLE` is not a defect — surface it in the PR body and Phase 12 checklist with the per-upstream evidence so a reviewer can decide whether to re-test with a more capable node.
 
-**Record the `TESTNET_VERIFY:` verdict and the `BLOCK_TIME:` measurements.** `TESTNET_VERIFY: FAIL` (e.g. a wrong testnet chain-id `expected_value`) is a spec defect — carry it into the Phase 9 reviewers and the Phase 10 fix list as CRITICAL, exactly like a mainnet `VERIFY: FAIL`. `TESTNET_VERIFY: SKIPPED` means the testnet entry shipped without any live verification — surface that prominently in the PR body and Phase 12 checklist. A `BLOCK_TIME_MISMATCH (testnet)` (>20% deviation between the testnet's empirical block time and its effective spec value) → add a Phase 10 fix item: set an explicit `average_block_time` override in the testnet spec entry and recompute its derived params (`allowed_block_lag_for_qos_sync`, finalization fields) per the Phase 4 formulas. A `BLOCK_TIME_MISMATCH (mainnet)` should not happen (Phase 4 already locked the value against empirical data) — if it appears, treat it as MEDIUM and re-check the Phase 4 inputs.
+**Record the `TESTNET_VERIFY:` verdict and the `BLOCK_TIME:` measurements.** `TESTNET_VERIFY: FAIL` (e.g. a wrong testnet chain-id `expected_value`) is a spec defect — carry it into the Phase 9 reviewers and the Phase 10 fix list as CRITICAL, exactly like a mainnet `VERIFY: FAIL`. `TESTNET_VERIFY: SKIPPED` on a file that ships a testnet entry means that entry shipped without any live verification — surface that prominently in the PR body and Phase 12 checklist. On a mainnet-only file it is the expected result. A `BLOCK_TIME_MISMATCH (testnet)` (>20% deviation between the testnet's empirical block time and its effective spec value) → add a Phase 10 fix item: set an explicit `average_block_time` override in the testnet spec entry and recompute its derived params (`allowed_block_lag_for_qos_sync`, finalization fields) per the Phase 4 formulas. A `BLOCK_TIME_MISMATCH (mainnet)` should not happen (Phase 4 already locked the value against empirical data) — if it appears, treat it as MEDIUM and re-check the Phase 4 inputs.
 
 ### The three outcomes — there is no fourth, and no waiting
 
@@ -815,7 +822,7 @@ Dispatch ONE Agent subagent with `subagent_type: general-purpose`, `model: "sonn
 >
 > Before running `/review-spec`, read `docs/<chain>/METHOD_PROBE_REPORT.md` if it exists.
 >
-> The following are settled, skill-mandated decisions — do NOT report them as findings: (a) the canonical spec shape is `{ "proposal": { "specs": [ … ] } }` — the absence of `title`/`description`/`deposit` and of the nine governance fields is CORRECT (removed from the model); do NOT flag any of them as missing; (b) `blocks_in_finalization_proof` is finality-typed — `3` probabilistic, `1` fast/instant finality, fallback `max(ceil(1000 / average_block_time), 3)` only when the finality model is unclear; (c) probe errors on the provided nodes never justify disabling a method/addon/collection.
+> The following are settled, skill-mandated decisions — do NOT report them as findings: (a) the canonical spec shape is `{ "proposal": { "specs": [ … ] } }` — the absence of `title`/`description`/`deposit` and of the nine governance fields is CORRECT (removed from the model); do NOT flag any of them as missing; (b) `blocks_in_finalization_proof` is finality-typed — `3` probabilistic, `1` fast/instant finality, fallback `max(ceil(1000 / average_block_time), 3)` only when the finality model is unclear; (c) probe errors on the provided nodes never justify disabling a method/addon/collection; (d) the spec's entries are settled before review: a chain with no public testnet ships its mainnet entry alone, which is CORRECT — do NOT report a missing testnet entry, and never suggest adding, removing or renaming a spec entry. A requested testnet that ships no entry is already a `BLOCKING` auto-decision in the PR body, for a human to settle.
 >
 > Additionally verify disable justifications: list every `enabled: false` api/collection in `<chain>.json` (`jq`) and check each has a positive-evidence row (docs-explicit or client-source, with URL) in the **Disabled-API Justifications ledger** reproduced below. Any disabled entry without one is a CRITICAL finding.
 >
@@ -870,7 +877,7 @@ If a phase was skipped (e.g., Phase 8 skipped because user didn't supply node UR
 #### Testnet vs Mainnet
 - ✓ Mainnet spec complete                                (Phase 7 wrote it to the single file)
 - ✓ Testnet spec inherits correctly, or none shipped      (single-file pattern; Phase 11 reviewer confirmed; `none` when the chain has no public testnet)
-- ✓ Chain IDs verified for mainnet (and testnet, if any)  (Phase 6 curl + Phase 8 probe)
+- ✓ Chain IDs verified for mainnet (and testnet, if any)  (Phase 4 testnet decision + Phase 6 curl + Phase 8 probe)
 - ~ Each shipped net tested on its own network           (Phase 8 probed all node URLs provided per variant)
 
 #### Error rows

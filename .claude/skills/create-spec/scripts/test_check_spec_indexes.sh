@@ -328,4 +328,17 @@ run "$T/main_test.json" --body "$T/collections_none.md"
 echo "$OUT" | grep -q "not asserted" || fail "add-collections none row: expected the not-asserted note"
 echo "none-row-scope: OK"
 
+# The row create_spec.yml writes when a requested testnet ships no entry.
+body new_blocking <<'EOF'
+## New chain spec: Basilisk
+
+| Mainnet index | BSX |
+| Testnet index | none (BSXT requested; every testnet RPC tried timed out, see the BLOCKING auto-decision) |
+EOF
+run "$T/main.json" --body "$T/new_blocking.md"
+[ "$RC" -eq 0 ] || fail "'none (BSXT requested; …)' over a mainnet-only file: exit=$RC want 0"
+run "$T/main_test.json" --body "$T/new_blocking.md"
+[ "$RC" -eq 1 ] || fail "'none (BSXT requested; …)' over a file that ships BSXT: exit=$RC want 1"
+echo "requested-but-dropped-row: OK"
+
 echo "test_check_spec_indexes: all passed"
