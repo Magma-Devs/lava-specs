@@ -163,6 +163,8 @@ gh api repos/Magma-Devs/lava-specs/rulesets --jq '.[] | "\(.id) \(.name)"'
 gh api --method PUT repos/Magma-Devs/lava-specs/rulesets/<id> --input .github/rulesets/main.json
 ```
 
+A repository admin can merge a pull request the ruleset blocks (`bypass_actors`: the repository admin role, `bypass_mode: pull_request`, so a direct push to `main` stays blocked). Use it when a router release breaks the build, not a spec. `.github/ci/bootmatrix/main.go` and `.github/ci/writelock/main.go` call the router's internal Go APIs. A release that changes one of those APIs fails `boot matrix` or `errors validator and write lock` on every PR. No PR can pass until one `main.go` builds in both the first and the newest release the checks use. The bypass skips every rule in the ruleset, the code-owner approval included, so use it only for that case, and say on the PR which release broke which build.
+
 `check_required_checks.py` keeps the file in step with the workflows; its test runs in the guard self-tests. Each check the file requires must be reported by exactly one job, in a workflow that runs on every pull request to `main` (no `paths` filter, and `synchronize` among its types), and the job must not be skippable: GitHub counts a skipped required check as passed, so a job with `needs` runs on `if: always()` or `if: !cancelled()`.
 
 The three approval checks pass with a notice until R&D names the owners in `.github/spec-owners.json`. Once the ruleset is applied, a PR waits for each required check to report on its current head. A PR whose head predates these checks needs a new push, or a close and reopen.
