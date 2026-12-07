@@ -124,7 +124,7 @@ echo "a named matrix job with no matrix value in its name reports its name with 
 
 ruleset "validator, router v1.7.6"
 run "$T/ruleset.json" "$T/wf"
-[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF 'FAIL|validator, router v1.7.6|only checks.yml:per-release could report it, and its name comes from a matrix the workflow computes' \
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "FAIL|validator, router v1.7.6|only checks.yml:per-release could report it, and its name comes from a matrix this guard can't list" \
   || fail "computed matrix: exit=$RC ($OUT)"
 echo "a per-release name from a computed matrix fails: OK"
 
@@ -145,6 +145,44 @@ run "$T/r3.json" "$T/wf"
 [ "$RC" -eq 1 ] && echo "$OUT" | grep -qF 'FAIL|(ruleset)|' || fail "no checks: exit=$RC ($OUT)"
 echo "a check any commit status could pass, and a ruleset requiring none, fail: OK"
 
+# A matrix of include entries alone: one job per entry, named from the entry's values.
+reset
+cat > "$T/wf/approvals.yml" <<'EOF'
+on:
+  pull_request:
+jobs:
+  approvals:
+    name: approval (${{ matrix.role }})
+    strategy:
+      matrix:
+        include: [{role: rnd}, {role: product}, {role: write_safety}]
+    runs-on: ubuntu-latest
+    steps: [{run: "true"}]
+  unnamed:
+    strategy:
+      matrix:
+        include: [{os: linux, go: "1.26"}]
+    runs-on: ubuntu-latest
+    steps: [{run: "true"}]
+  mixed:
+    name: mixed (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [linux]
+        include: [{os: darwin}]
+    runs-on: ubuntu-latest
+    steps: [{run: "true"}]
+EOF
+ruleset "approval (rnd)" "approval (product)" "approval (write_safety)" "unnamed (linux, 1.26)"
+run "$T/ruleset.json" "$T/wf"
+[ "$RC" -eq 0 ] && echo "$OUT" | grep -qF 'PASS|approval (write_safety)|approvals.yml:approvals' && echo "$OUT" | grep -qF 'PASS|unnamed (linux, 1.26)|approvals.yml:unnamed' \
+  || fail "include entries alone: exit=$RC ($OUT)"
+ruleset "mixed (linux)"
+run "$T/ruleset.json" "$T/wf"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "FAIL|mixed (linux)|only approvals.yml:mixed could report it, and its name comes from a matrix this guard can't list" \
+  || fail "include beside lists: exit=$RC ($OUT)"
+echo "a matrix of include entries alone names one check per entry; include beside lists fails with the reason: OK"
+
 # Skippable: needs without always()/!cancelled(), and any other if.
 reset
 sed -i.bak '/if: \${{ always() }}/d' "$T/wf/checks.yml"
@@ -159,7 +197,8 @@ echo "a job a failed need skips, and one with any other if, fail: OK"
 
 # Triggers that miss some PRs to main.
 for case in "paths: ['*.json']|a paths filter" "paths-ignore: ['docs/**']|a paths-ignore filter" \
-            "branches: [release]|branches filter leaves out main" "branches-ignore: ['ma*']|branches-ignore filter leaves out main"; do
+            "branches: [release]|branches filter leaves out main" "branches-ignore: ['ma*']|branches-ignore filter leaves out main" \
+            "branches: ['**', '!main']|branches filter leaves out main"; do
   reset
   edit="${case%%|*}"; want="${case#*|}"
   sed -i.bak "s#    types: \[opened, synchronize, reopened\]#    types: [opened, synchronize, reopened]\\
@@ -181,7 +220,13 @@ sed -i.bak 's/    types: \[opened, synchronize, reopened\]/    branches: [main]/
 rm -f "$T"/wf/*.bak
 run "$T/ruleset.json" "$T/wf"
 [ "$RC" -eq 0 ] || fail "branches main, default types: exit=$RC ($OUT)"
-echo "a paths, paths-ignore or branches filter that leaves PRs to main out, and types without synchronize, fail; branches [main] passes: OK"
+reset
+sed -i.bak "s#    types: \[opened, synchronize, reopened\]#    types: [opened, synchronize, reopened]\\
+    branches: ['**', '!release/**', '!mai*', 'main']#" "$T/wf/checks.yml"
+rm -f "$T"/wf/*.bak
+run "$T/ruleset.json" "$T/wf"
+[ "$RC" -eq 0 ] || fail "branches, last pattern main: exit=$RC ($OUT)"
+echo "a paths, paths-ignore or branches filter that leaves PRs to main out (a later !main included), and types without synchronize, fail; branches [main], or a list whose last match is main, passes: OK"
 
 # Two jobs reporting one name.
 reset

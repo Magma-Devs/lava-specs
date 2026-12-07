@@ -11,12 +11,13 @@ step with the workflows it names. For each required check:
   - it names GitHub Actions (integration_id 15368). A check without one is satisfied by a commit
     status of that name, which anyone who can write to the repository can set;
   - exactly one job, in a workflow that runs on pull_request, reports that name. A job's name is
-    expanded over its matrix when the matrix is a literal list. A name built from a matrix the
-    workflow computes (the validator's per-release jobs) changes with each release, so a ruleset
-    can't require it: require the job that aggregates them. With no job reporting it, every PR waits
+    expanded over its matrix when the matrix is literal lists, or include entries alone. A name
+    built from a matrix the workflow computes (the validator's per-release jobs) changes with each
+    release, so a ruleset can't require it: require the job that aggregates them. With no job reporting it, every PR waits
     for it forever;
   - the workflow runs on every pull request to main: no paths or paths-ignore filter, a branches
-    filter that takes main, and types (when listed) that include opened, synchronize and reopened.
+    filter that takes main (read in order, as GitHub does: a later !main leaves it out), and types
+    (when listed) that include opened, synchronize and reopened.
     A PR the filter leaves out, or a push to one, never gets the check and waits for it;
   - the job can't be skipped, since GitHub counts a skipped required check as passed. A job with
     needs is skipped when one of them fails unless its `if:` is always() or !cancelled(), and any
@@ -66,15 +67,27 @@ def pull_request_trigger(wf):
     return None
 
 
+def matches_main(patterns):
+    """Whether a branches list matches main as GitHub reads one: in order, the last pattern that
+    matches decides, and a pattern starting with ! excludes what it matches (['**', '!main'] leaves
+    main out)."""
+    matched = False
+    for pattern in patterns:
+        negated = str(pattern).startswith("!")
+        if fnmatch.fnmatchcase("main", str(pattern)[1:] if negated else str(pattern)):
+            matched = not negated
+    return matched
+
+
 def trigger_problem(pr):
     """Why the trigger misses some pull requests to main, or None."""
     for key in ("paths", "paths-ignore"):
         if key in pr:
             return f"its pull_request trigger has a {key} filter: a PR the filter leaves out never gets the check"
     branches = pr.get("branches")
-    if branches is not None and not any(fnmatch.fnmatchcase("main", b) for b in branches):
+    if branches is not None and not matches_main(branches):
         return "its pull_request trigger's branches filter leaves out main"
-    if any(fnmatch.fnmatchcase("main", b) for b in pr.get("branches-ignore") or []):
+    if matches_main(pr.get("branches-ignore") or []):
         return "its pull_request trigger's branches-ignore filter leaves out main"
     types = pr.get("types")
     if types is not None and not PR_TYPES <= set(types):
@@ -84,10 +97,18 @@ def trigger_problem(pr):
 
 
 def literal_matrix(matrix, keys):
-    """Each combination of the matrix's values for keys, as dicts; None when the matrix is computed
-    (an expression, or include/exclude, which this doesn't expand)."""
-    if not isinstance(matrix, dict) or "include" in matrix or "exclude" in matrix:
+    """Each combination of the matrix's values for keys, as dicts; None when the guard can't list
+    them: a value from an expression, or include or exclude beside lists, which it doesn't expand.
+    A matrix of include entries alone runs one job per entry, so its entries are the combinations."""
+    if not isinstance(matrix, dict) or "exclude" in matrix:
         return None
+    if "include" in matrix:
+        entries = matrix["include"]
+        if set(matrix) != {"include"} or not isinstance(entries, list) or not entries:
+            return None
+        if not all(isinstance(e, dict) and all(isinstance(e.get(k), (str, int, float)) for k in keys) for e in entries):
+            return None
+        return [{k: str(e[k]) for k in keys} for e in entries]
     values = [matrix.get(k) for k in keys]
     if not all(isinstance(v, list) and v and all(isinstance(x, (str, int, float)) for x in v) for v in values):
         return None
@@ -107,7 +128,12 @@ def check_names(job_id, job):
         if matrix is None:
             return [base], None
         keys = [k for k in matrix if k not in ("include", "exclude")] if isinstance(matrix, dict) else []
-        combos = literal_matrix(matrix, keys)
+        if not keys and isinstance(matrix, dict) and isinstance(matrix.get("include"), list):
+            # An include-only matrix: its keys are the entries' own, which must be the same in each.
+            entry_keys = [list(e) if isinstance(e, dict) else None for e in matrix["include"]]
+            if entry_keys and all(k == entry_keys[0] for k in entry_keys):
+                keys = entry_keys[0]
+        combos = literal_matrix(matrix, keys) if keys else None
         if combos is None:
             return None, re.compile(rf"^{re.escape(base)} \(.+\)$")
         return [f"{base} ({', '.join(c[k] for k in keys)})" for c in combos], None
@@ -179,7 +205,9 @@ def main(argv):
         if check.get("integration_id") != GITHUB_ACTIONS:
             reason = f"it doesn't name GitHub Actions (integration_id {GITHUB_ACTIONS}): a commit status of that name, which anyone with write access can set, would pass it"
         elif not reporters and computed:
-            reason = f"only {', '.join(computed)} could report it, and its name comes from a matrix the workflow computes: require a check whose name doesn't change"
+            reason = (f"only {', '.join(computed)} could report it, and its name comes from a matrix this guard can't list "
+                      "(values from an expression, or include or exclude beside lists): require a check whose name doesn't change, "
+                      "or write the matrix as lists or as include entries alone")
         elif not reporters:
             reason = "no job in a workflow that runs on pull_request reports it: every PR would wait for it"
         elif len(reporters) > 1:
