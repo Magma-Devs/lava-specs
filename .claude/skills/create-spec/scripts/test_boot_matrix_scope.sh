@@ -102,13 +102,14 @@ declare_ .github/ci/bootmatrix/declared.json HEAD_DECLARED && commit
 want "declarations" "BASE_DECLARED HEAD_DECLARED"
 echo "every chain either side's declarations name: OK"
 
+# A side with a file that doesn't parse can't give the import graph (affected_specs.sh fails there).
 fresh
 echo '{' > "$R/other.json" && commit
-spec other.json OTHER: && commit
-want "base broken" "OTHER"
+spec other.json OTHER: && spec parent.json PARENT: OTHERT:OTHER && commit
+want "base broken" "CHILD CHILDT OTHER OTHERT PARENT"
 fresh
-echo '{' > "$R/parent.json" && commit
-want "head broken" "CHILD CHILDT PARENT"
+echo '{' > "$R/other.json" && spec parent.json PARENT: OTHERT: && commit
+want "head broken" "CHILD CHILDT OTHER PARENT"
 fresh
 declare_ .github/ci/bootmatrix/declared.json BASE_DECLARED && commit
 echo '{' > "$R/.github/ci/bootmatrix/declared.json" && commit
