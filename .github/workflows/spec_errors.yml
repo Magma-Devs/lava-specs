@@ -1,7 +1,8 @@
 # A spec's `errors` section and its write methods, checked with smart-router's own code at the
-# router releases that read them (smart-router PRD for per-chain error classification, §4, §4.5
-# and §8.1; MAG-5846). Nothing here keeps a copy of the router's rules: the validator
-# (cmd/specvalidate), the errors JSON Schema and the write-method lock all come from a release.
+# router releases that read them (smart-router PRD for per-chain error classification, §4, §4.5,
+# §8.1 and §8.2; MAG-5846, MAG-5847). Nothing here keeps a copy of the router's rules: the
+# validator (cmd/specvalidate), the errors JSON Schema, the write-method lock and the boot all come
+# from a release.
 #
 #   errors JSON Schema               every section against its schema_version's schema (Draft
 #                                    2020-12), and one schema_version across the catalog
@@ -12,6 +13,13 @@
 #                                    the router's write-method table lists loses `stateful` or its
 #                                    declaration, or is left only in a disabled collection on a
 #                                    path the spec still serves
+#   boot matrix                      per router release: a self-test that the check fails on
+#                                    known-bad mutations of the fixture catalog; then every chain
+#                                    the change reaches (on main, every chain) boots on each
+#                                    interface it serves, with the specs loaded as the release's
+#                                    image loads its bundle, and keeps its errors section unless
+#                                    .github/ci/bootmatrix/declared.json declares the drop (a drop
+#                                    the base has too, undeclared there, is a warning)
 #
 # The approval checks are spec_errors_approvals.yml's. They run on reviews too, and a review must
 # never produce a run of these checks: a skipped required check counts as passed.
@@ -206,6 +214,75 @@ jobs:
           lock specs "$RUNNER_TEMP/head-lock.json"
           bash "specs/$SCRIPTS/check_write_lock.sh" "$RUNNER_TEMP/base-lock.json" "$RUNNER_TEMP/head-lock.json" "$RUNNER_TEMP/affected.txt"
 
+  boot:
+    name: boot matrix, router ${{ matrix.router }}
+    needs: routers
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        router: ${{ fromJSON(needs.routers.outputs.refs) }}
+    steps:
+      # On a pull request this is the merge commit, whose first parent is the base it is compared with.
+      - uses: actions/checkout@v4
+        with:
+          path: specs
+          fetch-depth: 2
+      - uses: actions/checkout@v4
+        with:
+          repository: Magma-Devs/smart-router
+          ref: ${{ matrix.router }}
+          path: router
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: router/go.mod
+          cache-dependency-path: router/go.sum
+      - name: Build the boot from the release
+        run: |
+          mkdir -p router/cmd/lavaspecs-bootmatrix "$RUNNER_TEMP/bin"
+          cp specs/.github/ci/bootmatrix/main.go router/cmd/lavaspecs-bootmatrix/
+          cd router
+          go build -buildvcs=false -o "$RUNNER_TEMP/bin/bootmatrix" ./cmd/lavaspecs-bootmatrix
+      # Over the fixture catalog, never the change's own specs, as the validator's self-test.
+      - name: The boot matrix fails on known-bad mutations, with this release's binary
+        env:
+          ROUTER: ${{ matrix.router }}
+        run: bash "specs/$SCRIPTS/selftest_boot_matrix.sh" "$RUNNER_TEMP/bin" "specs/$SCRIPTS/fixtures/errors_ci" "$ROUTER"
+      - name: Resolve the base and the chains this change reaches
+        id: scope
+        working-directory: specs
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # On main (a push, the daily run) every chain boots, and every drop not declared fails: the
+          # next router image bundles main.
+          if [ "$EVENT" != pull_request ]; then
+            echo "chains=-" >> "$GITHUB_OUTPUT"
+            echo "every chain in the catalog"
+            exit 0
+          fi
+          # On a pull request: the specs in the changed files and every spec that imports one, at
+          # head and at base (a spec whose parent the change deletes, moves or renames imports it only
+          # at base), and every chain either side's declarations name, each compared with the base.
+          base=$(git rev-parse HEAD^1)
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive "$base" | tar -x -C "$RUNNER_TEMP/base"
+          bash "$SCRIPTS/boot_matrix_scope.sh" . "$base" "$RUNNER_TEMP/base" > "$RUNNER_TEMP/chains.txt"
+          echo "chains=$RUNNER_TEMP/chains.txt" >> "$GITHUB_OUTPUT"
+          echo "base=$RUNNER_TEMP/base" >> "$GITHUB_OUTPUT"
+          echo "chains this change reaches: $(wc -l < "$RUNNER_TEMP/chains.txt" | tr -d ' ')"
+          paste -sd' ' "$RUNNER_TEMP/chains.txt"
+      - name: Every chain the change reaches boots, and keeps its errors section
+        if: ${{ !cancelled() && steps.scope.outcome == 'success' }}
+        env:
+          ROUTER: ${{ matrix.router }}
+          CHAINS: ${{ steps.scope.outputs.chains }}
+          BASE: ${{ steps.scope.outputs.base }}
+        run: |
+          args=("$CHAINS")
+          [ -n "$BASE" ] && args+=("$BASE")
+          bash "specs/$SCRIPTS/check_boot_matrix.sh" "$RUNNER_TEMP/bin/bootmatrix" "$ROUTER" specs "${args[@]}"
+
   # One stable check name over the per-release matrix, for main's ruleset (.github/rulesets/main.json)
   # to require.
   validate-all:
@@ -220,3 +297,17 @@ jobs:
         run: |
           echo "router releases: $ROUTERS; validator and write lock: $VALIDATE"
           [ "$ROUTERS" = success ] && [ "$VALIDATE" = success ]
+
+  # One stable check name over the per-release boot matrix, for branch protection to require.
+  boot-all:
+    name: boot matrix
+    needs: [routers, boot]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          ROUTERS: ${{ needs.routers.result }}
+          BOOT: ${{ needs.boot.result }}
+        run: |
+          echo "router releases: $ROUTERS; boot matrix: $BOOT"
+          [ "$ROUTERS" = success ] && [ "$BOOT" = success ]
