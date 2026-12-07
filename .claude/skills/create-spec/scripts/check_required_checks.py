@@ -99,19 +99,19 @@ def check_names(job_id, job):
     something computed, and pattern matches any of them."""
     name = job.get("name")
     matrix = (job.get("strategy") or {}).get("matrix")
-    if name is None:
-        # GitHub names an unnamed matrix job's checks "<job id> (<value>, <value>)".
+    exprs = [] if name is None else [m.group(1) for m in EXPR.finditer(name)]
+    if not exprs:
+        # A matrix job whose name carries no expression, named or not, gets the matrix's values added:
+        # GitHub names its checks "<name or job id> (<value>, <value>)", never the bare name.
+        base = job_id if name is None else name
         if matrix is None:
-            return [job_id], None
+            return [base], None
         keys = [k for k in matrix if k not in ("include", "exclude")] if isinstance(matrix, dict) else []
         combos = literal_matrix(matrix, keys)
         if combos is None:
-            return None, re.compile(rf"^{re.escape(job_id)} \(.+\)$")
-        return [f"{job_id} ({', '.join(c[k] for k in keys)})" for c in combos], None
+            return None, re.compile(rf"^{re.escape(base)} \(.+\)$")
+        return [f"{base} ({', '.join(c[k] for k in keys)})" for c in combos], None
 
-    exprs = [m.group(1) for m in EXPR.finditer(name)]
-    if not exprs:
-        return [name], None
     pattern = re.compile("^" + ".+".join(re.escape(p) for p in EXPR.split(name)[::2]) + "$")
     if not all(e.startswith("matrix.") for e in exprs):
         return None, pattern

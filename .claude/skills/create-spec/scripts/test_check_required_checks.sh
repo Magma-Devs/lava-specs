@@ -85,6 +85,13 @@ jobs:
         go: ["1.26"]
     runs-on: ubuntu-latest
     steps: [{run: "true"}]
+  lint:
+    name: lint
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    runs-on: ubuntu-latest
+    steps: [{run: "true"}]
 EOF
   cat > "$T/wf/main_only.yml" <<'EOF'
 on:
@@ -106,6 +113,14 @@ echo "$OUT" | grep -qF 'PASS|validator|checks.yml:all' || fail "valid: aggregate
 echo "$OUT" | grep -qF 'PASS|approval (product)|approvals.yml:approvals' || fail "valid: matrix name ($OUT)"
 echo "$OUT" | grep -qF 'PASS|unnamed (linux, 1.26)|approvals.yml:unnamed' || fail "valid: unnamed matrix job ($OUT)"
 echo "an aggregate job, a !cancelled() job, a literal matrix's names and an unnamed matrix job's: OK"
+
+ruleset "lint (3.12)" "lint (3.13)"
+run "$T/ruleset.json" "$T/wf"
+[ "$RC" -eq 0 ] && echo "$OUT" | grep -qF 'PASS|lint (3.12)|approvals.yml:lint' || fail "named matrix job: exit=$RC ($OUT)"
+ruleset lint
+run "$T/ruleset.json" "$T/wf"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF 'FAIL|lint|no job in a workflow that runs on pull_request reports it' || fail "named matrix job, bare name: exit=$RC ($OUT)"
+echo "a named matrix job with no matrix value in its name reports its name with the values added, never the bare name: OK"
 
 ruleset "validator, router v1.7.6"
 run "$T/ruleset.json" "$T/wf"
