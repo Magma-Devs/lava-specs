@@ -29,6 +29,16 @@ bash .claude/skills/create-spec/scripts/check_unused_fields.sh <chain>.json
 
 Strict mode (the default) exits non-zero and prints the JSON path of every removed field it finds; pass `--warn` only when deliberately exercising a legacy fixture. Both CI workflows run this guard as a hard gate, so a generated or committed spec that carries any removed field fails the run (and, where branch protection requires the check, is blocked from merging).
 
+## `compatibility.json`
+
+The one root JSON that is not a spec. For each `schema_version` of a spec's `errors` section, it names the first smart-router release that reads it:
+
+```json
+{ "schema_versions": { "1": { "min_router": "v1.8.0" } } }
+```
+
+A `schema_version` changes only when an older router can't read the format. The spec guards leave this file out, the spec pipeline doesn't start for it and its fix pass can't change it, and the spec loaders read it as a proposal with no specs.
+
 ## Skill-assisted workflow
 
 The repo ships Claude Code skills (slash commands) to build, audit, tune, and test these specs.
@@ -127,6 +137,35 @@ Two workflows automate the same pipeline headless:
 - **Spec Pipeline** (`spec_pipeline.yml`) — fires automatically when that PR opens (boot/probe → review → fix → final, phases 8–11).
 
 Both workflows run the removed-field guard (`check_unused_fields.sh`, strict) as a hard gate: **Create Spec** checks the freshly written spec before it commits/opens the PR, and **Spec Pipeline** checks the PR's spec after the Phase-10 fix pass before it commits — either fails the run if any of the 15 removed fields is present.
+
+### Errors sections and write methods (`spec_errors.yml`, `spec_errors_approvals.yml`)
+
+Every PR, every push to `main` and a daily run over `main` check the specs' `errors` sections and write methods with smart-router's own code at the router releases that read them: the first and the newest release from the catalog's `schema_version`'s `min_router` up (`compatibility.json`), or, until `min_router` is released, the newest release that ships the validator (`resolve_router_refs.sh`). Nothing here keeps a copy of the router's rules.
+
+| Check | Fails when |
+|---|---|
+| **errors JSON Schema** | a section breaks its `schema_version`'s schema (Draft 2020-12, the release's `errors.v<N>.schema.json`), or the catalog mixes two `schema_version`s. On a PR, a finding the base has too is a warning (a finding in a row or shape is matched by that item's `id`, so a row inserted above it doesn't make it new); on `main` (a push, the daily run) every finding fails |
+| **errors validator and write lock** | per release, after a self-test (`selftest_errors_ci.sh`) that proves with that release's binaries, over a fixture catalog (`fixtures/errors_ci`), that each check fails on a known-bad change: the validator (`cmd/specvalidate`) reports a finding the change adds (on a PR, one the base has too, same row, rule and detail, is a warning, so a new router rule never blocks a change that didn't add the finding; on `main`, a push or the daily run, every finding fails, since the router drops the errors section of a chain that has one); an api the router's write-method table lists is non-stateful at head and wasn't at base; or a listed write the base declares, enabled or disabled, is gone from the head where the base had it (the router would relay it as a read, to one provider, instead of handling it as a write or refusing it): an api counts per internal path (on REST, per verb and route), so dropping a write from one path of several fails, and so does deleting a write an earlier change disabled (a JSON-RPC request on the root url, or on a path the spec no longer serves, is looked up by the api name in every enabled collection, as the router does, so retiring a whole path, or dropping a write from the root collection while a path keeps it, is no change); or left only in a disabled collection on a path the spec still serves, such as a disabled add-on collection beside its base one (a router release without smart-router #869 relays that the same way). Disabling the api, or a collection on a path no enabled collection then serves, is a warning, since the router refuses a request for it. `.github/ci/writelock` runs the router's own lock, built inside the release, so a parent's change counts on every importer |
+| **boot matrix** | per release, after a self-test (`selftest_boot_matrix.sh`, over `fixtures/errors_ci`) that the check fails on a known-bad change: a chain the change reaches (`boot_matrix_scope.sh`: the specs in changed files, a moved or renamed file's old path included, and every spec that imports one, at head and at base; on `main`, every chain) doesn't boot, or boots without its errors section. `.github/ci/bootmatrix`, built inside the release, loads the root specs as the release's image loads its bundle (a file it can't decode fails the check: the image would not start), then boots each chain on every interface it serves in an enabled collection, as the router boots an endpoint up to its first dial: the chain parser, the expansion with the write-method lock, and the boot check of the chain's section and of every section it imports. A dropped section (the chain runs on the router's own rules, and `smartrouter_spec_policy_fallback` fires) fails unless `.github/ci/bootmatrix/declared.json` declares it: `{"declared": [{"chain", "reason", "why", "routers"?, "interface"?}]}`, where `reason` is the gauge's (`schema_unknown`, `rule_violation`, `dependency_invalid`) and `routers` (every release when absent) and `interface` narrow it. On a PR, a drop the base has too, for the same reason and undeclared there, is a warning; removing a declaration a chain still needs fails. A declaration that matches no drop (its chain keeps its section, or the catalog has no such chain, or the chain no such interface) is a warning. A chain that doesn't boot fails, and no declaration covers it |
+| **approval (rnd)**, **approval (product)**, **approval (write_safety)** (`spec_errors_approvals.yml`) | the PR changes what the role approves and no one `.github/spec-owners.json` lists for it, on the PR's base, approved the current head. rnd: a new verdict, a class, reason or shape (a renamed row, an `id` the base lacks that reads the same replies as one the head lacks, counts as the same row); product: a `write`, `write_rows` or a disabling entry; write_safety: a row or shape that can read a stateful api; all three: an `inherit` change, an `imports` change that changes which sections are inherited, or a new spec whose imports carry a section; rnd and write_safety: a `plain_text` change. Advisory: the lists are empty until R&D names the owners teams, and the checks pass with a notice. A workflow of their own, because a review re-runs them and must never produce a skipped run of the code checks |
+
+Run the pieces locally: `affected_specs.sh`, `check_specvalidate.sh`, `check_write_lock.sh`, `check_boot_matrix.sh`, `boot_matrix_scope.sh`, `check_errors_schema.py`, `check_errors_approvals.sh`, `check_required_checks.py`, `selftest_errors_ci.sh` and `selftest_boot_matrix.sh` under `.claude/skills/create-spec/scripts/`, each but the self-tests with its `test_*.sh`. To build `bootmatrix` (or `writelock`), copy its `main.go` into a smart-router checkout at a release, under `cmd/lavaspecs-bootmatrix/`, and `go build` it there.
+
+#### Required on `main`
+
+`.github/rulesets/main.json` is the ruleset that makes these checks required on `main`. It requires every check above except **boot matrix**, which isn't in the file yet, each pinned to GitHub Actions so that a commit status of the same name can't pass it. For the validator it names the aggregate `errors validator and write lock`, never a per-release `…, router v<N>` entry, whose name changes with each release. It also requires one approval, from a code owner (`CODEOWNERS`). GitHub enforces the ruleset a lava-specs admin applies, not this file:
+
+```bash
+# the first time
+gh api --method POST repos/Magma-Devs/lava-specs/rulesets --input .github/rulesets/main.json
+# after a change to the file: find the ruleset's id, then replace it
+gh api repos/Magma-Devs/lava-specs/rulesets --jq '.[] | "\(.id) \(.name)"'
+gh api --method PUT repos/Magma-Devs/lava-specs/rulesets/<id> --input .github/rulesets/main.json
+```
+
+`check_required_checks.py` keeps the file in step with the workflows; its test runs in the guard self-tests. Each check the file requires must be reported by exactly one job, in a workflow that runs on every pull request to `main` (no `paths` filter, and `synchronize` among its types), and the job must not be skippable: GitHub counts a skipped required check as passed, so a job with `needs` runs on `if: always()` or `if: !cancelled()`.
+
+The three approval checks pass with a notice until R&D names the owners in `.github/spec-owners.json`. Once the ruleset is applied, a PR waits for each required check to report on its current head. A PR whose head predates these checks needs a new push, or a close and reopen.
 
 **Create Spec** example:
 <kbd>

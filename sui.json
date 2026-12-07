@@ -1009,7 +1009,7 @@
                                     "parser_func": "PARSE_CANONICAL"
                                 },
                                 "compute_units": 20,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -1025,7 +1025,7 @@
                                     "parser_func": "PARSE_CANONICAL"
                                 },
                                 "compute_units": 20,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
@@ -1041,7 +1041,7 @@
                                     "parser_func": "PARSE_CANONICAL"
                                 },
                                 "compute_units": 20,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
@@ -1235,7 +1235,7 @@
                                     ],
                                     "parser_func": "DEFAULT"
                                 },
-                                "compute_units": 20,
+                                "compute_units": 1000,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
@@ -1250,7 +1250,7 @@
                                     ],
                                     "parser_func": "DEFAULT"
                                 },
-                                "compute_units": 20,
+                                "compute_units": 1000,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
@@ -1265,7 +1265,7 @@
                                     ],
                                     "parser_func": "DEFAULT"
                                 },
-                                "compute_units": 20,
+                                "compute_units": 1000,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
@@ -1321,7 +1321,44 @@
                                 }
                             }
                         ],
-                        "headers": [],
+                        "headers": [
+                            {
+                                "name": "x-sui-checkpoint-height",
+                                "kind": "pass_reply"
+                            },
+                            {
+                                "name": "x-sui-timestamp-ms",
+                                "kind": "pass_reply"
+                            },
+                            {
+                                "name": "x-sui-timestamp",
+                                "kind": "pass_reply"
+                            },
+                            {
+                                "name": "x-sui-epoch",
+                                "kind": "pass_reply"
+                            },
+                            {
+                                "name": "x-sui-chain-id",
+                                "kind": "pass_reply"
+                            },
+                            {
+                                "name": "x-sui-chain",
+                                "kind": "pass_reply"
+                            },
+                            {
+                                "name": "x-sui-lowest-available-checkpoint",
+                                "kind": "pass_reply"
+                            },
+                            {
+                                "name": "x-sui-lowest-available-checkpoint-objects",
+                                "kind": "pass_reply"
+                            },
+                            {
+                                "name": "x-sui-client-protocol-version",
+                                "kind": "pass_send"
+                            }
+                        ],
                         "inheritance_apis": [],
                         "parse_directives": [
                             {
