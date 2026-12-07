@@ -10,6 +10,34 @@
                 "average_block_time": 20000,
                 "allowed_block_lag_for_qos_sync": 2,
                 "imports": [],
+                "errors": {
+                    "schema_version": 1,
+                    "shapes": [
+                        {
+                            "id": "blockfrost.error",
+                            "interface": "rest",
+                            "code": "/status_code",
+                            "message": "/message",
+                            "source": "https://github.com/blockfrost/openapi/tree/v0.1.93/src/responses/errors",
+                            "note": "Every Blockfrost error body is {status_code, error, message}."
+                        }
+                    ],
+                    "rows": [
+                        {
+                            "id": "blockfrost.not_found",
+                            "interface": "rest",
+                            "scope": "read",
+                            "status": 404,
+                            "code": 404,
+                            "contains": "The requested component has not been found",
+                            "error": "CHAIN_CARDANO_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/blockfrost/openapi/blob/v0.1.93/src/responses/errors/404.yaml",
+                            "note": "Sent when the data does not exist (handle404, blockfrost-utils v3.0.0); a path Blockfrost does not serve answers 400 Invalid path, never this."
+                        }
+                    ]
+                },
                 "api_collections": [
                     {
                         "enabled": true,
