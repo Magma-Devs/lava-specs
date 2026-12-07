@@ -649,6 +649,8 @@ Dispatch THREE Agent subagents in parallel via a SINGLE message, each with `suba
 >
 > **Do not reintroduce a write-then-rename step here.** It was the previous shape and it loses reports: every reviewer wrote `SPEC_REVIEW_GAPS.md` and renamed afterwards, so the last writer won the shared file and an earlier reviewer's report was already gone by the time any `mv` ran. `mv -n` guards the rename, not the write, so it cannot detect that. On the MAG-3586 run this silently replaced reviewer 2's report with reviewer 3's content under reviewer 2's filename; it was caught only because reviewer 3 recognised its own self-label in the file. Passing a distinct `$ARGUMENTS[3]` per reviewer removes the shared resource rather than guarding it (MAG-3639).
 >
+> Two kinds of finding need Phase 8's evidence, not the spec text. (1) A verification that "never ran" must cite the verification counts in `METHOD_PROBE_REPORT.md`, which come from the router's `[+] verified successfully` lines and are kept per check (verification, interface, internal path and add-on/extension key): that check has no count. The router sends a verification's `function_template`, so its `api_name` alone does not show what ran. (2) An API that a vendor's OpenAPI document or method list omits is not evidence that the node lacks it, and a 200 for it through the router in Phase 8 outranks any document, so never suggest deleting an API on that ground. Report an API that really needs deleting, moving (a wrong verb or add-on) or renaming as a human edit: the fix pass does none of these.
+>
 > Return ONLY (do NOT paste the report body — it is on disk at the path below, and pasting it into your response defeats the Phase 10 consolidation by loading all three reports into the orchestrator's context):
 > 1. The single line `REPORT: docs/<chain>/SPEC_REVIEW_GAPS_parallel_N.md`.
 > 2. On the LAST line of your response, print exactly: `TALLY: CRITICAL=<X> MEDIUM=<Y> MINOR=<Z>` with integer counts.
@@ -675,11 +677,13 @@ wc -l <chain>.json
 
 ## Phase 10 — Synthesize gaps + single fix pass
 
-**Consolidate the reviews in a subagent — do not read the three full reports into your own context.** Dispatch one `general-purpose` subagent (`model: "sonnet"`) with the three numbered review-report paths + the Phase 8 probe-report path. Its job: read all of them from disk, build a **deduplicated** list of CRITICAL + MEDIUM gaps keyed by `(gap_title, evidence_line_number)`, drop MINOR gaps, apply the disable-suggestion filter below, and **write the result to `docs/<chain>/FIX_LIST.md`** — returning only a one-line count (`N critical, M medium; K disable-suggestions stripped`) + that path. You then read `FIX_LIST.md` (a short file), never the three raw reports. This keeps the probe→review→fix loop state small even across re-runs.
+**Consolidate the reviews in a subagent — do not read the three full reports into your own context.** Dispatch one `general-purpose` subagent (`model: "sonnet"`) with the three numbered review-report paths + the Phase 8 probe-report path. Its job: read all of them from disk, build a **deduplicated** list of CRITICAL + MEDIUM gaps keyed by `(gap_title, evidence_line_number)`, drop MINOR gaps, apply the filters below, and **write the result to `docs/<chain>/FIX_LIST.md`** — returning only a one-line count (`N critical, M medium; K disable-suggestions and R removal-suggestions stripped`) + that path. You then read `FIX_LIST.md` (a short file), never the three raw reports. This keeps the probe→review→fix loop state small even across re-runs.
 
-The consolidation subagent applies this rule when building the list:
+The consolidation subagent applies these rules when building the list:
 
 **Disable-suggestion filter (enforced).** Before dispatching the fixer, STRIP from the gap list every suggestion to set `enabled: false` on (or remove) a method, addon, or collection whose only justification is probe results (JSON-RPC `-32601`/`-32600`, HTTP `501`/`404`/`405`/`429`/`5xx`, connection errors, or timeouts on the provided nodes) — these are free-tier/gateway artifacts, never sufficient evidence (Phase 5 disable rule). An HTTP `501` from a public upstream is NOT proof the node lacks the method. Keep such a suggestion ONLY if it cites positive evidence of absence (official docs explicitly say unsupported/removed, or the chain's node client does not implement it — with a URL); when keeping one, the fixer must also **return** the evidence row so you (the orchestrator) can add it to the **Disabled-API Justifications** PR comment (the durable ledger defined in Phase 5) — never a `docs/` file. Stripped suggestions go to the PR-body watch-list instead, with a note that they need a paid/dedicated node to re-test.
+
+**API-removal filter (enforced).** STRIP every suggestion to delete, move or rename an API, in any mode. A changed verb, `add_on` or `internal_path` moves an API out of its collection, and a new name leaves the old one gone, so a move and a rename each count as a deletion: update mode refuses all three (`check_update_diff.sh`), Phase 10a checks the fixer for them, and `spec_pipeline.yml` refuses to commit a fix pass that does any of them (`check_apis_kept.sh`). A real deletion, move or rename is a human edit in the PR. A suggestion to disable the API instead stays under the disable rule above, where an API that a vendor's OpenAPI document or method list omits is not evidence of absence: only an explicit unsupported/removed statement or the node client's source is, and a 200 for the API through the router in Phase 8 or 10b outranks any document. On #173 the fix pass deleted TON's GET `/v2` `/shards` because toncenter's OpenAPI document lists only `/getShards`, while the node still served it. List each stripped suggestion, with the source it cited, in the Phase 10 report, so a human can make the change.
 
 Snapshot the spec before fixing:
 
@@ -692,6 +696,8 @@ Dispatch one `general-purpose` Agent subagent (`model: "sonnet"`, no worktree ne
 > You are fixing a Lava blockchain spec. Read `<chain>.json` and the deduplicated gap list at `docs/<chain>/FIX_LIST.md`. Apply EVERY listed CRITICAL and MEDIUM fix in one pass. Do not touch any field not mentioned in the gap list. Do not refactor, reformat, or improve adjacent fields.
 >
 > You MUST NOT set `enabled: false` on any method, addon, or collection unless the gap entry cites positive documentation/client-source evidence with a URL — probe errors alone (`-32601`, HTTP `501`/`4xx`/`5xx`, timeouts) never justify disabling. When you do disable one, include its positive-evidence row — `| name | evidence-type | source URL | one-line quote |` — in your returned summary under a `DISABLED-API JUSTIFICATIONS:` heading so the orchestrator can post it to the PR's Disabled-API Justifications comment; do NOT write a file under `docs/` (it is gitignored and never persists).
+>
+> You MUST NOT delete, move or rename an API, whatever the gap list says: edit an API's fields, never its name or its collection. A changed verb, `add_on` or `internal_path` moves the API out of its collection, which counts as deleting it. An API that a vendor's OpenAPI document or method list omits is not evidence that the node lacks it. A gap that asks for any of these is not fixed; list it under a `NOT FIXED (a human edit: delete, move or rename):` heading instead.
 >
 > [ADD-COLLECTION RULE] This rule overrides "Apply EVERY listed fix": a gap it puts out of bounds is not fixed. List each such gap under a `NOT FIXED (add-collection scope):` heading instead.
 >
@@ -734,6 +740,14 @@ done
 ```
 
 Any FAIL row here blocks: it is not on main, so this PR put it there, either the fixer just now or an earlier phase it should have caught (a Phase-6 FAIL the fixer left in place is exactly the case this re-run exists for). `--base` has already moved every row main fails identically under `=== INFO ===`, so an update is never blocked over methods it did not touch. Feed each FAIL back as a CRITICAL item and re-run the fixer on that item alone — do not carry it into Phase 10b. `=== INFO ===` rows (pre-existing rows, and `check_stateful.sh`'s consensus rows) are advisory and never block.
+
+Then check that the fixer kept every API, against the snapshot taken just before it ran:
+
+```bash
+bash $S/check_apis_kept.sh /tmp/spec_<chain>_pre_fix.json <chain>.json || echo "POST-FIX GATE FAILED: check_apis_kept"
+```
+
+A FAIL names each API the fixer deleted, moved or renamed, by spec index, collection and name. Do not re-run the fixer for it, and do not let it reach Phase 10b: revert just that change. Put each named API back as the snapshot has it, and where the fixer added it to another collection or under a new name, take that copy out again. List the gap under the fixer summary's `NOT FIXED` heading, then re-run the check until it passes. The rest of the fix pass stands. In CI, `spec_pipeline.yml` runs the same check against the PR's head before it commits, and a fix pass that still drops an API is not committed at all.
 
 Then re-count what the fixer actually disabled. This pass is where the disabled
 set changes, and it runs *after* the PR body was written — the #130 mechanism,
@@ -806,6 +820,8 @@ Dispatch ONE Agent subagent with `subagent_type: general-purpose`, `model: "sonn
 > Run the `/review-spec` skill on `<chain>.json`. Pass through `$ARGUMENTS[1]` and `$ARGUMENTS[2]`.
 >
 > Before running `/review-spec`, read `docs/<chain>/METHOD_PROBE_REPORT.md` if it exists.
+>
+> Two kinds of finding need the router's evidence, not the spec text. (1) A verification that "never ran" must cite the verification counts in `METHOD_PROBE_REPORT.md`, which come from the router's `[+] verified successfully` lines and are kept per check (verification, interface, internal path and add-on/extension key): that check has no count. The router sends a verification's `function_template`, so its `api_name` alone does not show what ran. (2) An API that a vendor's OpenAPI document or method list omits is not evidence that the node lacks it, and a 200 for it through the router in Phase 8 or 10b outranks any document, so never report that an API should be deleted on that ground. An API that really needs deleting, moving (a wrong verb or add-on) or renaming is a human edit in the PR, not something the fix pass does.
 >
 > The following are settled, skill-mandated decisions — do NOT report them as findings: (a) the canonical spec shape is `{ "proposal": { "specs": [ … ] } }` — the absence of `title`/`description`/`deposit` and of the nine governance fields is CORRECT (removed from the model); do NOT flag any of them as missing; (b) `blocks_in_finalization_proof` is finality-typed — `3` probabilistic, `1` fast/instant finality, fallback `max(ceil(1000 / average_block_time), 3)` only when the finality model is unclear; (c) probe errors on the provided nodes never justify disabling a method/addon/collection.
 >

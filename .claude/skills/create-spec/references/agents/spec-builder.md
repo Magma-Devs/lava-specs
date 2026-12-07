@@ -153,6 +153,8 @@ curl -s -X POST -H "Content-Type: application/json" \
 
 Probe error but no positive-evidence source → retain inheritance, put the method on the watch-list. Probe returns anything other than an error → method exists; retain inheritance.
 
+A document that simply omits the method is not evidence of absence either: a vendor's OpenAPI document or method list that does not list it proves nothing, and a 200 for it through the router outranks any document (MAG-5390: toncenter's OpenAPI lists only `/getShards`, while the node serves `/shards` too).
+
 **Justification ledger (enforced).** For EVERY method/addon/collection set to `enabled: false`, emit a row in the **Disabled-API Justifications** ledger you RETURN to the orchestrator — do NOT write a file under `docs/` (it is gitignored and never persists to the branch, so the orchestrator records the ledger as a PR comment instead):
 
 ```
