@@ -206,7 +206,8 @@ jobs:
           lock specs "$RUNNER_TEMP/head-lock.json"
           bash "specs/$SCRIPTS/check_write_lock.sh" "$RUNNER_TEMP/base-lock.json" "$RUNNER_TEMP/head-lock.json" "$RUNNER_TEMP/affected.txt"
 
-  # One stable check name over the per-release matrix, for branch protection to require.
+  # One stable check name over the per-release matrix, for main's ruleset (.github/rulesets/main.json)
+  # to require.
   validate-all:
     name: errors validator and write lock
     needs: [routers, validate]
