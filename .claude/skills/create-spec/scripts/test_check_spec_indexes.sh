@@ -7,9 +7,14 @@ SCRIPT="$DIR/check_spec_indexes.sh"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 fail() { echo "FAIL: $1" >&2; echo "$OUT" >&2; exit 1; }
 run() { set +e; OUT=$("$SCRIPT" "$@" 2>&1); RC=$?; set -e; }
-spec() { # spec <name> <INDEX>...
+spec() { # spec <name> <INDEX>...   (-INDEX ships the entry `enabled: false`)
   local name="$1"; shift; local list="" i
-  for i in "$@"; do list="$list{\"index\":\"$i\",\"api_collections\":[]},"; done
+  for i in "$@"; do
+    case "$i" in
+      -*) list="$list{\"index\":\"${i#-}\",\"enabled\":false,\"api_collections\":[]}," ;;
+      *)  list="$list{\"index\":\"$i\",\"api_collections\":[]}," ;;
+    esac
+  done
   printf '{"proposal":{"specs":[%s]}}\n' "${list%,}" > "$T/$name.json"
 }
 body() { cat > "$T/$1.md"; }
@@ -179,5 +184,148 @@ printf '{"proposal":{}}' > "$T/shape.json"
 run "$T/shape.json" --body "$T/new_none.md"
 [ "$RC" -eq 2 ] || fail "no .proposal.specs: exit=$RC want 2"
 echo "bad-input-fails-closed: OK"
+
+# --- review fixes: each case below failed (or misread) before them ---------------
+spec iota IOTA IOTAT
+spec xrt XRT
+spec placeholder BSX -BSXT
+spec btc_disabled BTC BTCT -BTCT4
+
+# The none words count only where they open the cell or follow its index:
+# here "omitted" is about the archive extension, and IOTAT is the testnet.
+body new_iota_note <<'EOF'
+## New chain spec: Iota
+
+| Mainnet index | IOTA |
+| Testnet index | IOTAT (archive extension omitted on testnet) |
+EOF
+run "$T/iota.json" --body "$T/new_iota_note.md"
+[ "$RC" -eq 0 ] || fail "'IOTAT (… omitted …)' names IOTAT: exit=$RC want 0"
+echo "$OUT" | grep -q "UNCLAIMED" && fail "'IOTAT (… omitted …)': read as no testnet"
+echo "none-words-later-in-the-cell-are-prose: OK"
+
+body new_not_used <<'EOF'
+## New chain spec: Robonomics
+
+| Mainnet index | XRT |
+| Testnet index | XRTT — not used, testnet entry omitted |
+EOF
+run "$T/xrt.json" --body "$T/new_not_used.md"
+[ "$RC" -eq 0 ] || fail "'XRTT — not used …' names no testnet: exit=$RC want 0"
+echo "none-words-right-after-the-index: OK"
+
+# Every index a row names is checked, not only the first.
+body add_two <<'EOF'
+## Add testnet: BTCT4 on Bitcoin Testnet4
+
+| Mainnet index | BTC |
+| Testnet index | BTCT4, BTCS |
+EOF
+run "$T/btc.json" --body "$T/add_two.md"
+[ "$RC" -eq 1 ] || fail "'BTCT4, BTCS' with no BTCS in the file: exit=$RC want 1"
+echo "$OUT" | grep -q "MISSING | BTCS" || fail "'BTCT4, BTCS': expected the MISSING BTCS row"
+body add_two_ok <<'EOF'
+## Add testnet: BTCT4 on Bitcoin Testnet4
+
+| Mainnet index | BTC |
+| Testnet index | BTCT4 and BTCT (BTCS is a later PR) |
+EOF
+run "$T/btc.json" --body "$T/add_two_ok.md"
+[ "$RC" -eq 0 ] || fail "'BTCT4 and BTCT (…prose…)': exit=$RC want 0"
+body new_two_main <<'EOF'
+## New chain spec: Basilisk
+
+| Mainnet index | BSX / BSX2 |
+| Testnet index | none |
+EOF
+run "$T/main.json" --body "$T/new_two_main.md"
+[ "$RC" -eq 1 ] || fail "'BSX / BSX2' with no BSX2 in the file: exit=$RC want 1"
+echo "$OUT" | grep -q "MISSING | BSX2" || fail "'BSX / BSX2': expected the MISSING BSX2 row"
+echo "every-index-in-a-row: OK"
+
+# A disabled placeholder is the incident itself: body and file agree on the index.
+run "$T/placeholder.json" --body "$T/new_stale.md"
+[ "$RC" -eq 1 ] || fail "new chain shipping a disabled BSXT placeholder: exit=$RC want 1"
+echo "$OUT" | grep -q "DISABLED_ENTRY | BSXT" || fail "placeholder: expected the DISABLED_ENTRY BSXT row"
+run "$T/btc_disabled.json" --body "$T/add_testnet.md"
+[ "$RC" -eq 1 ] || fail "add-testnet adding a disabled entry: exit=$RC want 1"
+echo "$OUT" | grep -q "DISABLED_ENTRY | BTCT4" || fail "add-testnet: expected the DISABLED_ENTRY BTCT4 row"
+run "$T/placeholder.json" --body "$T/update.md"
+[ "$RC" -eq 0 ] || fail "a body with no index claim over a file with a disabled entry: exit=$RC want 0"
+echo "disabled-placeholder-entry: OK"
+
+# A capital that starts an English word is not an index.
+body new_no_testnet <<'EOF'
+## New chain spec: Basilisk
+
+| Mainnet index | BSX |
+| Testnet index | No testnet |
+EOF
+run "$T/main.json" --body "$T/new_no_testnet.md"
+[ "$RC" -eq 0 ] || fail "'No testnet': exit=$RC want 0"
+body new_not_applicable <<'EOF'
+## New chain spec: Basilisk
+
+| Mainnet index | BSX |
+| Testnet index | Not applicable |
+EOF
+run "$T/main.json" --body "$T/new_not_applicable.md"
+[ "$RC" -eq 2 ] || fail "'Not applicable' names neither an index nor none: exit=$RC want 2"
+echo "$OUT" | grep -q "MISSING | N " && fail "'Not applicable': read N as an index"
+body new_na <<'EOF'
+## New chain spec: Basilisk
+
+| Mainnet index | BSX |
+| Testnet index | N/A |
+EOF
+run "$T/main.json" --body "$T/new_na.md"
+[ "$RC" -eq 0 ] || fail "'N/A': exit=$RC want 0"
+echo "index-is-a-whole-token: OK"
+
+# Every strikethrough GitHub renders, and a tilde that only means "about".
+for struck in '~BSXT~ none' '<del>BSXT</del> none' '<s>BSXT</s> none'; do
+  printf '## New chain spec: Basilisk\n\n| Mainnet index | BSX |\n| Testnet index | %s |\n' "$struck" > "$T/struck.md"
+  run "$T/main.json" --body "$T/struck.md"
+  [ "$RC" -eq 0 ] || fail "struck-through '$struck': exit=$RC want 0"
+done
+body new_about <<'EOF'
+## New chain spec: Basilisk
+
+| Mainnet index | BSX |
+| Testnet index | BSXT (~2s blocks, ~24h retention) |
+EOF
+run "$T/main_test.json" --body "$T/new_about.md"
+[ "$RC" -eq 0 ] || fail "'~2s … ~24h' is not a strikethrough: exit=$RC want 0"
+echo "every-strikethrough-form: OK"
+
+# A label with markup or a note is still the row.
+# shellcheck disable=SC2016  # the backticks are markdown, not a command
+for label in '**Testnet index**' 'Testnet index (added)' '`Testnet index`'; do
+  printf '## New chain spec: Basilisk\n\n| Mainnet index | BSX |\n| %s | BSXT |\n' "$label" > "$T/label.md"
+  run "$T/main.json" --body "$T/label.md"
+  [ "$RC" -eq 1 ] || fail "label '$label' naming BSXT over a mainnet-only file: exit=$RC want 1"
+  echo "$OUT" | grep -q "MISSING | BSXT" || fail "label '$label': expected the MISSING BSXT row"
+done
+body new_indexer <<'EOF'
+## New chain spec: Basilisk
+
+| Mainnet index | BSX |
+| Testnet indexer | https://indexer.example |
+EOF
+run "$T/main.json" --body "$T/new_indexer.md"
+[ "$RC" -eq 0 ] || fail "'Testnet indexer' is not the Testnet index row: exit=$RC want 0"
+echo "decorated-labels: OK"
+
+# A Testnet row of none speaks for the whole file only on a new-chain body.
+body collections_none <<'EOF'
+## Add collections: Basilisk
+
+| Mainnet index | BSX |
+| Testnet index | none |
+EOF
+run "$T/main_test.json" --body "$T/collections_none.md"
+[ "$RC" -eq 0 ] || fail "add-collections body with a none row: exit=$RC want 0"
+echo "$OUT" | grep -q "not asserted" || fail "add-collections none row: expected the not-asserted note"
+echo "none-row-scope: OK"
 
 echo "test_check_spec_indexes: all passed"
