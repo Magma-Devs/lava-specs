@@ -22,8 +22,10 @@
 #              when base-dir's doesn't either, otherwise FAIL. No declaration covers it
 #
 # The bundle itself not loading fails whatever the base: an image bundling the catalog would not
-# start. A declaration for this router that names a chain booted here with its section kept is a
-# warning: it can go.
+# start. A declaration for this router that matches no drop is a warning, it can go: its chain booted
+# here with its section kept, on its interface if it names one; the catalog has no such chain
+# (reported absent, or missing from a run over every chain); or the chain serves no such interface.
+# Left in place, it would cover the drop of a chain or interface that comes back.
 #
 # Declarations: $BOOT_MATRIX_DECLARED, by default <catalog-dir>/.github/ci/bootmatrix/declared.json,
 # so a PR's own declarations count and its diff shows them; the base's are
@@ -99,7 +101,9 @@ if [[ -n "$BASEDIR" ]]; then
   fi
 fi
 
-lines=$(jq -r --arg router "$ROUTER" --slurpfile base "$TMP/base.json" --slurpfile decl "$TMP/declared.json" \
+every=false
+[[ "$CHAINS" == "-" ]] && every=true
+lines=$(jq -r --arg router "$ROUTER" --argjson every "$every" --slurpfile base "$TMP/base.json" --slurpfile decl "$TMP/declared.json" \
   --slurpfile basedecl "$TMP/base-declared.json" '
   def oneline: tostring | gsub("[\r\n]+"; " ");
   def findings:
@@ -130,16 +134,26 @@ lines=$(jq -r --arg router "$ROUTER" --slurpfile base "$TMP/base.json" --slurpfi
            then "WARN|\(.chain)|\(.interface)|fails||\(.error | oneline)"
            else "FAIL|\(.chain)|\(.interface)|fails||\(.error | oneline)" end
        else empty end),
-    # A declaration for this router whose chain booted here, on its interface if it names one,
-    # without the drop it declares.
+    # A declaration for this router that matches no drop: its chain booted here, on its interface
+    # if it names one, without the drop it declares; the catalog has no such chain; or the chain
+    # serves no such interface. Nothing when this run did not boot the chain, or when the chain
+    # does not expand, so its interfaces are not known.
     ($d[]
      | select(.routers == null or (.routers | index($router)) != null)
      | . as $decl
-     | [$head[] | select(.chain == $decl.chain and .outcome != "absent"
-                         and ($decl.interface == null or .interface == $decl.interface))] as $booted
-     | select(($booted | length) > 0)
-     | select(any($booted[]; .outcome == "fallback" and .reason == $decl.reason) | not)
-     | "STALE|\(.chain)|\(.interface // "")|declared|\(.reason)|\(.why | oneline)")' "$TMP/head.json")
+     | [$head[] | select(.chain == $decl.chain)] as $mine
+     | [$mine[] | select(.outcome != "absent")] as $present
+     | [$present[] | select($decl.interface == null or .interface == $decl.interface)] as $booted
+     | (if ($mine | length) == 0 then (if $every then "gone" else empty end)
+        elif ($present | length) == 0 then "gone"
+        elif ($booted | length) == 0 then
+          (if any($present[]; .outcome == "fails" and .interface == "") then empty else "unserved" end)
+        elif any($booted[]; .outcome == "fallback" and .reason == $decl.reason) then empty
+        else "kept" end) as $kind
+     | ({kept: "boots with its errors section on smart-router \($router)",
+         gone: "the catalog has no \(.chain)",
+         unserved: "\(.chain) serves no \(.interface // "") interface"} | .[$kind]) as $what
+     | "STALE|\(.chain)|\(.interface // "")|declared|\(.reason)|\($what): the declaration can go (\(.why | oneline))")' "$TMP/head.json")
 
 fails=0
 warns=0
@@ -168,9 +182,9 @@ while IFS='|' read -r verdict chain iface outcome reason detail; do
       [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::notice title=boot matrix, smart-router $ROUTER, declared::$where boots without its errors section ($reason): $detail"
       ;;
     STALE)
-      echo "WARN|$chain|$iface|declared|$reason|boots with its errors section on smart-router $ROUTER: the declaration can go ($detail)"
+      echo "WARN|$chain|$iface|declared|$reason|$detail"
       warns=$((warns + 1))
-      [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::warning title=boot matrix, smart-router $ROUTER, stale declaration::$where is declared to drop its errors section ($reason), and keeps it"
+      [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::warning title=boot matrix, smart-router $ROUTER, stale declaration::$where is declared to drop its errors section ($reason): $detail"
       ;;
   esac
 done <<<"$lines"

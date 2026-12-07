@@ -99,10 +99,31 @@ echo "$OUT" | grep -q '^WARN|SOLANA||declared|rule_violation|boots with its erro
 echo "a declaration for a chain that keeps its section is a warning: OK"
 
 declare_ '{"chain":"SOLANAT","reason":"dependency_invalid","why":"not booted here"}'
-run "$(chains "$BOOTS")"
+printf 'SOLANA\n' > "$T/solana.txt"
+WANT_CHAINS="$T/solana.txt" run "$(chains "$BOOTS")" "$T/solana.txt"
 [ "$RC" -eq 0 ] || fail "unbooted: exit=$RC ($OUT)"
 echo "$OUT" | grep -q 'WARN' && fail "unbooted: a declaration for a chain not booted warned ($OUT)"
 echo "a declaration for a chain this run didn't boot says nothing: OK"
+
+run "$(chains "$BOOTS")"
+[ "$RC" -eq 0 ] || fail "gone, every chain: exit=$RC ($OUT)"
+echo "$OUT" | grep -q '^WARN|SOLANAT||declared|dependency_invalid|the catalog has no SOLANAT: the declaration can go (not booted here)$' || fail "gone, every chain: no warning ($OUT)"
+declare_ '{"chain":"OLD","reason":"dependency_invalid","why":"deleted"}'
+printf 'OLD\nSOLANA\n' > "$T/old.txt"
+WANT_CHAINS="$T/old.txt" run "$(chains "$BOOTS" "$ABSENT")" "$T/old.txt"
+[ "$RC" -eq 0 ] || fail "gone, absent: exit=$RC ($OUT)"
+echo "$OUT" | grep -q '^WARN|OLD||declared|dependency_invalid|the catalog has no OLD: the declaration can go (deleted)$' || fail "gone, absent: no warning ($OUT)"
+echo "a declaration for a chain the catalog lacks is a warning: OK"
+
+declare_ '{"chain":"SOLANA","reason":"dependency_invalid","interface":"rest","why":"rest only"}'
+run "$(chains "$BOOTS")"
+[ "$RC" -eq 0 ] || fail "unserved: exit=$RC ($OUT)"
+echo "$OUT" | grep -q '^WARN|SOLANA|rest|declared|dependency_invalid|SOLANA serves no rest interface: the declaration can go (rest only)$' || fail "unserved: no warning ($OUT)"
+declare_ '{"chain":"SEP1","reason":"dependency_invalid","interface":"jsonrpc","why":"interfaces unknown"}'
+run "$(chains "$FAILS")"
+echo "$OUT" | grep -q '^WARN|SEP1|jsonrpc|declared' && fail "unserved, chain doesn't expand: warned ($OUT)"
+undeclare
+echo "a declaration for an interface the chain doesn't serve is a warning, unless its interfaces aren't known: OK"
 
 declare_ '{"chain":"SOLANAT","reason":"dependency_invalid"}'
 run "$(chains "$DROP")"
