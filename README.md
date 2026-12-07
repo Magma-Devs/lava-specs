@@ -153,7 +153,7 @@ Run the pieces locally: `affected_specs.sh`, `check_specvalidate.sh`, `check_wri
 
 #### Required on `main`
 
-`.github/rulesets/main.json` is the ruleset that makes these checks required on `main`. It requires every check above except **boot matrix**, which isn't in the file yet, each pinned to GitHub Actions so that a commit status of the same name can't pass it. For the validator it names the aggregate `errors validator and write lock`, never a per-release `…, router v<N>` entry, whose name changes with each release. It also requires one approval, from a code owner (`CODEOWNERS`). GitHub enforces the ruleset a lava-specs admin applies, not this file:
+`.github/rulesets/main.json` is the ruleset that makes these checks required on `main`. It requires every check above, each pinned to GitHub Actions so that a commit status of the same name can't pass it. For the validator and the boot matrix it names the aggregates, `errors validator and write lock` and `boot matrix`, never a per-release `…, router v<N>` entry, whose name changes with each release. It also requires one approval, from a code owner (`CODEOWNERS`). GitHub enforces the ruleset a lava-specs admin applies, not this file:
 
 ```bash
 # the first time

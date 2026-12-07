@@ -298,7 +298,8 @@ jobs:
           echo "router releases: $ROUTERS; validator and write lock: $VALIDATE"
           [ "$ROUTERS" = success ] && [ "$VALIDATE" = success ]
 
-  # One stable check name over the per-release boot matrix, for branch protection to require.
+  # One stable check name over the per-release boot matrix, for main's ruleset
+  # (.github/rulesets/main.json) to require.
   boot-all:
     name: boot matrix
     needs: [routers, boot]
