@@ -291,6 +291,70 @@
                             "contains": "txn-mempool-conflict",
                             "error": "CHAIN_DOUBLE_SPEND",
                             "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/validation.cpp"
+                        },
+                        {
+                            "id": "bitcoin.rest_tx_decode_failed",
+                            "interface": [
+                                "rest"
+                            ],
+                            "methods": [
+                                "POST /tx/send"
+                            ],
+                            "scope": "write",
+                            "status": 400,
+                            "contains": "TX decode failed",
+                            "error": "CHAIN_BITCOIN_DESERIALIZATION_ERROR",
+                            "class": "C2",
+                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/mempool.cpp#L77",
+                            "note": "sendrawtransaction's -22 text. On rest no code reaches the record, so the row reads bitcoind's words in the reply body."
+                        },
+                        {
+                            "id": "bitcoin.rest_inputs_missing_or_spent",
+                            "interface": [
+                                "rest"
+                            ],
+                            "methods": [
+                                "POST /tx/send"
+                            ],
+                            "scope": "write",
+                            "status": 400,
+                            "contains": "bad-txns-inputs-missingorspent",
+                            "error": "CHAIN_BITCOIN_VERIFY_ERROR",
+                            "class": "C2",
+                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/validation.cpp#L874",
+                            "note": "The reject reason sendrawtransaction answers with -25 (TX_MISSING_INPUTS, HandleATMPError in src/node/transaction.cpp)."
+                        },
+                        {
+                            "id": "bitcoin.rest_already_in_utxo_set",
+                            "interface": [
+                                "rest"
+                            ],
+                            "methods": [
+                                "POST /tx/send"
+                            ],
+                            "scope": "write",
+                            "status": 400,
+                            "contains": "Transaction outputs already in utxo set",
+                            "error": "CHAIN_BITCOIN_ALREADY_IN_CHAIN",
+                            "class": "C2",
+                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/common/messages.cpp#L132",
+                            "note": "sendrawtransaction's -27 text, Bitcoin Core v25 and later."
+                        },
+                        {
+                            "id": "bitcoin.rest_already_in_block_chain",
+                            "interface": [
+                                "rest"
+                            ],
+                            "methods": [
+                                "POST /tx/send"
+                            ],
+                            "scope": "write",
+                            "status": 400,
+                            "contains": "Transaction already in block chain",
+                            "error": "CHAIN_BITCOIN_ALREADY_IN_CHAIN",
+                            "class": "C2",
+                            "source": "https://github.com/bitcoin/bitcoin/blob/v24.0.1/src/util/error.cpp#L21",
+                            "note": "sendrawtransaction's -27 text before Bitcoin Core v25."
                         }
                     ]
                 },
