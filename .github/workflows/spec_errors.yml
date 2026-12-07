@@ -283,7 +283,8 @@ jobs:
           [ -n "$BASE" ] && args+=("$BASE")
           bash "specs/$SCRIPTS/check_boot_matrix.sh" "$RUNNER_TEMP/bin/bootmatrix" "$ROUTER" specs "${args[@]}"
 
-  # One stable check name over the per-release matrix, for branch protection to require.
+  # One stable check name over the per-release matrix, for main's ruleset (.github/rulesets/main.json)
+  # to require.
   validate-all:
     name: errors validator and write lock
     needs: [routers, validate]
