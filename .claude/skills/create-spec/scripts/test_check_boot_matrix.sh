@@ -162,6 +162,40 @@ BASE_REPORT="$(chains "$FAILS")" run "$(chains "$FAILS")" - "$T/base"
 echo "$OUT" | grep -q '^WARN|SEP1||fails||' || fail "fails on base: no warning ($OUT)"
 echo "a chain that doesn't boot on the base either is a warning: OK"
 
+# Each declaration and base entry counts for its own chain and interface only.
+OTHER_DROP='{"chain":"OTHER","interface":"jsonrpc","outcome":"fallback","reason":"dependency_invalid","findings":[]}'
+DROP_REST='{"chain":"SOLANAT","interface":"rest","outcome":"fallback","reason":"dependency_invalid","findings":[]}'
+OTHER_FAILS='{"chain":"OTHER","interface":"","outcome":"fails","error":"spec expand failed"}'
+FAILS_REST='{"chain":"SEP1","interface":"rest","outcome":"fails","error":"parser refused"}'
+FAILS_JSONRPC='{"chain":"SEP1","interface":"jsonrpc","outcome":"fails","error":"parser refused"}'
+
+declare_ '{"chain":"OTHER","reason":"dependency_invalid","why":"another chain"}'
+run "$(chains "$DROP")"
+[ "$RC" -eq 1 ] || fail "declared for another chain: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q '^FAIL|SOLANAT|jsonrpc|fallback|dependency_invalid|' || fail "declared for another chain: no FAIL line ($OUT)"
+undeclare
+echo "a declaration for another chain doesn't cover a drop: OK"
+
+BASE_REPORT="$(chains "$OTHER_DROP")" run "$(chains "$DROP")" - "$T/base"
+[ "$RC" -eq 1 ] || fail "base drops another chain: exit=$RC want 1 ($OUT)"
+BASE_REPORT="$(chains "$DROP_REST")" run "$(chains "$DROP")" - "$T/base"
+[ "$RC" -eq 1 ] || fail "base drops another interface: exit=$RC want 1 ($OUT)"
+echo "a drop the base has on another chain, or on another interface, leaves this one failing: OK"
+
+mkdir -p "$T/base/.github/ci/bootmatrix"
+printf '{"declared": [{"chain":"OTHER","reason":"dependency_invalid","why":"base declares another chain"}]}' > "$T/base/.github/ci/bootmatrix/declared.json"
+BASE_REPORT="$(chains "$DROP")" run "$(chains "$DROP")" - "$T/base"
+[ "$RC" -eq 0 ] || fail "base declares another chain: exit=$RC want 0 ($OUT)"
+echo "$OUT" | grep -q '^WARN|SOLANAT|jsonrpc|fallback|dependency_invalid|' || fail "base declares another chain: no warning ($OUT)"
+rm -rf "$T/base/.github"
+echo "the base declaring another chain leaves a drop the base has too a warning: OK"
+
+BASE_REPORT="$(chains "$OTHER_FAILS")" run "$(chains "$FAILS")" - "$T/base"
+[ "$RC" -eq 1 ] || fail "base fails another chain: exit=$RC want 1 ($OUT)"
+BASE_REPORT="$(chains "$FAILS_REST")" run "$(chains "$FAILS_JSONRPC")" - "$T/base"
+[ "$RC" -eq 1 ] || fail "base fails another interface: exit=$RC want 1 ($OUT)"
+echo "a chain that doesn't boot fails, though another chain or another interface doesn't boot on the base: OK"
+
 run '{"error": "bundled spec files failed to load {files:bad.json}"}'
 [ "$RC" -eq 1 ] || fail "bundle: exit=$RC want 1 ($OUT)"
 echo "$OUT" | grep -q '^FAIL|||bundle||bundled spec files failed to load' || fail "bundle: no FAIL line ($OUT)"
