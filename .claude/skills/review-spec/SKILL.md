@@ -169,6 +169,46 @@ If `$ARGUMENTS[2]` was provided:
 3. Test chain-id verification
 4. Spot-check 2-3 representative APIs per category
 
+### Phase 10: Error rows audit (the `errors` section)
+
+**Run the router's validator on every review**, whether or not the spec under review has an `errors` section (MAG-5617: every changed spec). A spec with no section of its own still decides what the chains importing it serve, and their sections are checked against that: a parent that stops decoding, or stops serving an interface a child's rows name, fails the child's section. smart-router's `cmd/specvalidate` checks a section against the rules the router itself enforces: the strict schema, row and shape fields, ids, verdict names and their registered classes, the interfaces the spec serves, and imports. lava-specs has no copy of these rules, so build the validator from smart-router's main and record its commit in the report:
+
+```bash
+sv=$(mktemp -d)
+git clone -q --depth 1 https://github.com/Magma-Devs/smart-router "$sv/sr"
+git -C "$sv/sr" rev-parse --short HEAD    # the validator commit, for the report
+(cd "$sv/sr" && go build -o "$sv/specvalidate" ./cmd/specvalidate)
+"$sv/specvalidate" -json . <spec.json> [more.json ...]
+```
+
+- **Run it over the repo root, not one file.** A spec is checked together with its imports, and a spec whose imports weren't read fails `4.1/imports` (`dependency_invalid`). Running the validator on `celestia.json` alone fails that way, because COSMOSSDKFULL lives in another file. Pass `.` first, then each spec under review. For the same index, a path given later replaces an earlier one, so this also works for a candidate that isn't at the repo root.
+- **Exit status:** 0 means clean and 1 means findings. 2 is never a pass, and has two causes. A path that doesn't exist stops the run before anything is validated: stderr names it, stdout is empty, so fix the path and run again. A spec file that doesn't decode is named on stderr while the other files are still validated, so their findings print beside it; a spec under review that doesn't decode is CRITICAL, because the router can't load it at all. A file under review that holds no spec the router reads (no `proposal.specs`) is skipped without a word, and the run can still exit 0: check that `jq -r '.proposal.specs[].index' <spec.json>` lists each index under review.
+- **Each finding** is `{spec, item, rule, reason, detail}`. Keep the ones whose `spec` is an index in a file under review, or one that imports such an index, directly or through another import: a change to a parent can fail its children.
+- **Every kept finding is CRITICAL.** At boot the router runs the same validation, and a chain whose section fails gets the router's own rules instead of its rows, and so do the chains that import it (PRD §5.6, `smartrouter_spec_errors_section_dropped_total`). Report each finding with its `spec`, `item`, `rule` and `detail`, and under **Impact** name the chains that import the failing spec, directly or not: they lose its rows too, including the ones with no section of their own, which the validator's output doesn't list. A `4.1/imports` finding for an import that doesn't exist is worse: the router can't expand those chains, so they don't boot at all.
+- **Pre-existing findings:** smart-router's CI runs the same validator over lava-specs main (`lava-specs-chain-families.yml`, smart-router #871) on its own PRs, its main and nightly. It is not a required check and doesn't run when lava-specs merges, so main can carry a finding for up to a day. To check the base, extract it beside the clone, without touching the working tree (it may hold an uncommitted candidate), and run the validator over it. Use the PR's base branch in place of `origin/main` when it is another one:
+
+  ```bash
+  mkdir "$sv/base" && git archive origin/main | tar -x -C "$sv/base"
+  "$sv/specvalidate" -json "$sv/base"
+  ```
+
+  A finding the base shows too is pre-existing, but it stays CRITICAL.
+- **When it can't run** (no Go toolchain matching smart-router's `go.mod`, or no network for the clone), say so in the report, under its own heading, as a limitation. Never report the section as validated when the validator didn't run.
+
+The row audit below runs only when the spec or its base carries an `errors` section (smart-router's per-chain error classification, PRD on Magma-Devs/smart-router#661). The base is the same file on the branch the change goes into: `git show origin/main:<file>`, or the PR's base branch when reviewing a PR. A file that isn't there is new, and every row and shape in it is added. Compare the two by `id`, per spec entry (`.proposal.specs[].errors`: `rows`, `shapes`, `write_rows`, `inherit`), and compare the order of `rows` and `shapes` separately: the first one that matches wins, so a reorder is a change.
+
+The validator does not check items 1 to 4 below: whether a source is official and pinned to the node software, whether each matcher has a representative reply, product's approval, or production evidence. Those stay the reviewer's job.
+
+For every row and shape the change adds or edits (a disabling entry, `disabled: true`, carries only `id`, `disabled` and an optional `note`, so items 1 and 2 don't apply to it):
+
+1. **Source.** `source` links the official definition of the code, message or field: the node software's own repository, or the protocol specification it implements (PRD §4.4 allows node-software and protocol-spec origins), pinned to a tag or commit. A provider's or vendor's documentation, wording, code or field is never a source (rulebook R-0.2). A missing, unpinned or vendor source is CRITICAL. So is a matcher that holds a vendor's own code, wording or field, whatever its source (PRD invariant 8).
+2. **A reply per matcher.** Every `code`, `contains` and `regex`, every alternative of a regex, every `status`-only row (gRPC, or a bare HTTP 409) and every answer row has a representative reply the node software sends, quoted from the source or from a test or fixture in that repository. A shape's reply shows its `code`, `space` and `message` pointers resolving, and its `when` holding where it has one. Each reply names the node software and the version it came from: the versions checked, which live in the review evidence, not in the row. A matcher, regex alternative or shape with no reply is CRITICAL (PRD §4.4: CI requires one for each).
+
+For every change to the section, removals included:
+
+3. **Write verdicts need product.** These change the chain's write verdicts and need product's approval (Q229, PRD §8.1): a row that adds, changes or drops `write`; deleting, disabling or reordering a row that has `write`; an `inherit` change that drops or restores a parent's rows with `write`; any change to the spec's `write_rows`, deleting the section included. Report each CRITICAL until the change names that approval.
+4. **No production evidence in public.** A row's production example and its Lava-Guid belong in the change's private evidence. They never go in the spec, a commit or a PR description: lava-specs is public. Check the spec and, when reviewing a PR, its commits (`git log <base>..HEAD`) and description (`gh pr view <n> --json body`). A production reply or Lava-Guid in any of them is CRITICAL. The report names where it sits, never the value.
+
 ## Output
 
 Produce a gap report in markdown with:
@@ -176,6 +216,7 @@ Produce a gap report in markdown with:
 - **Evidence**: cite specific line numbers from the spec, API docs, and spec guide
 - **Impact**: explain what breaks or degrades if the gap is not fixed
 - **Cleanup findings**: every removed field reported by the Phase 0 guard, with the JSON path of each occurrence
+- **Error-row findings**: every Phase 10 finding, by row or shape `id`, and the base the change was compared against. This includes each `cmd/specvalidate` finding and the smart-router commit the validator was built from, or a statement that the validator did not run.
 
 Save the report to `$ARGUMENTS[3]` when it was given, otherwise to
 `docs/<CHAIN_NAME>/SPEC_REVIEW_GAPS.md`. Create the parent directory if needed.

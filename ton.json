@@ -611,7 +611,13 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.hash",
+                                        "parse_type": "BLOCK_HASH"
+                                    }
+                                ]
                             }
                         ],
                         "headers": [],
@@ -1462,7 +1468,29 @@
                                 "api_name": "/blocks"
                             }
                         ],
-                        "verifications": [],
+                        "verifications": [
+                            {
+                                "name": "chain-id",
+                                "parse_directive": {
+                                    "function_template": "/masterchainInfo",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0",
+                                            "last",
+                                            "global_id"
+                                        ],
+                                        "parser_func": "PARSE_CANONICAL"
+                                    },
+                                    "api_name": "/masterchainInfo"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "-239"
+                                    }
+                                ]
+                            }
+                        ],
                         "extensions": []
                     },
                     {
@@ -1705,7 +1733,16 @@
                             "add_on": ""
                         },
                         "apis": [],
-                        "verifications": []
+                        "verifications": [
+                            {
+                                "name": "chain-id",
+                                "values": [
+                                    {
+                                        "expected_value": "-3"
+                                    }
+                                ]
+                            }
+                        ]
                     },
                     {
                         "enabled": true,
