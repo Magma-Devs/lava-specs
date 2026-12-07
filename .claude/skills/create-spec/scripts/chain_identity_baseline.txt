@@ -27,11 +27,16 @@
 #
 # Kept on purpose: AVAX is the C/P/X umbrella for node-root URLs, AVALANCHEC
 # the C-chain-only spec for gateways that serve nothing else, and AVALANCHEP the
-# P-chain-only one. AVAX /P and AVALANCHEP /P ask the same staking asset ID.
+# P-chain-only one. AVAX /P and AVALANCHEP /P ask the same staking asset ID, and
+# AVAX /C/avax and AVALANCHEC /C/avax the same avax.getUTXOs address (MAG-5081).
 UNSEPARATED AVAX jsonrpc /C/rpc                # C/P/X umbrella for node-root URLs
 UNSEPARATED AVALANCHEC jsonrpc /C/rpc          # C-chain only, the same chain as AVAX /C/rpc
 UNSEPARATED AVAXT jsonrpc /C/rpc
 UNSEPARATED AVALANCHECT jsonrpc /C/rpc
+UNSEPARATED AVAX jsonrpc /C/avax               # C/P/X umbrella for node-root URLs
+UNSEPARATED AVALANCHEC jsonrpc /C/avax         # C-chain only, the same chain as AVAX /C/avax
+UNSEPARATED AVAXT jsonrpc /C/avax
+UNSEPARATED AVALANCHECT jsonrpc /C/avax
 UNSEPARATED AVAX jsonrpc /P                    # C/P/X umbrella for node-root URLs
 UNSEPARATED AVALANCHEP jsonrpc /P              # P-chain only, the same chain as AVAX /P
 UNSEPARATED AVAXT jsonrpc /P
@@ -49,10 +54,6 @@ UNIDENTIFIED KOIIT jsonrpc -
 # Endpoint shapes of chains that ARE identified elsewhere, where an endpoint
 # serving only this interface or path is not. Found by this guard.
 # Fix: MAG-5081.
-UNIDENTIFIED AVAX jsonrpc /C/avax
-UNIDENTIFIED AVAXT jsonrpc /C/avax
-UNIDENTIFIED AVALANCHEC jsonrpc /C/avax
-UNIDENTIFIED AVALANCHECT jsonrpc /C/avax
 UNIDENTIFIED HEDERAT rest -                    # its REST chain-id is Warning by design (MAG-3966)
 UNIDENTIFIED STRK jsonrpc /rpc/pathfinder/v0.1
 UNIDENTIFIED STRKS jsonrpc /rpc/pathfinder/v0.1
