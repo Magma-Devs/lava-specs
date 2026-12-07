@@ -262,19 +262,12 @@ jobs:
             exit 0
           fi
           # On a pull request: the specs in the changed files and every spec that imports one, at
-          # head and at base (a spec whose parent the change deletes imports it only at base), and
-          # every chain either side's declarations name, each compared with the base.
+          # head and at base (a spec whose parent the change deletes, moves or renames imports it only
+          # at base), and every chain either side's declarations name, each compared with the base.
           base=$(git rev-parse HEAD^1)
           mkdir -p "$RUNNER_TEMP/base"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/base"
-          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
-          {
-            xargs -r -a "$RUNNER_TEMP/changed.txt" bash "$SCRIPTS/affected_specs.sh" .
-            xargs -r -a "$RUNNER_TEMP/changed.txt" bash "$SCRIPTS/affected_specs.sh" "$RUNNER_TEMP/base"
-            for declared in .github/ci/bootmatrix/declared.json "$RUNNER_TEMP/base/.github/ci/bootmatrix/declared.json"; do
-              if [ -f "$declared" ]; then jq -r '.declared[]?.chain // empty' "$declared"; fi
-            done
-          } | sort -u > "$RUNNER_TEMP/chains.txt"
+          bash "$SCRIPTS/boot_matrix_scope.sh" . "$base" "$RUNNER_TEMP/base" > "$RUNNER_TEMP/chains.txt"
           echo "chains=$RUNNER_TEMP/chains.txt" >> "$GITHUB_OUTPUT"
           echo "base=$RUNNER_TEMP/base" >> "$GITHUB_OUTPUT"
           echo "chains this change reaches: $(wc -l < "$RUNNER_TEMP/chains.txt" | tr -d ' ')"
