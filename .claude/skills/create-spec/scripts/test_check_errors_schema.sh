@@ -70,6 +70,17 @@ set +e; OUT="$(python3 "$SCRIPT" "$T/schemas" "$T/catalog" 2>&1)"; RC=$?; set -e
 [ "$RC" -eq 1 ] && echo "$OUT" | grep -q '^FAIL|old.json|' || fail "no base: exit=$RC ($OUT)"
 echo "with the base, a finding it has too is a warning and a new one fails; without it, every one fails: OK"
 
+# A row inserted above the base's finding moves its pointer, not the finding (MAG-6081).
+rm -f "$T/catalog/new.json"
+spec OLD '{"schema_version": 1, "rows": [{"id": "old.first"}, {"id": "Old.Row"}]}' > "$T/catalog/old.json"
+set +e; OUT="$(python3 "$SCRIPT" "$T/schemas" "$T/catalog" "$T/base" 2>&1)"; RC=$?; set -e
+[ "$RC" -eq 0 ] && echo "$OUT" | grep -q '^WARN|old.json|OLD|/rows/1/id|' || fail "row inserted above: exit=$RC ($OUT)"
+spec OLD '{"schema_version": 1, "rows": [{"id": "Bad.First"}, {"id": "Old.Row"}]}' > "$T/catalog/old.json"
+set +e; OUT="$(python3 "$SCRIPT" "$T/schemas" "$T/catalog" "$T/base" 2>&1)"; RC=$?; set -e
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q '^FAIL|old.json|OLD|/rows/0/id|' && echo "$OUT" | grep -q '^WARN|old.json|OLD|/rows/1/id|' \
+  || fail "bad row inserted above: exit=$RC ($OUT)"
+echo "a row's finding is matched by the row's id: one inserted above it leaves it a warning, and fails only itself: OK"
+
 set +e; python3 "$SCRIPT" "$T/none" "$T/catalog" >/dev/null 2>&1; rc=$?; set -e
 [ "$rc" -eq 2 ] || fail "usage: exit=$rc want 2"
 echo "usage: OK"

@@ -7,8 +7,11 @@
 #   check_errors_approvals.sh needs <base-dir> <head-dir> [<changed-path>...]
 #       Prints one line per reason a role must approve: role|spec|item|reason. For every spec in a
 #       changed root spec file, base against head:
-#         rnd           a verdict name no section on base uses; a row's class or reason changed;
-#                       any change to the shapes (added, removed, changed or reordered);
+#         rnd           a verdict name no section on base uses; a row's class or reason changed,
+#                       a renamed row's included (an id only the head has, paired with one only
+#                       the base has that reads the same replies: every key but id, error,
+#                       class, reason, write, source and note equal); any change to the shapes
+#                       (added, removed, changed or reordered);
 #         product       a row's `write` changed (a new row giving one, a removed row that gave
 #                       one); the section's `write_rows` changed;
 #         write_safety  any change to a row that can read a stateful api (scope `both` or
@@ -93,6 +96,9 @@ needs() {
         def reason($r): if ($r.class // null) == "C2" then ($r.reason // "invalid") else ($r.reason // null) end;
         def write($r): if $r == null or ($r.disabled // false) or scope($r) == "read" then "may_have_run" else ($r.write // "may_have_run") end;
         def stateful($r): $r != null and (($r.disabled // false) or scope($r) != "read");
+        # What a row reads: a renamed row keeps it (MAG-6081).
+        def reads($r): $r | del(.id, .error, .class, .reason, .write, .source, .note) | canon;
+        def verdict($r): "\($r.class // "none")/\(reason($r) // "none")";
         # `//` treats false like null, so an explicit "inherit": false needs its own test.
         def inherits($s): ($s.inherit | if . == false then false else true end);
         def sectioned($g; $roots):
@@ -108,6 +114,8 @@ needs() {
         def all_roles($why): "rnd|\($spec)||\($why)", "product|\($spec)||\($why)", "write_safety|\($spec)||\($why)";
         byid(rows($b)) as $was | byid(rows($h)) as $now
         | ([$was, $now] | map(keys) | add | unique) as $ids
+        | ([$ids[] | select($was[.] != null and $now[.] == null and (($was[.].disabled // false) | not))]) as $gone
+        | ([$ids[] | select($now[.] != null and $was[.] == null and (($now[.].disabled // false) | not))]) as $added
         | ([rows($b)[].id | select($now[.] != null)]) as $order_was
         | ([rows($h)[].id | select($was[.] != null)]) as $order_now
         | ((shapes($b) | canon) != (shapes($h) | canon)) as $shapes_changed
@@ -117,6 +125,9 @@ needs() {
             ($ids[] as $id | select($was[$id] != null and $now[$id] != null)
               | select(($was[$id].class // null) != ($now[$id].class // null) or reason($was[$id]) != reason($now[$id]))
               | "rnd|\($spec)|\($id)|class or reason \($was[$id].class // "none")/\(reason($was[$id]) // "none") -> \($now[$id].class // "none")/\(reason($now[$id]) // "none")"),
+            ($added[] as $to | $gone[] as $from
+              | select(reads($was[$from]) == reads($now[$to]) and verdict($was[$from]) != verdict($now[$to]))
+              | "rnd|\($spec)|\($to)|renamed from \($from), class or reason \(verdict($was[$from])) -> \(verdict($now[$to]))"),
             (if $shapes_changed then "rnd|\($spec)||the shapes change" else empty end),
             (if ((($b.write_rows // []) | sort) != (($h.write_rows // []) | sort))
                then "product|\($spec)||write_rows \($b.write_rows // [] | tojson) -> \($h.write_rows // [] | tojson)" else empty end),

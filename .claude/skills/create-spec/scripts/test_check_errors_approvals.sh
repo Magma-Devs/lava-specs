@@ -41,6 +41,15 @@ needs '(.rows[] | select(.id == "demo.bad_params") | .reason) = "invalid"'
 hasnt rnd "C2's default reason written out"
 echo "a reason change needs R&D; writing out C2's default reason does not: OK"
 
+needs '.rows |= map(if .id == "demo.read" then .id = "demo.read_renamed" | .class = "C1" | del(.reason) else . end)'
+has rnd demo.read_renamed "renamed row, class changed"
+echo "$NEEDS" | grep -q '^rnd|DEMO|demo.read_renamed|renamed from demo.read, class or reason C3/not_found -> C1/none$' || fail "renamed row: wrong line ($NEEDS)"
+needs '.rows |= map(if .id == "demo.read" then .id = "demo.read_renamed" else . end)'
+[ -z "$NEEDS" ] || fail "renamed read row, same class: $NEEDS"
+needs '.rows |= map(if .id == "demo.bad_params" then .id = "demo.params" | .reason = "over_limit" else . end)'
+has rnd demo.params "renamed row, reason changed"
+echo "a renamed row whose class or reason changes needs R&D (MAG-6081); a rename alone does not: OK"
+
 needs '.shapes[0].code = "/error/code"'
 has rnd "" "shape"; has write_safety "" "shape"
 echo "a shape change needs R&D and write-safety: OK"

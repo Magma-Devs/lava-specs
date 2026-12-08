@@ -25,16 +25,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # main's ruleset (.github/rulesets/main.json) requires this check by its name: it runs the
+  # test of check_required_checks.py, the guard that no other required check can be skipped.
   guard-scripts-tests:
     name: guard script self-tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       # check_errors_schema.py validates Draft 2020-12; its test needs jsonschema.
+      # check_required_checks.py reads the workflows; its test needs PyYAML.
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install --quiet 'jsonschema>=4.18,<5'
+      - run: python -m pip install --quiet 'jsonschema>=4.18,<5' 'pyyaml>=6,<7'
       - name: Run the guard test suites
         run: |
           rc=0
