@@ -196,6 +196,9 @@ jobs:
           # the raw inputs. Every index in the catalog is [A-Z0-9].
           mainnet_index=$(printf '%s' "$MAINNET_INDEX_IN" | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]')
           testnet_index=$(printf '%s' "${TESTNET_INDEX:-}" | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]')
+          # update and add_collection ignore the testnet index, so a value left in
+          # it must not fail their run.
+          case "$mode" in update|add_collection) testnet_index="" ;; esac
           for idx in "$mainnet_index" "$testnet_index"; do
             if [ -n "$idx" ] && ! printf '%s' "$idx" | LC_ALL=C grep -qE '^[A-Z0-9]+$'; then
               echo "::error::spec index '$idx' must be letters and digits only (e.g. IOTA, IOTAT)."
