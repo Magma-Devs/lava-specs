@@ -21,8 +21,9 @@
 #       `inheritance_apis` entry of a collection must still be there.
 #
 #   check_apis_kept.sh --fix-pass
-#       Run at the root of a checkout whose working tree holds an uncommitted fix pass over
-#       HEAD (the PR's head). Every root *.json the working tree modified or deleted is
+#       Run in a checkout whose working tree holds an uncommitted fix pass over HEAD (the
+#       PR's head), from its top or any directory below it. Every root *.json the working
+#       tree modified or deleted is
 #       checked against its HEAD copy, and a deleted file counts as one that declares no
 #       API. A root JSON the fix pass created had nothing to lose. An API the PR's own
 #       commits removed is already gone at HEAD, so it is not this guard's concern. Under
@@ -145,6 +146,11 @@ report() {
 if [[ "$1" == "--fix-pass" ]]; then
   [[ $# -eq 1 ]] || usage
   git rev-parse --verify --quiet HEAD >/dev/null || { echo "not a git checkout with a HEAD" >&2; exit 2; }
+  # The pathspec below is relative to the current directory, and git prints the paths it finds
+  # relative to the top. Run from a subdirectory, it would list no root spec and pass a fix pass
+  # that deleted an API, so every git call here runs from the top of the checkout.
+  top=$(git rev-parse --show-toplevel) || { echo "cannot find the top of the checkout" >&2; exit 2; }
+  cd "$top" || { echo "cannot enter $top" >&2; exit 2; }
   echo '{"proposal":{"specs":[]}}' > "$T/empty.json"
   changed=$(git diff --name-only HEAD -- ':(glob)*.json') || { echo "git diff failed" >&2; exit 2; }
   while IFS= read -r f; do

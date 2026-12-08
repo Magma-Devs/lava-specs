@@ -204,6 +204,13 @@ echo "$OUT" | grep -qF 'api-removed|ton.json|TON|rest GET /v2 (add_on: none)|API
 echo "$OUT" | grep -qF '::error file=ton.json::spec TON, rest GET /v2 (add_on: none): the fix pass deleted API "/shards"' \
   || fail "fixpass-delete: want an annotation on ton.json ($OUT)"
 echo "fixpass-delete: OK"
+
+# 11b) the same fix pass, checked from a subdirectory: the root spec is still found, FAIL
+set +e; OUT="$(cd "$R/docs" && bash "$SCRIPT" --fix-pass 2>&1)"; RC=$?; set -e
+[ "$RC" -eq 1 ] || fail "fixpass-subdir: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -qF 'api-removed|ton.json|TON|rest GET /v2 (add_on: none)|API "/shards"' \
+  || fail "fixpass-subdir: the row must name the root file ($OUT)"
+echo "fixpass-subdir: OK"
 g checkout -q -- .
 
 # 12) the fix pass deletes the spec file: every API in it, FAIL
