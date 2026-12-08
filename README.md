@@ -69,7 +69,7 @@ Four skills build and maintain chain specs. Each is a slash command in Claude Co
   /create-spec Iota   IOTA      IOTAT
   #            name   mainnet   testnet  [+ free-text: docs/RPC URLs, inheritance hints]
   ```
-- Asks you for: chain name, mainnet index, testnet index (required); docs URL, RPC URLs, inheritance hint (optional — it researches these if omitted).
+- Asks you for: chain name and mainnet index (required); the testnet index only when the chain has a public testnet (without one the spec ships its mainnet entry alone, so don't invent an index); docs URL, RPC URLs, inheritance hint (optional — it researches these if omitted).
 - If a spec for that mainnet index already exists it asks which mode to run — it finds the file by the index it CONTAINS, so a legacy name (`ETH1` lives in `ethereum.json`) resolves correctly:
 
   | Mode | Touches | Use when |
@@ -133,7 +133,7 @@ reviews it automatically.
 
 Two workflows automate the same pipeline headless:
 
-- **Create Spec** (`create_spec.yml`) — Actions tab → "Create Spec" → Run workflow. Inputs: `chain_name`, `chain_mainnet_index`, `chain_testnet_index`, `additional_data` (docs/node URLs, hints). Runs phases 1–7 and opens a PR.
+- **Create Spec** (`create_spec.yml`) — Actions tab → "Create Spec" → Run workflow. Inputs: `chain_name`, `chain_mainnet_index`, `chain_testnet_index` (leave it empty for a chain with no public testnet; `add_testnet` requires it), `additional_data` (docs/node URLs, hints). Runs phases 1–7 and opens a PR.
 - **Spec Pipeline** (`spec_pipeline.yml`) — fires automatically when that PR opens (boot/probe → review → fix → final, phases 8–11).
 
 Both workflows run the removed-field guard (`check_unused_fields.sh`, strict) as a hard gate: **Create Spec** checks the freshly written spec before it commits/opens the PR, and **Spec Pipeline** checks the PR's spec after the Phase-10 fix pass before it commits — either fails the run if any of the 15 removed fields is present.
