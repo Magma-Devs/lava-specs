@@ -5,7 +5,9 @@
                 "index": "FVM",
                 "name": "Filecoin Mainnet",
                 "enabled": true,
-                "imports": ["ETH1"],
+                "imports": [
+                    "ETH1"
+                ],
                 "block_distance_for_finalized_data": 5,
                 "blocks_in_finalization_proof": 3,
                 "average_block_time": 30000,
@@ -60,7 +62,7 @@
                                     "parser_func": "PARSE_BY_ARG"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -378,13 +380,13 @@
                             },
                             {
                                 "name": "Filecoin.EthCall",
-                                 "block_parsing": {
+                                "block_parsing": {
                                     "parser_arg": [
                                         "1"
                                     ],
                                     "parser_func": "PARSE_BY_ARG"
                                 },
-                                "compute_units": 10,
+                                "compute_units": 20,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
@@ -595,7 +597,7 @@
                                     ],
                                     "parser_func": "PARSE_CANONICAL"
                                 },
-                                "compute_units": 10,
+                                "compute_units": 80,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
@@ -616,7 +618,7 @@
                                     "deterministic": true,
                                     "stateful": 0
                                 }
-                            }, 
+                            },
                             {
                                 "name": "Filecoin.EthGetStorageAt",
                                 "block_parsing": {
@@ -827,7 +829,8 @@
                                     "deterministic": false,
                                     "stateful": 1,
                                     "hanging_api": true
-                                }
+                                },
+                                "timeout_ms": 10000
                             },
                             {
                                 "name": "Filecoin.EthSubscribe",
@@ -867,7 +870,7 @@
                                     ],
                                     "parser_func": "PARSE_BY_ARG"
                                 },
-                                "compute_units": 10,
+                                "compute_units": 200,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
@@ -883,7 +886,7 @@
                                     ],
                                     "parser_func": "PARSE_CANONICAL"
                                 },
-                                "compute_units": 10,
+                                "compute_units": 200,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
@@ -898,7 +901,7 @@
                                     ],
                                     "parser_func": "DEFAULT"
                                 },
-                                "compute_units": 10,
+                                "compute_units": 500,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
@@ -913,7 +916,7 @@
                                     ],
                                     "parser_func": "PARSE_BY_ARG"
                                 },
-                                "compute_units": 10,
+                                "compute_units": 200,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
@@ -973,7 +976,7 @@
                                     ],
                                     "parser_func": "DEFAULT"
                                 },
-                                "compute_units": 10,
+                                "compute_units": 80,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
@@ -1288,7 +1291,7 @@
                                     ],
                                     "parser_func": "DEFAULT"
                                 },
-                                "compute_units": 10,
+                                "compute_units": 100,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
@@ -1333,7 +1336,7 @@
                                     ],
                                     "parser_func": "PARSE_BY_ARG"
                                 },
-                                "compute_units": 10,
+                                "compute_units": 500,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
@@ -1348,7 +1351,7 @@
                                     ],
                                     "parser_func": "DEFAULT"
                                 },
-                                "compute_units": 10,
+                                "compute_units": 500,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
@@ -2038,7 +2041,7 @@
                                     ],
                                     "parser_func": "DEFAULT"
                                 },
-                                "compute_units": 10,
+                                "compute_units": 100,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
@@ -2344,6 +2347,412 @@
                                     "deterministic": false,
                                     "stateful": 0
                                 }
+                            },
+                            {
+                                "name": "Filecoin.ChainGetFinalizedTipSet",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.F3GetCertificate",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.F3GetLatestCertificate",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.F3GetPowerTableByInstance",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.F3GetManifest",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.F3GetProgress",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.F3IsRunning",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.F3ListParticipants",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.F3GetECPowerTable",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.F3GetF3PowerTable",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.EthBaseFee",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_baseFee",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.EthGetBlockReceiptsLimited",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.EthGetTransactionReceiptLimited",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.StateGetAllAllocations",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.StateSectorPreCommitInfo",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.StateMinerInitialPledgeForSector",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.StateGetAllocationIdForPendingDeal",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.StateGetID",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.StateMarketProposalPending",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.StateMinerCreationDeposit",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.SubscribeActorEventsRaw",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 1000,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "Filecoin.MpoolSub",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 1000,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "trace_block",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "trace_transaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "trace_filter",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "fromBlock"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "trace_replayBlockTransactions",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 500,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
                             }
                         ],
                         "headers": [],
@@ -2359,6 +2768,14 @@
                             {
                                 "function_tag": "SUBSCRIBE",
                                 "api_name": "Filecoin.ChainNotify"
+                            },
+                            {
+                                "function_tag": "SUBSCRIBE",
+                                "api_name": "Filecoin.SubscribeActorEventsRaw"
+                            },
+                            {
+                                "function_tag": "SUBSCRIBE",
+                                "api_name": "Filecoin.MpoolSub"
                             }
                         ],
                         "verifications": [
@@ -2371,19 +2788,19 @@
                                 ]
                             },
                             {
-                              "name": "pruning",
-                              "parse_directive": {
-                                "function_tag": "GET_BLOCK_BY_NUM"
+                                "name": "pruning",
+                                "parse_directive": {
+                                    "function_tag": "GET_BLOCK_BY_NUM"
                                 },
-                              "values": [
-                                {
-                                  "latest_distance": 2880
-                                },
-                                {
-                                  "extension": "archive",
-                                  "expected_value": "1"
-                                }
-                              ]
+                                "values": [
+                                    {
+                                        "latest_distance": 2000
+                                    },
+                                    {
+                                        "extension": "archive",
+                                        "expected_value": "1"
+                                    }
+                                ]
                             }
                         ],
                         "extensions": [
@@ -2391,12 +2808,586 @@
                                 "name": "archive",
                                 "cu_multiplier": 5,
                                 "rule": {
-                                    "block": 2840
+                                    "block": 2000
                                 }
                             }
                         ]
-                    }                    
-                ]
+                    },
+                    {
+                        "enabled": false,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "",
+                            "type": "POST",
+                            "add_on": "debug"
+                        },
+                        "apis": [
+                            {
+                                "name": "debug_getBadBlocks",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_getRawBlock",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_getRawHeader",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_getRawReceipts",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_getRawTransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_storageRangeAt",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_traceBlock",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_traceBlockByHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_traceBlockByNumber",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_traceCall",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_traceTransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "enabled",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"debug_getRawHeader\",\"params\":[\"latest\"],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0"
+                                        ],
+                                        "parser_func": "PARSE_BY_ARG",
+                                        "encoding": "hex"
+                                    },
+                                    "api_name": "debug_getRawHeader"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "*"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": []
+                    },
+                    {
+                        "enabled": false,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "",
+                            "type": "POST",
+                            "add_on": "bundler"
+                        },
+                        "apis": [
+                            {
+                                "name": "eth_sendUserOperation",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_estimateUserOperationGas",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getUserOperationByHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getUserOperationReceipt",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_supportedEntryPoints",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "bundler",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"eth_supportedEntryPoints\",\"params\":[],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0"
+                                        ],
+                                        "parser_func": "PARSE_BY_ARG"
+                                    },
+                                    "api_name": "eth_supportedEntryPoints"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "*"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": []
+                    },
+                    {
+                        "enabled": false,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "",
+                            "type": "POST",
+                            "add_on": "trace"
+                        },
+                        "apis": [
+                            {
+                                "name": "trace_call",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "trace_get",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "trace_rawTransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "trace_replayTransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "trace",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"trace_call\",\"params\":[{},[\"trace\"],\"latest\"],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0"
+                                        ],
+                                        "parser_func": "PARSE_BY_ARG"
+                                    },
+                                    "api_name": "trace_call"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "*"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": []
+                    }
+                ],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "evm.event_index_incomplete",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_getTransactionReceipt",
+                                "eth_getBlockReceipts"
+                            ],
+                            "error": "CHAIN_DATA_NOT_AVAILABLE",
+                            "contains": "failed to get events for filter from chain indexer",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/node/impl/eth/utils.go#L550-L555 ; https://github.com/filecoin-project/lotus/blob/v1.39.1/node/impl/eth/events.go#L339-L348 ; https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/index/events.go#L838 ; https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/index/interface.go#L19",
+                            "note": "Changed behaviour, requested item 1: before v1.36.3 Lotus returned a successful receipt with an empty logs array while the transaction's events were still being indexed (a partial answer dressed as success); since v1.36.3 (carried into v1.39.1) the call now fails with this error until event indexing for that tipset completes. No custom RPC code registers this error type, so go-jsonrpc's createError() falls back to its generic code 1 (go-jsonrpc/handler.go createError, default ErrorCode=1) -- the code is not Lotus-distinctive, only the message text is, hence the contains-only matcher. First use of CHAIN_DATA_NOT_AVAILABLE in lava-specs; no existing row confirms its meaning, so treat as a reviewer-check item."
+                        },
+                        {
+                            "id": "evm.null_round",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_getBlockByNumber",
+                                "eth_getBlockTransactionCountByNumber",
+                                "eth_getBlockReceipts"
+                            ],
+                            "error": "CHAIN_EVM_NULL_ROUND",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "code": 12,
+                            "contains": "requested epoch was a null round",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/api/api_errors.go#L22-L33 (code = jsonrpc.FirstUserCode+10 = 12) ; https://github.com/filecoin-project/lotus/blob/v1.39.1/api/api_errors.go#L233-L249 (NewErrNullRound, Error()) ; https://github.com/filecoin-project/lotus/blob/v1.39.1/node/impl/eth/tipsetresolver.go#L197-L202",
+                            "note": "Filecoin-specific: an epoch with no block (a 'null round') is a chain-wide fact every honest Lotus node agrees on, so C2/invalid, not C3. Returned unwrapped by the eth-layer specifically to preserve the typed error (see the 'don't wrap, to preserve ErrNullRound' comments at transaction.go L108, L116, L127)."
+                        },
+                        {
+                            "id": "evm.module_disabled",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_getTransactionReceipt",
+                                "eth_getLogs",
+                                "eth_getBlockReceipts",
+                                "eth_sendRawTransaction",
+                                "eth_call"
+                            ],
+                            "error": "NODE_METHOD_NOT_SUPPORTED",
+                            "regex": "module disabled, enable with Fevm\\.EnableEthRPC|chain indexer is disabled; please enable the ChainIndexer",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/node/impl/eth/api.go#L25-L26",
+                            "note": "Operator config, not every node: Fevm.EnableEthRPC and the ChainIndexer are both off by default on a stock Lotus install and are commonly disabled on SP-focused nodes that don't serve the Eth RPC surface; another provider may have them on. Matches the router's own description of NODE_METHOD_NOT_SUPPORTED exactly, though lava-specs has no prior row naming it."
+                        },
+                        {
+                            "id": "evm.account_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "Filecoin.StateLookupID"
+                            ],
+                            "error": "CHAIN_ACCOUNT_NOT_FOUND",
+                            "code": 11,
+                            "contains": "actor not found",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/node/impl/full/state.go#L485-L497 ; https://github.com/filecoin-project/lotus/blob/v1.39.1/api/api_errors.go#L32 (EActorNotFound = FirstUserCode+9 = 11) ; https://github.com/filecoin-project/lotus/blob/v1.39.1/api/api_errors.go#L146-L149 (Error() = \"actor not found\") ; https://github.com/filecoin-project/lotus/blob/v1.39.1/node/rpc.go#L116 (api.RPCErrors wired in with jsonrpc.WithServerErrors)",
+                            "note": "Confirmed registered type (RPCErrors.Register(EActorNotFound, ...)), returned unwrapped, so code 11 reaches the wire exactly. CHAIN_ACCOUNT_NOT_FOUND already has lava-specs precedent (cosmossdk.account_not_found rows in celestia.json, cosmossdk.json, evmos.json, sei.json, thorchain.json, tsc.json)."
+                        },
+                        {
+                            "id": "evm.state_fork_unavailable",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_call",
+                                "eth_getBalance",
+                                "eth_getStorageAt",
+                                "eth_getTransactionCount",
+                                "Filecoin.StateCall",
+                                "Filecoin.StateGetActor"
+                            ],
+                            "error": "CHAIN_STATE_PRUNED",
+                            "code": -32002,
+                            "contains": "refusing explicit call due to state fork",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/api/api_errors.go#L48-L50 (EResourceUnavailable = -32002, EIP-1474) ; https://github.com/filecoin-project/lotus/blob/v1.39.1/api/api_errors.go#L396-L425 (ReasonExpensiveFork, NewErrExpensiveFork) ; https://github.com/filecoin-project/lotus/blob/v1.39.1/node/impl/eth/tipsetresolver.go#L256-L271 (tipSetAtHeight returns an unwrapped *api.ErrResourceUnavailable)",
+                            "note": "An explicit historical call that lands exactly on a network-version state-migration epoch, where recomputing that historical state on demand would be too expensive. CHAIN_STATE_PRUNED already has lava-specs precedent (solana.block_cleaned_up in solana.json) for 'this node doesn't hold/won't recompute that historical state'. -32002 is the shared EIP-1474 'resource unavailable' code -- do not match on code alone, it collides with evm.height_index_cold below; the fixed message text is what's distinctive."
+                        },
+                        {
+                            "id": "evm.height_index_cold",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_getBlockByNumber",
+                                "eth_getBlockReceipts",
+                                "eth_getTransactionByHash"
+                            ],
+                            "error": "NODE_SYNCING",
+                            "code": -32002,
+                            "contains": "node is still indexing chain heights",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/api/api_errors.go#L48-L50 ; https://github.com/filecoin-project/lotus/blob/v1.39.1/api/api_errors.go#L401-L403 (ReasonHeightIndexCold) ; https://github.com/filecoin-project/lotus/blob/v1.39.1/api/api_errors.go#L427-L437 (NewErrHeightIndexCold) ; https://github.com/filecoin-project/lotus/blob/v1.39.1/node/impl/eth/tipsetresolver.go#L256-L271",
+                            "note": "The node's own height index (separate from chain sync) hasn't caught up to the requested epoch yet; retry, or another provider whose index is further along may serve it. NODE_SYNCING already has lava-specs precedent (xrp.not_synced in ripple.json) for 'this node hasn't caught up yet'."
+                        },
+                        {
+                            "id": "evm.nonce_too_low",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "Filecoin.MpoolBatchPush",
+                                "eth_sendRawTransaction"
+                            ],
+                            "error": "CHAIN_NONCE_TOO_LOW",
+                            "contains": "message nonce too low",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L77 ; https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L791 ; https://github.com/filecoin-project/lotus/blob/v1.39.1/node/impl/eth/send.go#L34-L58 (eth_sendRawTransaction forwards MpoolPush's error unwrapped)",
+                            "note": "CHAIN_NONCE_TOO_LOW already has lava-specs precedent (xrp.tef_past_seq in ripple.json)."
+                        },
+                        {
+                            "id": "evm.nonce_gap",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "Filecoin.MpoolBatchPush",
+                                "eth_sendRawTransaction"
+                            ],
+                            "error": "CHAIN_NONCE_TOO_HIGH",
+                            "contains": "unfulfilled nonce gap",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L88 ; https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L265-L267",
+                            "note": "CHAIN_NONCE_TOO_HIGH already has lava-specs precedent (xrp.ter_pre_seq in ripple.json)."
+                        },
+                        {
+                            "id": "evm.insufficient_funds",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "Filecoin.MpoolBatchPush",
+                                "eth_sendRawTransaction"
+                            ],
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "contains": "not enough funds to execute transaction",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L81 ; https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L869-L870",
+                            "note": "No prior lava-specs row names CHAIN_INSUFFICIENT_FUNDS; Description (\"Insufficient funds for transfer/gas\") matches exactly."
+                        },
+                        {
+                            "id": "evm.gas_fee_cap_too_low",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "Filecoin.MpoolBatchPush",
+                                "eth_sendRawTransaction"
+                            ],
+                            "error": "CHAIN_MAX_FEE_BELOW_BASE",
+                            "contains": "gas fee cap too low",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L79 ; https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L769-L770",
+                            "note": "No prior lava-specs row names CHAIN_MAX_FEE_BELOW_BASE; Description (\"Max fee per gas below base fee\") matches exactly."
+                        },
+                        {
+                            "id": "evm.message_too_big",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "Filecoin.MpoolBatchPush",
+                                "eth_sendRawTransaction"
+                            ],
+                            "error": "CHAIN_TX_TOO_LARGE",
+                            "contains": "mpool message too large",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L68 (MaxMessageSize = 64KiB) ; https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L753",
+                            "note": "CHAIN_TX_TOO_LARGE has no Class in error_codes.go, so the router owns its class: a row naming it gives no class or reason. cmd/specvalidate rejects one here (rule 4.1/class), and the router would drop this spec's whole errors section."
+                        },
+                        {
+                            "id": "evm.value_exceeds_supply",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "Filecoin.MpoolBatchPush",
+                                "eth_sendRawTransaction"
+                            ],
+                            "error": "CHAIN_EVM_VALUE_EXCEEDS_SUPPLY",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "contains": "cannot send more filecoin than will ever exist",
+                            "source": "https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L75 ; https://github.com/filecoin-project/lotus/blob/v1.39.1/chain/messagepool/messagepool.go#L766",
+                            "note": "No router-owned verdict matches 'value exceeds total circulating/possible FIL supply', so this mints a chain verdict. Token is EVM (see inherited_mismatch note below) even though the check is Filecoin-native, not EVM-native."
+                        }
+                    ]
+                }
             },
             {
                 "index": "FVMT",
