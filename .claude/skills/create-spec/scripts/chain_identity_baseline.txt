@@ -1,0 +1,62 @@
+# Chain-identity findings already on `main`.
+#
+# A row here is a DEBT RECORD, not an exemption: it says "known, ticketed, not a
+# regression introduced by this PR". Fixing the spec is what removes the row.
+# Adding a row for a NEW finding defeats the guard — fix it instead, unless two
+# specs describe one network on purpose, and then say so next to the row. See
+# check_chain_identity.sh.
+#
+# Format: <KIND> <INDEX> <interface> <internal_path, or - for none> [TEMPORARY]
+#
+#   UNSEPARATED   every identity check on that endpoint is answered the same way
+#                 by a node of another catalogue chain (the guard prints which)
+#   UNIDENTIFIED  no Fail-severity check on that endpoint compares a value
+#
+# A row the catalogue no longer produces is STALE and FAILS the guard — delete
+# it. That is deliberate: a stale row would silently re-permit the finding if
+# the fix were ever reverted, so the ledger cleans itself. The `TEMPORARY` token
+# is the one exception, for a fix already in flight on another branch: a stale
+# TEMPORARY row is reported loudly but does not fail.
+#
+# Established 2026-10-14 by running the guard against main at 1a12b8c (MAG-2850).
+
+# ---------------------------------------------------------------------------
+# One network under two specs. No other chain's data can get in, but a router
+# built with the wrong spec of the pair expects interfaces the provider may not
+# serve. Decided in MAG-2850 (comment 30372).
+#
+# Kept on purpose: AVAX is the C/P/X umbrella for node-root URLs, AVALANCHEC
+# the C-chain-only spec for gateways that serve nothing else, and AVALANCHEP the
+# P-chain-only one. AVAX /P and AVALANCHEP /P ask the same staking asset ID.
+UNSEPARATED AVAX jsonrpc /C/rpc                # C/P/X umbrella for node-root URLs
+UNSEPARATED AVALANCHEC jsonrpc /C/rpc          # C-chain only, the same chain as AVAX /C/rpc
+UNSEPARATED AVAXT jsonrpc /C/rpc
+UNSEPARATED AVALANCHECT jsonrpc /C/rpc
+UNSEPARATED AVAX jsonrpc /P                    # C/P/X umbrella for node-root URLs
+UNSEPARATED AVALANCHEP jsonrpc /P              # P-chain only, the same chain as AVAX /P
+UNSEPARATED AVAXT jsonrpc /P
+UNSEPARATED AVALANCHEPT jsonrpc /P
+
+# ---------------------------------------------------------------------------
+# KOII has no identity check: it imports SOLANA and overrides SOLANA's chain-id
+# (getGenesisHash) with `*`, because no public Koii endpoint answers, so its
+# genesis hash is unknown. A node of any chain passes as KOII or KOIIT.
+# Fix: MAG-5070 — set KOII's and KOIIT's genesis hash once an endpoint is found.
+UNIDENTIFIED KOII jsonrpc -
+UNIDENTIFIED KOIIT jsonrpc -
+
+# ---------------------------------------------------------------------------
+# Endpoint shapes of chains that ARE identified elsewhere, where an endpoint
+# serving only this interface or path is not. Found by this guard.
+# Fix: MAG-5081.
+UNIDENTIFIED AVAX jsonrpc /C/avax
+UNIDENTIFIED AVAXT jsonrpc /C/avax
+UNIDENTIFIED AVALANCHEC jsonrpc /C/avax
+UNIDENTIFIED AVALANCHECT jsonrpc /C/avax
+UNIDENTIFIED HEDERAT rest -                    # its REST chain-id is Warning by design (MAG-3966)
+UNIDENTIFIED STRK jsonrpc /rpc/pathfinder/v0.1
+UNIDENTIFIED STRKS jsonrpc /rpc/pathfinder/v0.1
+
+# ---------------------------------------------------------------------------
+# Not a chain: a multi-chain data API with no network of its own to identify.
+UNIDENTIFIED MORALIS rest -

@@ -30,6 +30,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # check_errors_schema.py validates Draft 2020-12; its test needs jsonschema.
+      # check_required_checks.py reads the workflows; its test needs PyYAML.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet 'jsonschema>=4.18,<5' 'pyyaml>=6,<7'
       - name: Run the guard test suites
         run: |
           rc=0
@@ -59,8 +65,10 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
+          # compatibility.json (schema_version -> min_router) is the one root
+          # JSON that is not a spec.
           git diff --name-only --diff-filter=d "$BASE" "$HEAD" \
-            | grep -E '^[^/]+\.json$' > /tmp/changed_specs.txt || true
+            | grep -E '^[^/]+\.json$' | grep -vx 'compatibility.json' > /tmp/changed_specs.txt || true
           n=$(wc -l < /tmp/changed_specs.txt | tr -d ' ')
           echo "count=$n" >> "$GITHUB_OUTPUT"
           echo "changed root specs ($n):"; cat /tmp/changed_specs.txt
@@ -76,6 +84,21 @@ jobs:
             echo "::endgroup::"
           done < /tmp/changed_specs.txt
           exit $rc
+
+  chain-identity:
+    name: every spec can reject another chain's node
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Catalogue-wide, unlike the two jobs around it, and on every PR: one
+      # spec's identity checks only mean something against every other spec's
+      # answers, so a PR that adds or changes ANY spec can make an untouched one
+      # ambiguous. The baseline carries the debt already on main, so a PR
+      # answers only for what it changes — and a PR that fixes a baselined spec
+      # must delete its row (a stale row fails).
+      - name: Check every enabled spec's identity checks
+        run: bash .claude/skills/create-spec/scripts/check_chain_identity.sh
 
   disabled-count:
     name: disabled set matches the body
@@ -93,8 +116,10 @@ jobs:
         run: |
           # Specs live flat at the repo root as <chain>.json. Anything else in
           # the PR (skill scripts, workflows, docs) is not a spec change.
+          # compatibility.json (schema_version -> min_router) is the one root
+          # JSON that is not a spec.
           git diff --name-only --diff-filter=d "$BASE" "$HEAD" \
-            | grep -E '^[^/]+\.json$' > /tmp/changed_specs.txt || true
+            | grep -E '^[^/]+\.json$' | grep -vx 'compatibility.json' > /tmp/changed_specs.txt || true
           n=$(wc -l < /tmp/changed_specs.txt | tr -d ' ')
           echo "count=$n" >> "$GITHUB_OUTPUT"
           echo "changed root specs ($n):"; cat /tmp/changed_specs.txt
