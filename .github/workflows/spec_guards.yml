@@ -68,8 +68,10 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           # compatibility.json (schema_version -> min_router) is the one root
-          # JSON that is not a spec.
-          git diff --name-only --diff-filter=d "$BASE" "$HEAD" \
+          # JSON that is not a spec. Three dots: base.sha is main's tip, so a
+          # two-dot diff on a branch behind main lists every spec main changed
+          # since the branch point; this diffs from the merge-base instead.
+          git diff --name-only --diff-filter=d "$BASE"..."$HEAD" \
             | grep -E '^[^/]+\.json$' | grep -vx 'compatibility.json' > /tmp/changed_specs.txt || true
           n=$(wc -l < /tmp/changed_specs.txt | tr -d ' ')
           echo "count=$n" >> "$GITHUB_OUTPUT"
@@ -119,8 +121,9 @@ jobs:
           # Specs live flat at the repo root as <chain>.json. Anything else in
           # the PR (skill scripts, workflows, docs) is not a spec change.
           # compatibility.json (schema_version -> min_router) is the one root
-          # JSON that is not a spec.
-          git diff --name-only --diff-filter=d "$BASE" "$HEAD" \
+          # JSON that is not a spec. Diffed from the merge-base (three dots),
+          # as in node-admin-rpcs.
+          git diff --name-only --diff-filter=d "$BASE"..."$HEAD" \
             | grep -E '^[^/]+\.json$' | grep -vx 'compatibility.json' > /tmp/changed_specs.txt || true
           n=$(wc -l < /tmp/changed_specs.txt | tr -d ' ')
           echo "count=$n" >> "$GITHUB_OUTPUT"
@@ -144,6 +147,52 @@ jobs:
           # than assert a claim against a file it was not written about.
           if [ "${{ steps.specs.outputs.count }}" != "1" ]; then
             echo "::warning::${{ steps.specs.outputs.count }} root specs changed — the body carries a single disabled claim, so this runs report-only. Split the PR to have the guard assert."
+            while IFS= read -r s; do bash "$G" "$s"; done < /tmp/changed_specs.txt
+            exit 0
+          fi
+          spec=$(cat /tmp/changed_specs.txt)
+          bash "$G" "$spec" --body /tmp/pr_body.md
+
+  index-claims:
+    name: spec indexes match the body
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve the changed root specs
+        id: specs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Same selection as the disabled-count job: root <chain>.json files,
+          # compatibility.json excluded, deleted files left out, diffed from
+          # the merge-base.
+          git diff --name-only --diff-filter=d "$BASE"..."$HEAD" \
+            | grep -E '^[^/]+\.json$' | grep -vx 'compatibility.json' > /tmp/changed_specs.txt || true
+          n=$(wc -l < /tmp/changed_specs.txt | tr -d ' ')
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          echo "changed root specs ($n):"; cat /tmp/changed_specs.txt
+
+      - name: Fetch the PR body as merged authors see it
+        if: steps.specs.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: gh pr view "$PR" --repo "$REPO" --json body --jq .body > /tmp/pr_body.md
+
+      - name: Check the changed spec's indexes against the body
+        if: steps.specs.outputs.count != '0'
+        run: |
+          G=.claude/skills/create-spec/scripts/check_spec_indexes.sh
+          # A body names the indexes of ONE spec file (create_spec.yml produces
+          # exactly one), so with several changed files the claim cannot be
+          # pinned to one of them: report each file's indexes and warn.
+          if [ "${{ steps.specs.outputs.count }}" != "1" ]; then
+            echo "::warning::${{ steps.specs.outputs.count }} root specs changed — the body names one file's indexes, so this runs report-only. Split the PR to have the guard assert."
             while IFS= read -r s; do bash "$G" "$s"; done < /tmp/changed_specs.txt
             exit 0
           fi
