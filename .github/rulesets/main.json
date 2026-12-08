@@ -1,0 +1,38 @@
+{
+  "name": "Spec errors checks on main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["~DEFAULT_BRANCH"],
+      "exclude": []
+    }
+  },
+  "bypass_actors": [],
+  "rules": [
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 1,
+        "require_code_owner_review": true,
+        "dismiss_stale_reviews_on_push": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": false
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          { "context": "errors JSON Schema", "integration_id": 15368 },
+          { "context": "errors validator and write lock", "integration_id": 15368 },
+          { "context": "approval (rnd)", "integration_id": 15368 },
+          { "context": "approval (product)", "integration_id": 15368 },
+          { "context": "approval (write_safety)", "integration_id": 15368 }
+        ]
+      }
+    }
+  ]
+}
