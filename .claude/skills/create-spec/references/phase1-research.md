@@ -99,7 +99,7 @@ Excluded (deprecated): /addresses/{address}/txs, /assets/{asset}/txs
 - [ ] Follow naming conventions:
   - Mainnet: `CHAINNAME` (e.g., `ETH1`, `POLYGON`, `STRK`)
   - Testnet: `CHAINNAMET` or `CHAINNAMES` (e.g., `SEP1`, `POLYGONA`, `STRKS`)
-- [ ] Document both mainnet and testnet indices
+- [ ] Document the mainnet index, and the testnet index when the chain has a public testnet
 
 **Example**:
 ```
