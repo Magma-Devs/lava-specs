@@ -20,7 +20,10 @@
 #                       stateful apis, so it counts in the parent's file.
 #       And what changes the rows a chain inherits rather than its own:
 #         an `inherit` change (absent is true): rnd, product and write_safety;
-#         a `plain_text` change: rnd and write_safety;
+#         a `plain_text` change: rnd and write_safety. Declaring it or removing it counts, an empty
+#         list included: a declared list, `[]` too, opts the chain and every importer into reading
+#         a non-JSON 2xx as a provider fault, and an absent one leaves the rule off (smart-router
+#         PRD revision 16). The router has no switch for it, so this approval is the guard;
 #         an `imports` change on a spec whose import closure, before or after, carries any
 #         `errors` section, or a new spec whose imports carry one: rnd, product and write_safety;
 #         any change to a disabling entry: product too (the parent row it removes may give a
@@ -101,6 +104,8 @@ needs() {
         def verdict($r): "\($r.class // "none")/\(reason($r) // "none")";
         # `//` treats false like null, so an explicit "inherit": false needs its own test.
         def inherits($s): ($s.inherit | if . == false then false else true end);
+        # A section declares plain_text when the key holds a list, an empty one included.
+        def declares_plain($s): ($s.plain_text != null);
         def sectioned($g; $roots):
           def walk($seen; $todo):
             if ($todo | length) == 0 then false
@@ -143,7 +148,13 @@ needs() {
               | "product|\($spec)|\($id)|a disabling entry changes: the parent row it removes may give a write"),
             (if inherits($b) != inherits($h)
                then all_roles("inherit \(inherits($b)) -> \(inherits($h)): which inherited rows apply changes") else empty end),
-            (if ((($b.plain_text // []) | sort) != (($h.plain_text // []) | sort))
+            # A declared list, [] included, opts the chain in, so presence counts, not only content.
+            (if declares_plain($b) != declares_plain($h)
+               then (if declares_plain($h)
+                       then "plain_text \($h.plain_text | tojson) is declared: the chain and its importers read a non-JSON 2xx as a provider fault"
+                       else "plain_text \($b.plain_text | tojson) is removed: the chain and its importers stop reading a non-JSON 2xx as a provider fault" end) as $why
+                 | "rnd|\($spec)||\($why)", "write_safety|\($spec)||\($why)"
+             elif ((($b.plain_text // []) | sort) != (($h.plain_text // []) | sort))
                then "rnd|\($spec)||plain_text changes which 2xx bodies are an answer", "write_safety|\($spec)||plain_text changes which 2xx bodies are an answer" else empty end),
             (if $bimports == null and $himports != null and sectioned($hgraph; $himports)
                then all_roles("a new spec imports \($himports | tojson), which carry rows or shapes it inherits") else empty end),
