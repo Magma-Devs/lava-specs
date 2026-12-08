@@ -136,7 +136,7 @@ Two workflows automate the same pipeline headless:
 - **Create Spec** (`create_spec.yml`) — Actions tab → "Create Spec" → Run workflow. Inputs: `chain_name`, `chain_mainnet_index`, `chain_testnet_index` (leave it empty for a chain with no public testnet; `add_testnet` requires it), `additional_data` (docs/node URLs, hints). Runs phases 1–7 and opens a PR.
 - **Spec Pipeline** (`spec_pipeline.yml`) — fires automatically when that PR opens (boot/probe → review → fix → final, phases 8–11).
 
-Both workflows run the removed-field guard (`check_unused_fields.sh`, strict) as a hard gate: **Create Spec** checks the freshly written spec before it commits/opens the PR, and **Spec Pipeline** checks the PR's spec after the Phase-10 fix pass before it commits — either fails the run if any of the 15 removed fields is present.
+Both workflows run the removed-field guard (`check_unused_fields.sh`, strict) as a hard gate: **Create Spec** checks the freshly written spec before it commits/opens the PR, and **Spec Pipeline** checks the PR's spec after the Phase-10 fix pass before it commits — either fails the run if any of the 15 removed fields is present. **Spec Pipeline** also refuses a fix pass that deletes, moves or renames an API, or drops an `imports` or `inheritance_apis` entry (`check_apis_kept.sh`): the fix pass may edit an API's fields, never remove it from its collection, and a real removal is a human edit in the PR.
 
 ### Errors sections and write methods (`spec_errors.yml`, `spec_errors_approvals.yml`)
 
