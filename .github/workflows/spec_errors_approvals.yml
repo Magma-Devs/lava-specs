@@ -1,0 +1,69 @@
+# Which approvals a change to the specs' `errors` sections needs, and whether the current head has
+# them (smart-router PRD for per-chain error classification, §4.4 and §8.1; MAG-5846).
+#
+#   approval (rnd | product | write_safety)
+#       what the change needs approved, computed from the sections base against head
+#       (check_errors_approvals.sh), and whether someone .github/spec-owners.json lists for the
+#       role, read from the base, approved the current head. Advisory until R&D names the owners
+#       teams: with nobody listed for a role, its check passes with a notice.
+#
+# This is its own workflow because a review re-runs it. Were the code checks (spec_errors.yml) in the
+# same file, a review would add a run in which they are skipped, and GitHub counts a skipped required
+# check as passed: the first review on a failing PR would make it mergeable.
+name: "Spec errors approvals"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: spec-errors-approvals-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  SCRIPTS: .claude/skills/create-spec/scripts
+
+jobs:
+  approvals:
+    name: approval (${{ matrix.role }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [rnd, product, write_safety]
+    steps:
+      # The merge commit, whose first parent is the base it is compared with.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Compute what this change needs approved
+        run: |
+          base=$(git rev-parse HEAD^1)
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive "$base" | tar -x -C "$RUNNER_TEMP/base"
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
+          xargs -r -a "$RUNNER_TEMP/changed.txt" bash "$SCRIPTS/check_errors_approvals.sh" needs "$RUNNER_TEMP/base" . > "$RUNNER_TEMP/needs.txt"
+          # Approvers come from the base: a change can't name its own.
+          if [ -f "$RUNNER_TEMP/base/.github/spec-owners.json" ]; then
+            cp "$RUNNER_TEMP/base/.github/spec-owners.json" "$RUNNER_TEMP/owners.json"
+          else
+            echo '{}' > "$RUNNER_TEMP/owners.json"
+          fi
+      - name: Fetch the reviews
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --jq '.[]' | jq -s . > "$RUNNER_TEMP/reviews.json"
+      - name: Check the approval on the current head
+        env:
+          ROLE: ${{ matrix.role }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          bash "$SCRIPTS/check_errors_approvals.sh" check "$ROLE" "$RUNNER_TEMP/needs.txt" \
+            "$RUNNER_TEMP/owners.json" "$RUNNER_TEMP/reviews.json" "$HEAD_SHA"
