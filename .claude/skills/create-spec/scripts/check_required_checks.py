@@ -154,6 +154,8 @@ def check_names(job_id, job):
         keys = [k for k in matrix if k not in ("include", "exclude")] if isinstance(matrix, dict) else []
         if not keys and isinstance(matrix, dict) and isinstance(matrix.get("include"), list):
             # An include-only matrix: its keys are the entries' own, which must be the same in each.
+            # GitHub names each entry from its own values, so entries whose keys differ get names of
+            # different lengths; the guard doesn't list those, and fails the check that needs them.
             entry_keys = [list(e) if isinstance(e, dict) else None for e in matrix["include"]]
             if entry_keys and all(k == entry_keys[0] for k in entry_keys):
                 keys = entry_keys[0]
@@ -230,8 +232,9 @@ def main(argv):
             reason = f"it doesn't name GitHub Actions (integration_id {GITHUB_ACTIONS}): a commit status of that name, which anyone with write access can set, would pass it"
         elif not reporters and computed:
             reason = (f"only {', '.join(computed)} could report it, and its name comes from a matrix this guard can't list "
-                      "(values from an expression, or include or exclude beside lists): require a check whose name doesn't change, "
-                      "or write the matrix as lists or as include entries alone")
+                      "(values from an expression, include or exclude beside lists, or include entries whose keys differ): "
+                      "require a check whose name doesn't change, or write the matrix as lists, or as include entries alone "
+                      "with the same keys in each")
         elif not reporters:
             reason = "no job in a workflow that runs on pull_request reports it: every PR would wait for it"
         elif len(reporters) > 1:

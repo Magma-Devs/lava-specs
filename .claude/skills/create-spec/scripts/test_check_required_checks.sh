@@ -184,6 +184,13 @@ jobs:
         version: [3.0]
     runs-on: ubuntu-latest
     steps: [{run: "true"}]
+  keyed:
+    name: test
+    strategy:
+      matrix:
+        include: [{build: beta, rust: beta}, {build: musl, rust: stable, target: x86_64-unknown-linux-musl}]
+    runs-on: ubuntu-latest
+    steps: [{run: "true"}]
 EOF
 ruleset "approval (rnd)" "approval (product)" "approval (write_safety)" "unnamed (linux, 1.26)"
 run "$T/ruleset.json" "$T/wf"
@@ -203,7 +210,13 @@ ruleset "flags (linux, True)" "flags (darwin, true)"
 run "$T/ruleset.json" "$T/wf"
 [ "$RC" -eq 1 ] && echo "$OUT" | grep -qF 'FAIL|flags (linux, True)|no job in a workflow that runs on pull_request reports it' \
   && echo "$OUT" | grep -qF 'FAIL|flags (darwin, true)|no job in a workflow that runs on pull_request reports it' || fail "names GitHub never writes: exit=$RC ($OUT)"
-echo "a matrix of include entries alone names one check per entry, its values written as GitHub writes them (true, yes, 3); include beside lists fails with the reason: OK"
+# GitHub names each include entry from its own values ("test (beta, beta)" beside
+# "test (musl, stable, x86_64-unknown-linux-musl)"); the guard lists none of them when the keys differ.
+ruleset "test (beta, beta)"
+run "$T/ruleset.json" "$T/wf"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "FAIL|test (beta, beta)|only approvals.yml:keyed could report it" && echo "$OUT" | grep -qF "include entries whose keys differ" \
+  || fail "include entries whose keys differ: exit=$RC ($OUT)"
+echo "a matrix of include entries alone names one check per entry, its values written as GitHub writes them (true, yes, 3); include beside lists, or entries whose keys differ, fail with the reason: OK"
 
 # Skippable: needs without always()/!cancelled(), and any other if.
 reset
