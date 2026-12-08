@@ -172,6 +172,18 @@ jobs:
         include: [{os: darwin}]
     runs-on: ubuntu-latest
     steps: [{run: "true"}]
+  flags:
+    strategy:
+      matrix:
+        include: [{os: linux, race: true}, {os: darwin, race: yes}]
+    runs-on: ubuntu-latest
+    steps: [{run: "true"}]
+  py:
+    strategy:
+      matrix:
+        version: [3.0]
+    runs-on: ubuntu-latest
+    steps: [{run: "true"}]
 EOF
 ruleset "approval (rnd)" "approval (product)" "approval (write_safety)" "unnamed (linux, 1.26)"
 run "$T/ruleset.json" "$T/wf"
@@ -181,7 +193,17 @@ ruleset "mixed (linux)"
 run "$T/ruleset.json" "$T/wf"
 [ "$RC" -eq 1 ] && echo "$OUT" | grep -qF "FAIL|mixed (linux)|only approvals.yml:mixed could report it, and its name comes from a matrix this guard can't list" \
   || fail "include beside lists: exit=$RC ($OUT)"
-echo "a matrix of include entries alone names one check per entry; include beside lists fails with the reason: OK"
+# A value is named as GitHub's parser reads and writes it: true in lower case, yes a string (YAML 1.2's
+# core schema, where PyYAML's YAML 1.1 reads a boolean), and 3.0 as 3.
+ruleset "flags (linux, true)" "flags (darwin, yes)" "py (3)"
+run "$T/ruleset.json" "$T/wf"
+[ "$RC" -eq 0 ] && echo "$OUT" | grep -qF 'PASS|flags (linux, true)|approvals.yml:flags' && echo "$OUT" | grep -qF 'PASS|flags (darwin, yes)|approvals.yml:flags' \
+  && echo "$OUT" | grep -qF 'PASS|py (3)|approvals.yml:py' || fail "matrix values as GitHub writes them: exit=$RC ($OUT)"
+ruleset "flags (linux, True)" "flags (darwin, true)"
+run "$T/ruleset.json" "$T/wf"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qF 'FAIL|flags (linux, True)|no job in a workflow that runs on pull_request reports it' \
+  && echo "$OUT" | grep -qF 'FAIL|flags (darwin, true)|no job in a workflow that runs on pull_request reports it' || fail "names GitHub never writes: exit=$RC ($OUT)"
+echo "a matrix of include entries alone names one check per entry, its values written as GitHub writes them (true, yes, 3); include beside lists fails with the reason: OK"
 
 # Skippable: needs without always()/!cancelled(), and any other if.
 reset

@@ -50,6 +50,20 @@ class Unreadable(Exception):
     pass
 
 
+class WorkflowLoader(yaml.SafeLoader):
+    """Reads a workflow's booleans as GitHub does: its parser (actions/runner, YamlObjectReader) takes
+    YAML 1.2's core schema, where only true and false (as true, True or TRUE) are booleans. PyYAML
+    reads YAML 1.1, where yes, no, on and off are too; GitHub keeps those as strings ("yes")."""
+
+
+WorkflowLoader.yaml_implicit_resolvers = {
+    first: [(tag, regexp) for tag, regexp in resolvers if tag != "tag:yaml.org,2002:bool"]
+    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+WorkflowLoader.add_implicit_resolver(
+    "tag:yaml.org,2002:bool", re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"), list("tTfF"))
+
+
 def load(path, parse):
     try:
         return parse(Path(path).read_text())
@@ -59,7 +73,7 @@ def load(path, parse):
 
 def pull_request_trigger(wf):
     """The workflow's pull_request trigger as a dict ({} when it takes the defaults), or None."""
-    on = wf.get("on", wf.get(True))  # YAML 1.1 reads a bare `on` key as true
+    on = wf.get("on", wf.get(True))  # "on" with WorkflowLoader; a YAML 1.1 reader makes it True
     if on == "pull_request" or (isinstance(on, list) and "pull_request" in on):
         return {}
     if isinstance(on, dict) and "pull_request" in on:
@@ -96,6 +110,16 @@ def trigger_problem(pr):
     return None
 
 
+def matrix_value(value):
+    """A matrix value as GitHub writes it in a check's name (actions/runner, BooleanExpressionData and
+    NumberExpressionData): true and false in lower case, and a number in .NET's G15 format, so 3.0 is 3."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, float):
+        return format(value, ".15G")
+    return str(value)
+
+
 def literal_matrix(matrix, keys):
     """Each combination of the matrix's values for keys, as dicts; None when the guard can't list
     them: a value from an expression, or include or exclude beside lists, which it doesn't expand.
@@ -108,11 +132,11 @@ def literal_matrix(matrix, keys):
             return None
         if not all(isinstance(e, dict) and all(isinstance(e.get(k), (str, int, float)) for k in keys) for e in entries):
             return None
-        return [{k: str(e[k]) for k in keys} for e in entries]
+        return [{k: matrix_value(e[k]) for k in keys} for e in entries]
     values = [matrix.get(k) for k in keys]
     if not all(isinstance(v, list) and v and all(isinstance(x, (str, int, float)) for x in v) for v in values):
         return None
-    return [dict(zip(keys, (str(x) for x in combo))) for combo in itertools.product(*values)]
+    return [dict(zip(keys, (matrix_value(x) for x in combo))) for combo in itertools.product(*values)]
 
 
 def check_names(job_id, job):
@@ -173,7 +197,7 @@ def main(argv):
         if not files:
             raise Unreadable(f"{workflows}: no workflow files")
         for f in files:
-            wf = load(f, yaml.safe_load)
+            wf = load(f, lambda text: yaml.load(text, Loader=WorkflowLoader))
             if not isinstance(wf, dict):
                 raise Unreadable(f"{f}: not a workflow")
             pr = pull_request_trigger(wf)
