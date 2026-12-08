@@ -151,9 +151,11 @@ Every PR, every push to `main` and a daily run over `main` check the specs' `err
 
 Run the pieces locally: `affected_specs.sh`, `check_specvalidate.sh`, `check_write_lock.sh`, `check_boot_matrix.sh`, `boot_matrix_scope.sh`, `check_errors_schema.py`, `check_errors_approvals.sh`, `check_required_checks.py`, `selftest_errors_ci.sh` and `selftest_boot_matrix.sh` under `.claude/skills/create-spec/scripts/`, each but the self-tests with its `test_*.sh`. To build `bootmatrix` (or `writelock`), copy its `main.go` into a smart-router checkout at a release, under `cmd/lavaspecs-bootmatrix/`, and `go build` it there.
 
+On a PR the boot matrix boots every chain, not only the ones the change reaches, when the change touches what the boot matrix measures: `compatibility.json`, `.github/ci/bootmatrix/main.go`, `spec_errors.yml`, `check_boot_matrix.sh`, `boot_matrix_scope.sh`, `affected_specs.sh` or `resolve_router_refs.sh` (`MEASURES` in `boot_matrix_scope.sh`). Such a change can break a chain whose spec it doesn't touch.
+
 #### Required on `main`
 
-`.github/rulesets/main.json` is the ruleset that makes these checks required on `main`. It requires every check above except **boot matrix**, which isn't in the file yet, each pinned to GitHub Actions so that a commit status of the same name can't pass it. For the validator it names the aggregate `errors validator and write lock`, never a per-release `…, router v<N>` entry, whose name changes with each release. It also requires one approval, from a code owner (`CODEOWNERS`). GitHub enforces the ruleset a lava-specs admin applies, not this file:
+`.github/rulesets/main.json` is the ruleset that makes these checks required on `main`. It requires every check above and `guard script self-tests` (`spec_guards.yml`), each pinned to GitHub Actions so that a commit status of the same name can't pass it. The guard self-tests run every guard script's test, `check_required_checks.py`'s among them (below). So a PR that breaks a guard, or lets another required check be skipped, can't merge. The one check they can't hold is their own: a PR that skips the `guard script self-tests` job (an `if:` that is false, say) reports it skipped, which GitHub counts as passed. That change is to a workflow under `.github/`, so the R&D code-owner review is the gate there. For the validator and the boot matrix it names the aggregates, `errors validator and write lock` and `boot matrix`, never a per-release `…, router v<N>` entry, whose name changes with each release. It also requires one approval, from a code owner (`CODEOWNERS`). GitHub enforces the ruleset a lava-specs admin applies, not this file:
 
 ```bash
 # the first time
@@ -162,6 +164,8 @@ gh api --method POST repos/Magma-Devs/lava-specs/rulesets --input .github/rulese
 gh api repos/Magma-Devs/lava-specs/rulesets --jq '.[] | "\(.id) \(.name)"'
 gh api --method PUT repos/Magma-Devs/lava-specs/rulesets/<id> --input .github/rulesets/main.json
 ```
+
+A repository admin can merge a pull request the ruleset blocks (`bypass_actors`: the repository admin role, `bypass_mode: pull_request`, so a direct push to `main` stays blocked). Use it when a router release breaks the build, not a spec. `.github/ci/bootmatrix/main.go` and `.github/ci/writelock/main.go` call the router's internal Go APIs. A release that changes one of those APIs fails `boot matrix` or `errors validator and write lock` on every PR. No PR can pass until one `main.go` builds in both the first and the newest release the checks use. The bypass skips every rule in the ruleset, the code-owner approval included, so use it only for that case, and say on the PR which release broke which build.
 
 `check_required_checks.py` keeps the file in step with the workflows; its test runs in the guard self-tests. Each check the file requires must be reported by exactly one job, in a workflow that runs on every pull request to `main` (no `paths` filter, and `synchronize` among its types), and the job must not be skippable: GitHub counts a skipped required check as passed, so a job with `needs` runs on `if: always()` or `if: !cancelled()`.
 
