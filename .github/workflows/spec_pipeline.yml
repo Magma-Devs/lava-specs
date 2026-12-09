@@ -365,6 +365,15 @@ jobs:
               IFF it carries a FUNCTION_TAG_SUBSCRIBE parse directive, never
               category.subscription. A CI guard fails this run if the fixed spec
               carries any of these fields.
+            - The Phase-10 fix pass must NEVER delete, move or rename an API, nor
+              drop an imports or inheritance_apis entry. A changed verb, add_on or
+              internal_path moves an API out of its collection, which counts as
+              deleting it. A real deletion, move or rename is a human edit in the
+              PR. An API that a vendor's OpenAPI document or method list omits is
+              not evidence that the node lacks it, and a 200 for it through the
+              router in Phase 8 or 10b outranks any document. Phase 10a checks
+              the fixer for this, and a CI guard fails this run if an API the spec
+              declared before the fix pass is missing from its collection after it.
             ${{ steps.addcoll.outputs.PROMPT_RULE }}
             - Do NOT run git yourself. The Phase-10 fix pass edits the spec in the
               working tree and LEAVES it there (uncommitted) — a workflow step after
@@ -482,6 +491,43 @@ jobs:
           fi
           echo "Guarding removed fields in: ${present[*]}"
           bash .claude/skills/create-spec/scripts/check_unused_fields.sh "${present[@]}"
+
+      # API-deletion guard (MAG-5390). Runs AFTER the Phase-10 fix pass and BEFORE the
+      # commit, beside the removed-fields guard above. The fix pass may edit an API but
+      # never delete one, in any mode: on #173 it deleted TON's GET /v2 /shards because
+      # toncenter's OpenAPI document lists only /getShards, while the node still served it.
+      # A real removal is a human edit in the PR. Every root JSON the fix pass modified or
+      # deleted must still declare each API its HEAD copy declares (HEAD is the PR's head),
+      # keyed by spec index, collection_data and name, so a move or a rename counts as a
+      # deletion, as in update mode. Each imports and inheritance_apis entry must stay too.
+      # An API the PR's own commits removed is already gone at HEAD, so this guard never
+      # judges it. Phase 10a runs the same check inside the run, against the pre-fix
+      # snapshot, and reverts what it finds; this step is the backstop before the commit.
+      - name: Guard — no API deleted by the fix pass
+        id: apis_guard
+        if: steps.cmd.outputs.IS_COMMAND == 'true'
+        run: |
+          set -euo pipefail
+          # The guard and the identity it keys by (spec_leaves.jq) come from main, never
+          # the PR branch: a branch made before this guard existed has no copy, and main's
+          # copy is the one that judges a fix pass.
+          git fetch --quiet origin main || { echo "::error::could not fetch origin/main — cannot verify that the fix pass kept every API."; exit 1; }
+          G="$(mktemp -d)"
+          for s in check_apis_kept.sh spec_leaves.jq; do
+            git show "FETCH_HEAD:.claude/skills/create-spec/scripts/$s" > "$G/$s" \
+              || { echo "::error::$s is not on main — cannot verify that the fix pass kept every API."; exit 1; }
+          done
+          rc=0
+          bash "$G/check_apis_kept.sh" --fix-pass || rc=$?
+          rm -rf "$G"
+          case "$rc" in
+            0) ;;
+            1) echo "REFUSED=true" >> "$GITHUB_OUTPUT"
+               echo "::error::the fix pass deleted, moved or renamed an API, or dropped an imports or inheritance_apis entry (each one is annotated above). Refusing to commit."
+               exit 1 ;;
+            *) echo "::error::could not check the fix pass's APIs (exit $rc): a HEAD or working-tree spec is not valid JSON, or git failed. Refusing to commit."
+               exit 1 ;;
+          esac
 
       # Errors-section guard (MAG-4898). A spec's `errors` section holds the error rows
       # smart-router reads, each with evidence and approvals the fix pass can't reproduce (a
@@ -799,8 +845,17 @@ jobs:
           START: ${{ steps.cmd.outputs.START_PHASE }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           GUARD_REFUSED: ${{ steps.addcoll_guard.outputs.REFUSED }}
+          APIS_REFUSED: ${{ steps.apis_guard.outputs.REFUSED }}
         run: |
           set -euo pipefail
+          # A refusal by the API-deletion guard gets its own comment too: the generic one
+          # below would only say the run failed and suggest the same rerun, while the PR
+          # still shows Phase 10's "fix applied". A failure to run the check is not a refusal.
+          if [ "${APIS_REFUSED:-}" = "true" ]; then
+            # shellcheck disable=SC2016  # the backticks are markdown, not expansions
+            gh pr comment "$PR" --repo "$REPO" --body "$(printf '**Spec pipeline: the API guard refused the Phase-10 fix pass** (started at Phase %s). The fix pass deleted, moved or renamed an API (or dropped an `imports` or `inheritance_apis` entry), so nothing was committed, and any Phase-10 or Phase-11 comment above that describes a fix as applied does **not** reflect the branch. The [run log](%s) names each one, and where a moved API went.\n\nThe fix pass never deletes, moves or renames an API: a changed verb, `add_on` or `internal_path` takes an API out of its collection, and a vendor'"'"'s OpenAPI document or method list that omits one is not evidence that the node lacks it. If the change is right, make it by hand in a commit of its own (a committed change is not judged again), then rerun.' "$START" "$RUN_URL")"
+            exit 0
+          fi
           # A refusal by the add-collection guard is not a flake: a rerun repeats the
           # same fix pass and meets the same refusal, so it gets its own comment. The
           # guard step failing for another reason (a fetch, say) is not a refusal.

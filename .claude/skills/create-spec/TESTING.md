@@ -38,11 +38,12 @@ Phases 1–5 (pre-flight, input gathering, research fan-out, synthesis, inherita
 
 ### CI-level guards (outside the 12 phases)
 
-Three guards run as `spec_pipeline.yml` steps rather than skill phases. All three **fail closed**: when a guard cannot read what it needs (`gh pr view`, a fetch of `main`, an unparseable spec), the step errors rather than reporting a clean pass.
+These guards run as `spec_pipeline.yml` steps rather than skill phases. Each one **fails closed**: when a guard cannot read what it needs (`gh pr view`, a fetch of `main`, an unparseable spec), the step errors rather than reporting a clean pass.
 
 | Guard | Script | What it catches |
 |---|---|---|
 | **Reject removed spec fields** | `check_unused_fields.sh` | Any of the 15 fields deleted from the smart-router model (smart-router#218): the nine governance fields, `proposal.title`/`description`, top-level `deposit`, `extra_compute_units`, `category.local`, `category.subscription`. Strict by default (exit 1, printing each offender's exact JSON path); `--warn` reports but exits 0, for deliberately exercising a legacy fixture. Fails closed on unparseable JSON, so a corrupt spec cannot read as clean |
+| **No API deleted by the fix pass** | `check_apis_kept.sh --fix-pass` (main's copy) | An API the PR's head declares that the Phase-10 fix pass deleted, moved or renamed, keyed by spec index, the whole `collection_data` tuple and name, in any mode, as update mode keys it: a changed verb, `add_on` or `internal_path` takes the API out of its collection, and the row says where it went. A dropped `imports` or `inheritance_apis` entry loses APIs too, and fails the same way. A deleted spec file loses all of them. An API the PR's own commits removed is already gone at HEAD, so it is never judged: a real removal is a human edit. Phase 10a runs the same check in the run, against the pre-fix snapshot, and reverts what it finds, so this step only meets what slipped past it. A refusal posts its own PR comment |
 | **Preservation** (add-testnet PRs) | `check_preservation.sh` | Semantic drift in any *pre-existing* spec entry. Compares `jq -S` canonical form, so it is immune to whitespace and key order but catches every value change, field add/remove, and array reorder |
 | **Collection addition** (add-collection PRs) | `check_add_collection_pr.sh` (`classify` before the agent, `enforce` after the fix pass) | A fix pass that changes anything but collections that are (a) keyed by a CollectionData 4-tuple the PR's first commit added, (b) not on main under that index, and (c) under an index the first commit targeted or one that imports it, transitively. So: a spec-level field, a collection on main (the jsonrpc beside a new rest, or a rest collection already served), a collection with any other key, even of the added interface (on an addon PR, a second addon; it would rewrite what the index inherits), any other spec. An importer may gain its own collection with an added key, but only a disabled stub or a verifications-only override, with no `apis`, `inheritance_apis`, `parse_directives`, `headers` or `extensions`: how PR #145 stubbed REST on DOGE and overrode BCH's chain-id. Only what this run would push is judged: changes already committed are warned about, never refused |
 
@@ -441,7 +442,7 @@ Boot + Step 3.5 only — **no method probe**. Separate container on ports `3460:
 
 This exists because the testnet entry thin-inherits mainnet, and its overrides — above all the testnet `chain-id` `expected_value`, often set by convention rather than live-verified — are exercised by **nothing else in the pipeline**. Skipped only when no testnet index or node URL was supplied, or when the spec has subscriptions and no testnet ws URL exists (don't boot a doomed config).
 
-`TESTNET_VERIFY: FAIL` is a spec defect of the same severity as a mainnet `VERIFY: FAIL` → CRITICAL into Phases 9 and 10. `SKIPPED` means the testnet entry shipped with no live verification at all — surfaced prominently in the PR body and Phase 12 checklist.
+`TESTNET_VERIFY: FAIL` is a spec defect of the same severity as a mainnet `VERIFY: FAIL` → CRITICAL into Phases 9 and 10. `SKIPPED` on a file that ships a testnet entry means that entry shipped with no live verification at all — surfaced prominently in the PR body and Phase 12 checklist. On a mainnet-only file (a chain with no public testnet) there is no testnet entry to verify, and `SKIPPED` is the expected result, not a finding.
 
 ### Step 8 — Empirical block time
 
@@ -572,8 +573,8 @@ Phase 12 prints a checklist annotated `✓` verified / `~` partial / `☐` user-
 | Network params match the formulas | Phase 6 gate 3 + Phase 4 calc table |
 | Parse directives executed by a live router | Phase 8 Step 3.5; re-checked at Phase 10b |
 | Verifications pass on live nodes | Phase 6 chain-id curl + Phase 8 boot-window scan |
-| Chain IDs verified for mainnet **and** testnet | Phase 6 dual curl + Phase 8 Steps 3.5 and 7 |
-| Mainnet + testnet entries complete, testnet inherits correctly | Phase 7 write + Phase 11 reviewer |
+| Chain IDs verified for mainnet, and for the testnet when one ships | Phase 4 testnet decision + Phase 6 curl + Phase 8 Steps 3.5 and 7 |
+| Mainnet entry complete; the testnet entry, when the chain has a public testnet, inherits correctly | Phase 7 write + Phase 11 reviewer |
 
 ### Partially verified
 
@@ -643,7 +644,7 @@ done
 
 ### Suite status
 
-All 20 pass, verified 2026-10-14 on darwin under both BSD awk (`version 20200816`) and GNU Awk 5.4.0.
+All 20 pass, verified 2026-10-14 on darwin under both BSD awk (`version 20200816`) and GNU Awk 5.4.0. `test_check_apis_kept.sh` came later; it passes under bash 3.2 and 5 (2026-12-07).
 
 | Test | Covers |
 |---|---|
@@ -658,6 +659,7 @@ All 20 pass, verified 2026-10-14 on darwin under both BSD awk (`version 20200816
 | `test_check_archive_value.sh` | `check_archive_value.sh` |
 | `test_check_directive_presence.sh` | `check_directive_presence.sh` |
 | `test_check_unused_fields.sh` | `check_unused_fields.sh` |
+| `test_check_apis_kept.sh` | `check_apis_kept.sh` (both modes; the `--fix-pass` cases run in a throwaway git repo) |
 | `test_check_preservation.sh` | `check_preservation.sh` |
 | `test_compare_spec_methods.sh` | `compare_spec_methods.sh` |
 | `test_compare_spec_directives.sh` | `compare_spec_directives.sh` |

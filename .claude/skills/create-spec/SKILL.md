@@ -5,7 +5,7 @@ description: "Use when the user asks to add support for a new blockchain, create
 
 # Create Spec — Lava Chain Specification
 
-This skill produces a single JSON file at `<chain>.json` that contains both mainnet and testnet spec entries under one `proposal.specs[]` array (matching the format of `iota.json`). The testnet entry imports the mainnet entry and overrides only the `chain-id` verification value.
+This skill produces a single JSON file at `<chain>.json` that holds the mainnet spec entry and, when the chain has a public testnet, a testnet entry, under one `proposal.specs[]` array (matching the format of `iota.json`). The testnet entry imports the mainnet entry and overrides only the `chain-id` verification value. A chain with no public testnet ships its mainnet entry alone — 18 chains on `main` do (`canto.json`, `fuel.json`, `moralis.json`, …) — and never a disabled placeholder testnet entry (MAG-3343).
 
 The skill orchestrates a 12-phase pipeline. It does NOT generate documentation, governance proposals, or execute git operations. If the user asks for any of those, stop and confirm scope before continuing.
 
@@ -42,7 +42,7 @@ Your (the orchestrator's) context is the single most expensive resource in this 
 ## Output target
 
 - **Path:** `<chain>.json` (lowercase filename matching the mainnet `index` lowercased — e.g. `iota.json`, `polygon.json`)
-- **Structure:** single file, canonical shape `{ "proposal": { "specs": [ … ] } }` — `proposal.specs[]` holds 2 entries (mainnet + testnet); NO `title`, `description`, or `deposit` (all removed from the model)
+- **Structure:** single file, canonical shape `{ "proposal": { "specs": [ … ] } }` — `proposal.specs[]` holds the mainnet entry, plus a testnet entry when the chain has a public testnet; NO `title`, `description`, or `deposit` (all removed from the model)
 - **Reference:** `iota.json` is the canonical example
 
 ## Full-read enforcement (mandatory)
@@ -227,12 +227,14 @@ Ask the user only for what they alone can decide. Do not guess defaults:
 
 - **Chain name** (e.g., "Iota")
 - **Mainnet spec index** (uppercase, 3–10 chars, e.g., `IOTA`)
-- **Testnet spec index** (uppercase, e.g., `IOTAT` or `IOTAS`)
+- **Testnet spec index** (uppercase, e.g., `IOTAT` or `IOTAS`) — only when the chain has a public testnet. None means the spec ships its mainnet entry alone.
 - **Docs URL** (optional — Phase 3 will pick one and report if missing)
 - **Public RPC URLs** (optional — Phase 3 will pick 2-3 each for mainnet and testnet if missing)
 - **Inheritance hint** (optional — e.g., "EVM-compatible, imports ETH1")
 
-If the user is vague ("add Polygon"), ask. Don't proceed until you have at minimum the chain name, mainnet index, and testnet index.
+If the user is vague ("add Polygon"), ask. Don't proceed until you have at minimum the chain name and the mainnet index, and know whether the chain has a public testnet (and its index, if it does).
+
+**No public testnet → mainnet only.** Emit the testnet entry only when a testnet index was given AND a public testnet RPC answers the live chain-id probe. That probe is Phase 4's **testnet decision**, which runs before spec-builder writes the file: once it is written, no later phase adds or removes an entry. If no testnet index was given, or no public testnet answers, the file holds the mainnet entry alone: do not emit a disabled placeholder (`enabled: false`) testnet entry "because the envelope needs one" — it doesn't. A placeholder has to be deleted by hand after the PR opens, and the body that described it is then wrong (#123, #124). Say so in the PR body: the `Testnet index` row reads `none (<why>)`, which `check_spec_indexes.sh` checks against the file. A testnet index that was given and ships no entry is never a quiet `none`: the testnet decision makes it a decision for a human.
 
 ## Phase 3 — Parallel research (6 foreground Agent calls)
 
@@ -301,7 +303,7 @@ The line count must match the unique-method count in the researcher's structured
 
 ## Phase 4 — Synthesis (delegated to spec-builder subagent)
 
-Synthesis — deriving network params, applying the method-union + CU + `block_parsing` rules, the refuse-to-write gate, the inheritance audit, and writing `<chain>.json` — is delegated to the `spec-builder` subagent so the reference guides and the spec body never enter your context. You do three things: resolve the block-time tie-breaker, dispatch spec-builder, and surface what it returns.
+Synthesis — deriving network params, applying the method-union + CU + `block_parsing` rules, the refuse-to-write gate, the inheritance audit, and writing `<chain>.json` — is delegated to the `spec-builder` subagent so the reference guides and the spec body never enter your context. You do four things: resolve the block-time tie-breaker, make the testnet decision, dispatch spec-builder, and surface what it returns.
 
 **Block-time tie-breaker (resolve BEFORE dispatch).** Determine `average_block_time` by this priority and pass the single resolved value to spec-builder:
 
@@ -310,10 +312,17 @@ Synthesis — deriving network params, applying the method-union + CU + `block_p
 3. **Docs silent** → empirical median.
 4. **>20% disagreement** → ask the user which to trust; in unattended/CI runs, default to the docs value and record the conflict.
 
+**Testnet decision (resolve BEFORE dispatch).** spec-builder writes a testnet entry exactly when you pass it a `<TESTNET_INDEX>`, and after it writes the file no phase adds or removes an entry (the Phase 10 fixer may not). So the live chain-id probe that decides the entry runs here, before the file exists:
+
+1. **No testnet index was given** → pass none. The file ships the mainnet entry alone, and the body's `Testnet index` row reads `none (no testnet index given)`.
+2. **A testnet index was given** → probe the testnet's chain-id (the Phase 6 command, pointed at the testnet) on every testnet RPC URL you have: the Phase 2 inputs (in CI, the run's additional data) first, then any Phase 3 research found. A 429, a 5xx, a timeout or a connection error is not an answer: retry that URL twice more, a few seconds apart, before moving on.
+   - **A URL answers** → pass `<TESTNET_INDEX>` and the value it returned as `<testnet_chain_id>`, with that URL as the testnet RPC URL. The file ships the testnet entry.
+   - **None answers** → do not pass `<TESTNET_INDEX>`: the file ships the mainnet entry alone, never a placeholder. But a probe error is never evidence that a chain has no public testnet (the same rule as the Phase 5 disable rule), and the index was asked for. So the drop goes to a human. In an interactive run, STOP and ask for a working testnet RPC URL or for confirmation to ship mainnet only. In an unattended run, ship mainnet only and record it as the **first** auto-decision, prefixed `BLOCKING —`. It names the requested index and each URL tried with what it returned. It also says which case this is: the chain's docs say it has no public testnet (cite the URL), or the testnet was only unreachable. The body's `Testnet index` row reads `none (<index> requested; <why>)`. A reviewer settles it before merge: accept mainnet only, or add the testnet later in add-testnet mode with a URL that answers.
+
 **Read the subagent prompt fully** before dispatch:
 - `.claude/skills/create-spec/references/agents/spec-builder.md` (observe `END-OF-SPEC-BUILDER-SENTINEL`)
 
-**Dispatch ONE Agent subagent** with `subagent_type: general-purpose`, `model: "opus"` (the one correctness-critical role), no `isolation`. Pass: chain name + mainnet/testnet indices; the research-brief path (`/tmp/<chain_index_lower>_research_brief.md` from Phase 3); the `/tmp/<chain_index_lower>_methods.txt` + `_directives.txt` paths; the resolved `average_block_time` ms value; the archive decisions resolved in Phase 3 (include/omit mainnet, include/omit testnet, `rule.block`, pruning `expected_value`); the mainnet/testnet RPC URLs; and `chain_family` + `api_interface`.
+**Dispatch ONE Agent subagent** with `subagent_type: general-purpose`, `model: "opus"` (the one correctness-critical role), no `isolation`. Pass: chain name + mainnet index; the testnet index and `<testnet_chain_id>` only when the testnet decision above found a testnet that answered; the research-brief path (`/tmp/<chain_index_lower>_research_brief.md` from Phase 3); the `/tmp/<chain_index_lower>_methods.txt` + `_directives.txt` paths; the resolved `average_block_time` ms value; the archive decisions resolved in Phase 3 (include/omit mainnet, include/omit testnet, `rule.block`, pruning `expected_value`); the mainnet/testnet RPC URLs; and `chain_family` + `api_interface`.
 
 ```
 Agent(description: "Synthesize + write spec for <chain>",
@@ -341,11 +350,11 @@ Walk this checklist to confirm the orchestrator's working state. All six now sur
 - `index` is uppercase, unique, matches the chain
 - `name`, `enabled` present at top level of each spec entry (no `min_stake_provider`/`shares` — the governance fields were removed from the model)
 - `chain-id` `expected_value` obtained from a **live curl** against the mainnet RPC (not converted from a docs decimal)
-- Testnet entry's `chain-id` `expected_value` obtained from a live curl against the testnet RPC
+- Testnet entry's `chain-id` `expected_value` obtained from a live curl against the testnet RPC (when a testnet entry ships; with no public testnet there is no testnet entry to check)
 - Every API with `category.hanging_api: true` has an explicit `timeout_ms`, that `timeout_ms` is at least `max(1s, compute_units × 100ms)`, and no `SUBSCRIBE`-tagged API sets `hanging_api` at all (all three are now enforced by `check_hanging_api.sh` inside the `method-schema` gate — see TESTING.md §9 for why the router makes each one a defect)
 - `category.stateful` is set only on broadcast / state-modifying methods, and every method that *does* broadcast has it (`check_stateful.sh` inside the `method-schema` gate enforces both directions against a curated list, and reports cross-spec disagreement as advisory INFO — read those INFO rows, they are not failures but they are usually right)
 
-For the chain-id curl step, run this for both mainnet and testnet:
+For the chain-id curl step, run this for mainnet, and for the testnet when one ships (the Phase 4 testnet decision already probed it; the testnet entry's value must be the one that probe returned):
 
 ```bash
 curl -s -X POST -H "Content-Type: application/json" \
@@ -506,13 +515,13 @@ bash .claude/skills/create-spec/scripts/check_internal_paths.sh <chain>.json
 
 `NAME_CARRIES_PATH` and `LABEL_AS_PATH` are errors — fix them the same way, via the Phase 6 fixer. `AMBIGUOUS_REST_NAME` is a warning that never blocks: a REST name declared under two paths is reachable under only one, which is sometimes the correct trade (TON accepts it for `/estimateFee` and `/runGetMethod`) — decide deliberately and say so in the PR. `AMBIGUOUS_REST_SHAPE` is the other warning: two names that differ only inside their `{placeholders}` compile to one pattern, so the later one replaces the earlier at load — drop the shadowed name rather than accepting this one. See `references/phase3.3-api-collections.md` → Step 3.3c.
 
-Do not proceed to Phase 7.5 until BOTH `jq` exits 0 AND the guard passes. The canonical file structure (matching `iota.json` — exactly `{ "proposal": { "specs": [ … ] } }` with the mainnet/testnet entries and NO `title`/`description`/`deposit`) is produced and enforced inside spec-builder, not here.
+Do not proceed to Phase 7.5 until BOTH `jq` exits 0 AND the guard passes. The canonical file structure (matching `iota.json` — exactly `{ "proposal": { "specs": [ … ] } }` with the mainnet entry, the testnet entry when the chain has one, and NO `title`/`description`/`deposit`) is produced and enforced inside spec-builder, not here.
 
 ## Phase 7.5 — Endpoint discovery (delegated subagent)
 
 Now that the spec is resolved, discover and validate an upstream endpoint for **every** interface, subscription, and addon it declares — including ones inherited from imports (gRPC, ws subscriptions, addons) that were invisible at Phase 2/3. This is why discovery runs here, not in the Phase 3 research fan-out.
 
-**Dispatch ONE Agent subagent** with `subagent_type: general-purpose`, no `isolation`. Pass: `<spec_path>`, `<chain_name>`, `<chain_family>`, `<mainnet_index>`, `<testnet_index>`. Before dispatching, read `.claude/skills/create-spec/references/agents/endpoint-discovery.md` end-to-end (observe `END-OF-AGENT-ENDPOINT-DISCOVERY-SENTINEL`) and pass the agent its file path.
+**Dispatch ONE Agent subagent** with `subagent_type: general-purpose`, no `isolation`. Pass: `<spec_path>`, `<chain_name>`, `<chain_family>`, `<mainnet_index>`, `<testnet_index>`. `<testnet_index>` is the testnet entry `<chain>.json` ships, or empty when it ships the mainnet entry alone; never the index Phase 2 asked for if Phase 4 shipped none. Before dispatching, read `.claude/skills/create-spec/references/agents/endpoint-discovery.md` end-to-end (observe `END-OF-AGENT-ENDPOINT-DISCOVERY-SENTINEL`) and pass the agent its file path.
 
 When it returns, collect (a) the **keyed candidate list** — `{network, interface, kind, addon_name, url, transport, source_url, validation}` — which becomes the Phase 8 input, and (b) the **coverage matrix**. Write the coverage matrix into the PR body and the Phase 12 checklist. Carry every `NOT_TESTABLE` row forward verbatim (with its searched-sources evidence) — a requirement with no endpoint is a transparent gap, not a spec defect and not a STOP.
 
@@ -537,7 +546,7 @@ This phase boots the candidate spec inside a dockerized **smart-router** (`ghcr.
 - The validated **subscription (ws)** endpoint for any interface whose Phase-7.5 row is a subscription requirement. The smart-router excludes any provider that lacks a ws upstream for a subscription-enabled chain, and refuses to boot once all providers are excluded (`all static providers failed verification — cannot serve endpoint`).
 - For multi-interface chains (Cosmos), pass one `(INTERFACE, validated-urls, transport)` block per interface from the candidate list.
 - Any requirement Phase 7.5 marked `NOT_TESTABLE` is expected to come back `NOT_TESTABLE` from the probe too — carry its evidence into the report rather than treating the absence as a defect.
-- `<TESTNET_INDEX>` + `<TESTNET_NODE_URL_1..2>` + `<TESTNET_WS_URL>` — testnet spec index and node URLs from Phase 2/3 research. Pass them whenever ANY testnet RPC URL is known, so the subagent runs its Step 7 testnet verification pass (boot + verifications against the TESTNET variant — the only place the testnet chain-id `expected_value` is ever live-executed) and its Step 8 testnet block-time measurement. If no testnet URL is known, the testnet pass comes back SKIPPED — note that in the PR body and Phase 12 checklist.
+- `<TESTNET_INDEX>` + `<TESTNET_NODE_URL_1..2>` + `<TESTNET_WS_URL>` — testnet spec index and node URLs from Phase 2/3 research. Pass them only when `<chain>.json` ships a testnet entry, and take `<TESTNET_INDEX>` from the file (`jq -r '.proposal.specs[].index' <chain>.json`), never from the index Phase 2 asked for: booting `chain-id: <TESTNET_INDEX>` against a file without that entry fails every time, and the Phase 10 fixer may not add the entry back. When the file ships one, pass them whenever ANY testnet RPC URL is known, so the subagent runs its Step 7 testnet verification pass (boot + verifications against the TESTNET variant — the only place the testnet chain-id `expected_value` is ever live-executed) and its Step 8 testnet block-time measurement. If no testnet URL is known, the testnet pass comes back SKIPPED — note that in the PR body and Phase 12 checklist. A mainnet-only file gets no testnet inputs, and its `TESTNET_VERIFY: SKIPPED (no testnet inputs)` is the expected result, not a gap.
 
 **Boot is mandatory whenever at least one node URL is available.** Boot and probe with however many URLs you have (1, 2, or 3) — the router's startup spec resolution + upstream verification catches spec-level defects (e.g. a result_parsing bug or a wrong chain-id `expected_value` that blocks startup) that the static gates cannot see, so a single URL is worth booting. The orchestrator must not invent URLs.
 
@@ -565,7 +574,7 @@ When the subagent returns, it reports a short summary (`PARSE:` and `VERIFY:` ve
 
 **Record the `ADDONS:` coverage summary and table** — every addon/extension the spec declares comes back classified `TESTED_OK`, `TESTED_FAIL`, or `NOT_TESTABLE` (no provided node supports it). `TESTED_FAIL` is a spec/routing defect: carry it into the Phase 9 reviewers and Phase 10 fix list like a FAIL method. `NOT_TESTABLE` is not a defect — surface it in the PR body and Phase 12 checklist with the per-upstream evidence so a reviewer can decide whether to re-test with a more capable node.
 
-**Record the `TESTNET_VERIFY:` verdict and the `BLOCK_TIME:` measurements.** `TESTNET_VERIFY: FAIL` (e.g. a wrong testnet chain-id `expected_value`) is a spec defect — carry it into the Phase 9 reviewers and the Phase 10 fix list as CRITICAL, exactly like a mainnet `VERIFY: FAIL`. `TESTNET_VERIFY: SKIPPED` means the testnet entry shipped without any live verification — surface that prominently in the PR body and Phase 12 checklist. A `BLOCK_TIME_MISMATCH (testnet)` (>20% deviation between the testnet's empirical block time and its effective spec value) → add a Phase 10 fix item: set an explicit `average_block_time` override in the testnet spec entry and recompute its derived params (`allowed_block_lag_for_qos_sync`, finalization fields) per the Phase 4 formulas. A `BLOCK_TIME_MISMATCH (mainnet)` should not happen (Phase 4 already locked the value against empirical data) — if it appears, treat it as MEDIUM and re-check the Phase 4 inputs.
+**Record the `TESTNET_VERIFY:` verdict and the `BLOCK_TIME:` measurements.** `TESTNET_VERIFY: FAIL` (e.g. a wrong testnet chain-id `expected_value`) is a spec defect — carry it into the Phase 9 reviewers and the Phase 10 fix list as CRITICAL, exactly like a mainnet `VERIFY: FAIL`. `TESTNET_VERIFY: SKIPPED` on a file that ships a testnet entry means that entry shipped without any live verification — surface that prominently in the PR body and Phase 12 checklist. On a mainnet-only file it is the expected result. A `BLOCK_TIME_MISMATCH (testnet)` (>20% deviation between the testnet's empirical block time and its effective spec value) → add a Phase 10 fix item: set an explicit `average_block_time` override in the testnet spec entry and recompute its derived params (`allowed_block_lag_for_qos_sync`, finalization fields) per the Phase 4 formulas. A `BLOCK_TIME_MISMATCH (mainnet)` should not happen (Phase 4 already locked the value against empirical data) — if it appears, treat it as MEDIUM and re-check the Phase 4 inputs.
 
 ### The three outcomes — there is no fourth, and no waiting
 
@@ -637,7 +646,7 @@ Dispatch THREE Agent subagents in parallel via a SINGLE message, each with `suba
 >
 > Before running `/review-spec`, read `docs/<chain>/METHOD_PROBE_REPORT.md` if it exists and incorporate the probe findings into your review (especially any FAIL or WARN classifications).
 >
-> The following are settled, skill-mandated decisions — do NOT report them as findings: (a) the canonical spec shape is `{ "proposal": { "specs": [ … ] } }` — the absence of `title`/`description`/`deposit` and of the nine governance fields (`min_stake_provider`, `shares`, `contributor`, …) is CORRECT (they were removed from the model); do NOT flag any of them as missing; (b) `blocks_in_finalization_proof` is finality-typed — `3` probabilistic (PoW/slow PoS), `1` fast/instant finality (BFT, Tendermint/Cosmos, instant-settlement L2s), fallback `max(ceil(1000 / average_block_time), 3)` only when the finality model is unclear; (c) a method/addon/collection must NOT be flagged for disabling because a probe returned `-32601`/errors on the provided nodes — free-tier limitation; disabling requires positive evidence (docs explicitly state unsupported/removed, or the chain's node-client implementation lacks it, with URL).
+> The following are settled, skill-mandated decisions — do NOT report them as findings: (a) the canonical spec shape is `{ "proposal": { "specs": [ … ] } }` — the absence of `title`/`description`/`deposit` and of the nine governance fields (`min_stake_provider`, `shares`, `contributor`, …) is CORRECT (they were removed from the model); do NOT flag any of them as missing; (b) `blocks_in_finalization_proof` is finality-typed — `3` probabilistic (PoW/slow PoS), `1` fast/instant finality (BFT, Tendermint/Cosmos, instant-settlement L2s), fallback `max(ceil(1000 / average_block_time), 3)` only when the finality model is unclear; (c) a method/addon/collection must NOT be flagged for disabling because a probe returned `-32601`/errors on the provided nodes — free-tier limitation; disabling requires positive evidence (docs explicitly state unsupported/removed, or the chain's node-client implementation lacks it, with URL). (d) the spec's entries are settled before review: a chain with no public testnet ships its mainnet entry alone, which is CORRECT — do NOT report a missing testnet entry, and never suggest adding, removing or renaming a spec entry.
 >
 > Confirm your report landed at your own path, and that you did not write the shared one:
 >
@@ -648,6 +657,8 @@ Dispatch THREE Agent subagents in parallel via a SINGLE message, each with `suba
 > On `WROTE_FAIL`, re-run `/review-spec` once with the same `$ARGUMENTS[3]`.
 >
 > **Do not reintroduce a write-then-rename step here.** It was the previous shape and it loses reports: every reviewer wrote `SPEC_REVIEW_GAPS.md` and renamed afterwards, so the last writer won the shared file and an earlier reviewer's report was already gone by the time any `mv` ran. `mv -n` guards the rename, not the write, so it cannot detect that. On the MAG-3586 run this silently replaced reviewer 2's report with reviewer 3's content under reviewer 2's filename; it was caught only because reviewer 3 recognised its own self-label in the file. Passing a distinct `$ARGUMENTS[3]` per reviewer removes the shared resource rather than guarding it (MAG-3639).
+>
+> Two kinds of finding need Phase 8's evidence, not the spec text. (1) A verification that "never ran" must cite the verification counts in `METHOD_PROBE_REPORT.md`, which come from the router's `[+] verified successfully` lines and are kept per check (verification, interface, internal path and add-on/extension key): that check has no count. The router sends a verification's `function_template`, so its `api_name` alone does not show what ran. (2) An API that a vendor's OpenAPI document or method list omits is not evidence that the node lacks it, and a 200 for it through the router in Phase 8 outranks any document, so never suggest deleting an API on that ground. Report an API that really needs deleting, moving (a wrong verb or add-on) or renaming as a human edit: the fix pass does none of these.
 >
 > Return ONLY (do NOT paste the report body — it is on disk at the path below, and pasting it into your response defeats the Phase 10 consolidation by loading all three reports into the orchestrator's context):
 > 1. The single line `REPORT: docs/<chain>/SPEC_REVIEW_GAPS_parallel_N.md`.
@@ -675,11 +686,15 @@ wc -l <chain>.json
 
 ## Phase 10 — Synthesize gaps + single fix pass
 
-**Consolidate the reviews in a subagent — do not read the three full reports into your own context.** Dispatch one `general-purpose` subagent (`model: "sonnet"`) with the three numbered review-report paths + the Phase 8 probe-report path. Its job: read all of them from disk, build a **deduplicated** list of CRITICAL + MEDIUM gaps keyed by `(gap_title, evidence_line_number)`, drop MINOR gaps, apply the disable-suggestion filter below, and **write the result to `docs/<chain>/FIX_LIST.md`** — returning only a one-line count (`N critical, M medium; K disable-suggestions stripped`) + that path. You then read `FIX_LIST.md` (a short file), never the three raw reports. This keeps the probe→review→fix loop state small even across re-runs.
+**Consolidate the reviews in a subagent — do not read the three full reports into your own context.** Dispatch one `general-purpose` subagent (`model: "sonnet"`) with the three numbered review-report paths + the Phase 8 probe-report path. Its job: read all of them from disk, build a **deduplicated** list of CRITICAL + MEDIUM gaps keyed by `(gap_title, evidence_line_number)`, drop MINOR gaps, apply the filters below, and **write the result to `docs/<chain>/FIX_LIST.md`** — returning only a one-line count (`N critical, M medium; K disable-suggestions and R removal-suggestions stripped`) + that path. You then read `FIX_LIST.md` (a short file), never the three raw reports. This keeps the probe→review→fix loop state small even across re-runs.
 
-The consolidation subagent applies this rule when building the list:
+The consolidation subagent applies these rules when building the list:
+
+**Entry-set filter (enforced).** STRIP every suggestion to add, remove or rename a spec entry (an `index` in `proposal.specs`). The entries were settled before review, and a chain with no public testnet ships its mainnet entry alone; a review that wants a testnet entry back goes in the PR body as a note, never into the fix list.
 
 **Disable-suggestion filter (enforced).** Before dispatching the fixer, STRIP from the gap list every suggestion to set `enabled: false` on (or remove) a method, addon, or collection whose only justification is probe results (JSON-RPC `-32601`/`-32600`, HTTP `501`/`404`/`405`/`429`/`5xx`, connection errors, or timeouts on the provided nodes) — these are free-tier/gateway artifacts, never sufficient evidence (Phase 5 disable rule). An HTTP `501` from a public upstream is NOT proof the node lacks the method. Keep such a suggestion ONLY if it cites positive evidence of absence (official docs explicitly say unsupported/removed, or the chain's node client does not implement it — with a URL); when keeping one, the fixer must also **return** the evidence row so you (the orchestrator) can add it to the **Disabled-API Justifications** PR comment (the durable ledger defined in Phase 5) — never a `docs/` file. Stripped suggestions go to the PR-body watch-list instead, with a note that they need a paid/dedicated node to re-test.
+
+**API-removal filter (enforced).** STRIP every suggestion to delete, move or rename an API, in any mode. A changed verb, `add_on` or `internal_path` moves an API out of its collection, and a new name leaves the old one gone, so a move and a rename each count as a deletion: update mode refuses all three (`check_update_diff.sh`), Phase 10a checks the fixer for them, and `spec_pipeline.yml` refuses to commit a fix pass that does any of them (`check_apis_kept.sh`). A real deletion, move or rename is a human edit in the PR. A suggestion to disable the API instead stays under the disable rule above, where an API that a vendor's OpenAPI document or method list omits is not evidence of absence: only an explicit unsupported/removed statement or the node client's source is, and a 200 for the API through the router in Phase 8 or 10b outranks any document. On #173 the fix pass deleted TON's GET `/v2` `/shards` because toncenter's OpenAPI document lists only `/getShards`, while the node still served it. List each stripped suggestion, with the source it cited, in the Phase 10 report, so a human can make the change.
 
 Snapshot the spec before fixing:
 
@@ -691,7 +706,11 @@ Dispatch one `general-purpose` Agent subagent (`model: "sonnet"`, no worktree ne
 
 > You are fixing a Lava blockchain spec. Read `<chain>.json` and the deduplicated gap list at `docs/<chain>/FIX_LIST.md`. Apply EVERY listed CRITICAL and MEDIUM fix in one pass. Do not touch any field not mentioned in the gap list. Do not refactor, reformat, or improve adjacent fields.
 >
+> You MUST NOT add, remove or rename a spec entry (an `index` in `proposal.specs`), whatever the gap list says.
+>
 > You MUST NOT set `enabled: false` on any method, addon, or collection unless the gap entry cites positive documentation/client-source evidence with a URL — probe errors alone (`-32601`, HTTP `501`/`4xx`/`5xx`, timeouts) never justify disabling. When you do disable one, include its positive-evidence row — `| name | evidence-type | source URL | one-line quote |` — in your returned summary under a `DISABLED-API JUSTIFICATIONS:` heading so the orchestrator can post it to the PR's Disabled-API Justifications comment; do NOT write a file under `docs/` (it is gitignored and never persists).
+>
+> You MUST NOT delete, move or rename an API, whatever the gap list says: edit an API's fields, never its name or its collection. A changed verb, `add_on` or `internal_path` moves the API out of its collection, which counts as deleting it. An API that a vendor's OpenAPI document or method list omits is not evidence that the node lacks it. A gap that asks for any of these is not fixed; list it under a `NOT FIXED (a human edit: delete, move or rename):` heading instead.
 >
 > [ADD-COLLECTION RULE] This rule overrides "Apply EVERY listed fix": a gap it puts out of bounds is not fixed. List each such gap under a `NOT FIXED (add-collection scope):` heading instead.
 >
@@ -734,6 +753,14 @@ done
 ```
 
 Any FAIL row here blocks: it is not on main, so this PR put it there, either the fixer just now or an earlier phase it should have caught (a Phase-6 FAIL the fixer left in place is exactly the case this re-run exists for). `--base` has already moved every row main fails identically under `=== INFO ===`, so an update is never blocked over methods it did not touch. Feed each FAIL back as a CRITICAL item and re-run the fixer on that item alone — do not carry it into Phase 10b. `=== INFO ===` rows (pre-existing rows, and `check_stateful.sh`'s consensus rows) are advisory and never block.
+
+Then check that the fixer kept every API, against the snapshot taken just before it ran:
+
+```bash
+bash $S/check_apis_kept.sh /tmp/spec_<chain>_pre_fix.json <chain>.json || echo "POST-FIX GATE FAILED: check_apis_kept"
+```
+
+A FAIL names each API the fixer deleted, moved or renamed, by spec index, collection and name. Do not re-run the fixer for it, and do not let it reach Phase 10b: revert just that change. Put each named API back as the snapshot has it, and where the fixer added it to another collection or under a new name, take that copy out again. List the gap under the fixer summary's `NOT FIXED` heading, then re-run the check until it passes. The rest of the fix pass stands. In CI, `spec_pipeline.yml` runs the same check against the PR's head before it commits, and a fix pass that still drops an API is not committed at all.
 
 Then re-count what the fixer actually disabled. This pass is where the disabled
 set changes, and it runs *after* the PR body was written — the #130 mechanism,
@@ -788,6 +815,8 @@ mv docs/<chain>/SPEC_REVIEW_FIXES_*.md docs/<chain>/_archive/ 2>/dev/null || tru
 rm -f docs/<chain>/SPEC_REVIEW_GAPS.md
 ```
 
+**Keep the body's `Mainnet index` and `Testnet index` rows true.** `check_spec_indexes.sh` (spec_guards.yml) fails the PR when a row names an index the file does not ship, or, on a new-chain body (`## New chain spec:`), when the file ships any entry `enabled: false`, or the Testnet row says `none` and the file ships more than the mainnet entry. Other bodies' `none` rows are reported, not asserted. If an entry was dropped or added after the body was written, correct the row and the prose about that entry (strike the old text through).
+
 **Keep the body's `<!-- disabled-count: N -->` marker true.** It is the value
 `check_disabled_count.sh` compares against the file, so it is the claim under
 test — the surrounding prose is explanation. Recompute `N` from the file on disk
@@ -807,7 +836,9 @@ Dispatch ONE Agent subagent with `subagent_type: general-purpose`, `model: "sonn
 >
 > Before running `/review-spec`, read `docs/<chain>/METHOD_PROBE_REPORT.md` if it exists.
 >
-> The following are settled, skill-mandated decisions — do NOT report them as findings: (a) the canonical spec shape is `{ "proposal": { "specs": [ … ] } }` — the absence of `title`/`description`/`deposit` and of the nine governance fields is CORRECT (removed from the model); do NOT flag any of them as missing; (b) `blocks_in_finalization_proof` is finality-typed — `3` probabilistic, `1` fast/instant finality, fallback `max(ceil(1000 / average_block_time), 3)` only when the finality model is unclear; (c) probe errors on the provided nodes never justify disabling a method/addon/collection.
+> Two kinds of finding need the router's evidence, not the spec text. (1) A verification that "never ran" must cite the verification counts in `METHOD_PROBE_REPORT.md`, which come from the router's `[+] verified successfully` lines and are kept per check (verification, interface, internal path and add-on/extension key): that check has no count. The router sends a verification's `function_template`, so its `api_name` alone does not show what ran. (2) An API that a vendor's OpenAPI document or method list omits is not evidence that the node lacks it, and a 200 for it through the router in Phase 8 or 10b outranks any document, so never report that an API should be deleted on that ground. An API that really needs deleting, moving (a wrong verb or add-on) or renaming is a human edit in the PR, not something the fix pass does.
+>
+> The following are settled, skill-mandated decisions — do NOT report them as findings: (a) the canonical spec shape is `{ "proposal": { "specs": [ … ] } }` — the absence of `title`/`description`/`deposit` and of the nine governance fields is CORRECT (removed from the model); do NOT flag any of them as missing; (b) `blocks_in_finalization_proof` is finality-typed — `3` probabilistic, `1` fast/instant finality, fallback `max(ceil(1000 / average_block_time), 3)` only when the finality model is unclear; (c) probe errors on the provided nodes never justify disabling a method/addon/collection; (d) the spec's entries are settled before review: a chain with no public testnet ships its mainnet entry alone, which is CORRECT — do NOT report a missing testnet entry, and never suggest adding, removing or renaming a spec entry. A requested testnet that ships no entry is already a `BLOCKING` auto-decision in the PR body, for a human to settle.
 >
 > Additionally verify disable justifications: list every `enabled: false` api/collection in `<chain>.json` (`jq`) and check each has a positive-evidence row (docs-explicit or client-source, with URL) in the **Disabled-API Justifications ledger** reproduced below. Any disabled entry without one is a CRITICAL finding.
 >
@@ -860,10 +891,10 @@ If a phase was skipped (e.g., Phase 8 skipped because user didn't supply node UR
 - ☐ QUICK_START.md created
 
 #### Testnet vs Mainnet
-- ✓ Mainnet spec complete                                (Phase 7 wrote both entries to single file)
-- ✓ Testnet spec inherits correctly                      (single-file pattern; Phase 11 reviewer confirmed)
-- ✓ Chain IDs verified for mainnet AND testnet           (Phase 6 dual curl + Phase 8 probe)
-- ~ Both tested on respective networks                   (Phase 8 probed all node URLs provided per variant)
+- ✓ Mainnet spec complete                                (Phase 7 wrote it to the single file)
+- ✓ Testnet spec inherits correctly, or none shipped      (single-file pattern; Phase 11 reviewer confirmed; `none` when the chain has no public testnet)
+- ✓ Chain IDs verified for mainnet (and testnet, if any)  (Phase 4 testnet decision + Phase 6 curl + Phase 8 probe)
+- ~ Each shipped net tested on its own network           (Phase 8 probed all node URLs provided per variant)
 
 #### Error rows
 - ✓ Node software researched from source                 (Phase 3 error-rows researcher: <decision>, <n> rows, <n> shapes, checked at <tags>)

@@ -127,7 +127,7 @@ Read `references/chain-families.md`. Select **7 chains** for this iteration:
 
 Prefer chains not yet in `tested_chains`. No duplicates within the batch.
 
-For each selected chain, extract BOTH the mainnet and testnet spec indices from the public repo (`/create-spec` requires both):
+For each selected chain, extract BOTH the mainnet and testnet spec indices from the public repo (the eval scores both entries, so it uses chains that have both):
 
 ```bash
 jq -r '.proposal.specs | map({index, name})' "$PUBLIC_REPO/<chain>.json"
@@ -135,7 +135,7 @@ jq -r '.proposal.specs | map({index, name})' "$PUBLIC_REPO/<chain>.json"
 
 Identify which entry is mainnet (typically `.proposal.specs[0]`) and which is testnet (typically `.proposal.specs[1]`, or any entry whose `index` ends in `T` / `S` or whose `name` contains "testnet"). Record both indices per chain.
 
-If a ground-truth file has only one entry (mainnet-only chain in the public repo), skip that chain and pick another from the same family — `/create-spec` requires a testnet index in Phase 2.
+If a ground-truth file has only one entry (mainnet-only chain in the public repo), skip that chain and pick another from the same family — Gate 5 scores the testnet entry, and `/create-spec` ships none for a chain without a public testnet.
 
 The generator agents receive **only** `chain_name`, `mainnet_index`, and `testnet_index` — no other metadata. Researcher agents inside `/create-spec` discover everything else.
 
@@ -178,6 +178,13 @@ Prompt template (fill `{chain_name}`, `{mainnet_index}`, `{testnet_index}`, `{it
 You are generating a Lava spec for: {chain_name}
 Mainnet spec index:  {mainnet_index}
 Testnet spec index:  {testnet_index}
+
+This chain HAS a public testnet: its ground truth ships {testnet_index}. A testnet
+chain-id probe that errors (429, 5xx, timeout, connection refused) is not evidence
+that it has none. Run create-spec's Phase 4 testnet decision in full: every public
+testnet RPC you can find, each error retried. Then ship the testnet entry. If no
+testnet RPC answers at all, ship the mainnet entry alone, and make the LAST line of
+your output `TESTNET_DROPPED: <each URL tried and what it returned>`.
 
 Read the orchestrator and reference files for the create-spec skill (paths relative to repo root):
 
@@ -293,13 +300,15 @@ Compute metrics across the 7 score reports:
 
 - **batch_avg** — mean of `weighted_total` scores; gate failures count as 0
 - **gate_pass_count** — number of specs that passed all hard gates
+- **dropped** — chains whose generator's last line was `TESTNET_DROPPED:` and whose spec failed Gate 5 (one spec, mainnet only). They measure whether a public testnet answered during this run, not the skill: leave them out of `batch_avg` and `gate_pass_count` (both are over the remaining chains), keep them out of the tuner's failure list, and remove them from `tested_chains` so a later iteration retries them.
 - **per_category_avg** — mean per rubric category: `parse_directives`, `method_coverage`, `chain_metadata`, `verifications`, `plugins_extensions`
 - **tier** — `"deep"` if this iteration ran `deep_probe = true` (and at least one evaluator actually probed), else `"fast"`. Record it on the `score_history` entry — the Step 6 convergence check requires the last 3 batches to be `deep`.
 
 Log format (print to user and append to `score_history`):
 
 ```
-Iteration {N} [{tier}]: batch_avg={score} | gate_pass={X}/7 | parse={X} method={X} meta={X} verify={X} plugin={X}
+Iteration {N} [{tier}]: batch_avg={score} | gate_pass={X}/{7 - dropped} | dropped={D} | parse={X} method={X} meta={X} verify={X} plugin={X}
+  DROPPED: {chain} (testnet unreachable: {TESTNET_DROPPED line})
   FAIL: {chain} ({reason})
   LOW:  {chain} ({category}: {score} — {detail})
   BEST: {chain} ({score})
@@ -315,7 +324,7 @@ Read `references/agents/skill-tuner.md`. Dispatch a single tuner agent:
 
 Prompt includes:
 - Full `score_history` JSON
-- All 7 score reports from the current iteration
+- All 7 score reports from the current iteration, with each DROPPED chain marked as such (not a skill failure; do not tune against it)
 - Full contents of `references/agents/skill-tuner.md`
 - Instruction: analyze the failures and low scores, then make **ONE targeted edit** to a file under `.claude/skills/create-spec/` (see the editable-files table in the tuner prompt)
 

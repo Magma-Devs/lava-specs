@@ -85,11 +85,11 @@ Then scan the boot window for verification outcomes (same rules as Phase 8 Step 
 
 ```bash
 $DOCKER logs sr_<chain> 2>&1 | grep -F '[+] verified successfully' \
-  | grep -oE '"verification":"[a-z0-9_-]+"' | sort | uniq -c
+  | jq -rR 'fromjson? | "\(.verification // "?")\t\(.apiInterface // "")\tinternal_path=\(.internalPath // "")\t\(.verificationKey // "")"' | sort | uniq -c
 $DOCKER logs sr_<chain> 2>&1 | grep -E '\[-\] verify|failed verification on provider startup|invalid Verification on provider startup|some static providers failed verification|Bad verification definition' | head -20
 ```
 
-Per spec verification name: OK (all providers pass) / FAIL (fails everywhere, or `Bad verification definition`) / PARTIAL (some providers excluded) / NOT_EXERCISED.
+Per check, keyed as Phase 8 counts it (verification, interface, internal path, add-on/extension key): OK (all providers pass) / FAIL (fails everywhere, or `Bad verification definition`) / PARTIAL (some providers excluded) / NOT_EXERCISED.
 
 If Phase 8 reported `PARSE: OK` (or `VERIFY: OK`) and the corresponding check now FAILS → **REGRESSION** (`SMOKE: REGRESSION`), same as a probe regression in Step 3.
 

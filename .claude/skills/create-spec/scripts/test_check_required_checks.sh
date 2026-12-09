@@ -17,13 +17,20 @@ run() { # ruleset workflows-dir
   set -e
 }
 
-# The repository's ruleset names checks its workflows report on every PR.
+# The repository's ruleset names checks its workflows report on every PR, each from the job meant to
+# report it: a job elsewhere taking a required name, after the real one is renamed, must fail here.
 run "$ROOT/.github/rulesets/main.json" "$ROOT/.github/workflows"
 [ "$RC" -eq 0 ] || fail "the repository's ruleset: exit=$RC ($OUT)"
-for c in "errors JSON Schema" "errors validator and write lock" "approval (rnd)" "approval (product)" "approval (write_safety)"; do
-  echo "$OUT" | grep -qF "PASS|$c|" || fail "the repository's ruleset: no PASS for $c ($OUT)"
+for want in "errors JSON Schema|spec_errors.yml:schema" \
+            "errors validator and write lock|spec_errors.yml:validate-all" \
+            "boot matrix|spec_errors.yml:boot-all" \
+            "guard script self-tests|spec_guards.yml:guard-scripts-tests" \
+            "approval (rnd)|spec_errors_approvals.yml:approvals" \
+            "approval (product)|spec_errors_approvals.yml:approvals" \
+            "approval (write_safety)|spec_errors_approvals.yml:approvals"; do
+  echo "$OUT" | grep -qxF "PASS|$want" || fail "the repository's ruleset: no PASS|$want ($OUT)"
 done
-echo "the repository's ruleset requires the five errors checks, and its workflows report each on every PR: OK"
+echo "the repository's ruleset requires the six errors checks and the guard self-tests, and its workflows report each on every PR from the job meant to: OK"
 
 ruleset() { # context...
   jq -n --arg n 15368 '{rules: [{type: "required_status_checks", parameters: {required_status_checks:

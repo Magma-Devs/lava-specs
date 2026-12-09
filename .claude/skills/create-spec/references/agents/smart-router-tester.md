@@ -266,15 +266,18 @@ Interpretation: `blockParsing - rpcInput is error` means the upstream returned a
 **c. Scan the boot window for verification outcomes.** Every spec verification (`chain-id`, `pruning`, etc.) executes per provider at startup. `pruning` is how `GET_EARLIEST_BLOCK` gets exercised — the chain tracker never calls it — and a verification that fails on *some* providers does NOT fail the boot; the router just excludes them and serves with the rest, so without this scan the defect passes silently:
 
 ```bash
-# Positive signal: one success line per (verification, provider) that ran
+# Positive signal: one success line per check and provider that ran. The router keeps one
+# check per verification, interface, internal path and add-on/extension key, so count by all
+# four: TON's /v2 and /v3 can carry a verification of one name, and ETH1's base `pruning`
+# and its trace add-on's `pruning` share a path.
 $DOCKER logs sr_<chain> 2>&1 | grep -F '[+] verified successfully' \
-  | grep -oE '"verification":"[a-z0-9_-]+"' | sort | uniq -c
+  | jq -rR 'fromjson? | "\(.verification // "?")\t\(.apiInterface // "")\tinternal_path=\(.internalPath // "")\t\(.verificationKey // "")"' | sort | uniq -c
 
 # Failures + exclusions
 $DOCKER logs sr_<chain> 2>&1 | grep -E '\[-\] verify|failed verification on provider startup|invalid Verification on provider startup|some static providers failed verification|Bad verification definition' | head -20
 ```
 
-Classify each verification name that appears in the spec (`jq -r '.proposal.specs[].api_collections[]?.verifications[]?.name' <chain>.json | sort -u`):
+Classify each check: every verification value of the spec, and of its imported parents in `$SPECS_DIR` (verifications inherit, as Step 1c-i notes), keyed the way the router logs it. For the spec's own file: `jq -r '.proposal.specs[].api_collections[]? | .collection_data as $c | .verifications[]? | .name as $n | .values[]? | "\($n)\t\($c.api_interface)\tinternal_path=\($c.internal_path // "")\t{Extension:\(.extension // "") Addon:\($c.add_on // "")}"' <chain>.json | sort -u`. A check gated on an add-on or extension runs only on an upstream that declares it. The report's verification table keeps one row per check, and a Phase 9 or 11 finding that a verification "never ran" cites that row, not the spec text: the router sends a verification's `function_template`, so its `api_name` alone does not show what ran:
 
 - Succeeds on every provider → **OK**.
 - Fails on EVERY provider (but the router still boots because another collection/interface passed) → **VERIFY: FAIL** — the directive or `expected_value` is wrong (e.g. a broken `GET_EARLIEST_BLOCK` template/`parser_arg`, or a wrong chain-id `expected_value`). Spec defect.
@@ -406,9 +409,9 @@ Upstreams probed: <URL_1>, <URL_2>, <URL_3>
 | GET_BLOCK_BY_NUM (log hash-reads ∥ fetch_block counters) | <OK/FAIL/NOT_EXERCISED> | hash_read_lines=<n>; metric success=<n> fails=<n> |
 | Parse-signature log lines | <none / excerpt> | <up to 5 lines> |
 
-| Verification | Verdict | Providers OK/failed | Notes |
-|---|---|---|---|
-| <name, one row per spec verification> | <OK/FAIL/PARTIAL/NOT_EXERCISED> | <n>/<n> | <excluded upstream / failure excerpt> |
+| Verification | Interface | Internal path | Add-on/extension key | Verdict | Providers OK/failed | Notes |
+|---|---|---|---|---|---|---|
+| <name, one row per check> | <api_interface> | <internal_path, or `""` for none> | <`{Extension:… Addon:…}` as the router logs it> | <OK/FAIL/PARTIAL/NOT_EXERCISED> | <n>/<n> | <excluded upstream / failure excerpt> |
 
 ## Addon & extension coverage (Step 1c + probes)
 
@@ -440,9 +443,9 @@ Non-benign warn/error/fatal/panic lines logged during probing (Step 4.5). Empty 
 
 TESTNET_VERIFY: <OK/FAIL/PARTIAL/SKIPPED (+ skip reason)>
 
-| Verification | Verdict | Providers OK/failed | Notes |
-|---|---|---|---|
-| <name> | <OK/FAIL/PARTIAL/NOT_EXERCISED> | <n>/<n> | <testnet expected_value checked / failure excerpt> |
+| Verification | Interface | Internal path | Add-on/extension key | Verdict | Providers OK/failed | Notes |
+|---|---|---|---|---|---|---|
+| <name> | <api_interface> | <internal_path, or `""` for none> | <`{Extension:… Addon:…}`> | <OK/FAIL/PARTIAL/NOT_EXERCISED> | <n>/<n> | <testnet expected_value checked / failure excerpt> |
 
 ## Empirical block time (Step 8)
 

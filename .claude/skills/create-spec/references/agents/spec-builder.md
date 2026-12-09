@@ -7,7 +7,7 @@ This is the one correctness-critical role in the skill; run it on the top model 
 ## Inputs (substituted by orchestrator before dispatch)
 
 - `<chain>` — lowercased chain name (filename stem, e.g. `iota`)
-- `<INDEX>` / `<TESTNET_INDEX>` — UPPERCASE mainnet/testnet spec indices
+- `<INDEX>` / `<TESTNET_INDEX>` — UPPERCASE mainnet/testnet spec indices. `<TESTNET_INDEX>` comes only when the orchestrator's Phase 4 testnet decision found a public testnet that answered the live chain-id probe; it then also passes `<testnet_chain_id>`, the value that probe returned
 - `<research_brief_path>` — path to the consolidated research brief the orchestrator wrote in Phase 3 (method union with per-method source tags, network params, inheritance/template hints, plugin/addon list)
 - `/tmp/<chain_index_lower>_methods.txt` — api-docs-researcher method list; `/tmp/<chain_index_lower>_directives.txt` — upstream-spec-scout directives (present only when a template was found)
 - **Resolved decisions** (the orchestrator already settled these in Phase 2–3; do NOT re-ask): `<average_block_time_ms>` (already tie-broken against docs/empirical), archive include/omit on mainnet, archive include/omit on testnet, archive `rule.block`, pruning verification `expected_value`
@@ -124,6 +124,8 @@ Write the single file `<chain>.json` (lowercase, matching the mainnet index lowe
 }
 ```
 
+Emit the testnet entry only when the orchestrator passed a `<TESTNET_INDEX>`, with `<testnet_chain_id>` as its chain-id `expected_value`. With none, `specs` holds the mainnet entry alone — no public testnet answered — and you must NOT write a disabled (`enabled: false`) placeholder testnet entry in its place: 18 chains on `main` ship their mainnet entry alone. Nothing after you adds or removes an entry, so do not second-guess the orchestrator's decision either way.
+
 Apply the resolved archive decisions passed in: include/omit the `archive` extension on mainnet and on testnet per the inputs, use the given `rule.block`, and set the `pruning` verification `expected_value` to the given value.
 
 ## Step 5 — Inheritance audit (CONDITIONAL)
@@ -152,6 +154,8 @@ curl -s -X POST -H "Content-Type: application/json" \
 2. The chain's node-client *source/docs* show it is not implemented (cite source URL — a code/doc finding, never a live status code).
 
 Probe error but no positive-evidence source → retain inheritance, put the method on the watch-list. Probe returns anything other than an error → method exists; retain inheritance.
+
+A document that simply omits the method is not evidence of absence either: a vendor's OpenAPI document or method list that does not list it proves nothing, and a 200 for it through the router outranks any document (MAG-5390: toncenter's OpenAPI lists only `/getShards`, while the node serves `/shards` too).
 
 **Justification ledger (enforced).** For EVERY method/addon/collection set to `enabled: false`, emit a row in the **Disabled-API Justifications** ledger you RETURN to the orchestrator — do NOT write a file under `docs/` (it is gitignored and never persists to the branch, so the orchestrator records the ledger as a PR comment instead):
 
