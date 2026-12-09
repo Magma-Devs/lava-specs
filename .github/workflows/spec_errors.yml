@@ -9,7 +9,8 @@
 #   errors validator and write lock  per router release: a self-test that the checks below fail
 #                                    on known-bad mutations of a fixture catalog, with this
 #                                    release's binaries; the validator, failing on findings the
-#                                    change adds (one the base has too is a warning); and no api
+#                                    change adds (one the base has too is a warning; rule
+#                                    4.4/source is the newest release's alone); and no api
 #                                    the router's write-method table lists loses `stateful` or its
 #                                    declaration, or is left only in a disabled collection on a
 #                                    path the spec still serves
@@ -26,7 +27,12 @@
 #
 # The router releases are the first and the newest from the catalog's schema_version's min_router
 # up (compatibility.json), or the newest release that ships the validator until min_router is out
-# (resolve_router_refs.sh).
+# (resolve_router_refs.sh). Only the newest judges rule 4.4/source, a source's origin and pin,
+# against its own allowlist: an older release never reads a section newer than its bundle (a router
+# with a bundle keeps its bundled sections whatever spec source it loads), so its view of an origin
+# it predates says nothing about the row. The boot matrix's drop on that older release is declared
+# in .github/ci/bootmatrix/declared.json. So min_router moves only when no router in service runs
+# the older release, or with a new schema_version, never for a new node software's origin.
 name: "Spec errors and write safety"
 
 on:
@@ -188,6 +194,8 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ steps.scope.outputs.base }}
+          ROUTER: ${{ matrix.router }}
+          NEWEST: ${{ needs.routers.outputs.newest }}
         run: |
           # On a pull request a finding the base has too is main's: a warning, and one only the head
           # has fails. On main (a push, the daily run) every finding fails: main must stay clean,
@@ -198,7 +206,10 @@ jobs:
           else
             args=(-)
           fi
-          bash "specs/$SCRIPTS/check_specvalidate.sh" "$RUNNER_TEMP/bin/specvalidate" specs "${args[@]}"
+          # A release older than the newest only notes rule 4.4/source (check_specvalidate.sh).
+          opts=()
+          [ "$ROUTER" = "$NEWEST" ] || opts=(--not-newest)
+          bash "specs/$SCRIPTS/check_specvalidate.sh" "${opts[@]}" "$RUNNER_TEMP/bin/specvalidate" specs "${args[@]}"
       - name: No write the router lists loses stateful
         if: ${{ !cancelled() && steps.scope.outcome == 'success' }}
         env:
