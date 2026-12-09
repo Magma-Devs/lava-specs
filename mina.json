@@ -7,21 +7,21 @@
                 "enabled": true,
                 "block_distance_for_finalized_data": 290,
                 "blocks_in_finalization_proof": 3,
-                "average_block_time": 360000,
+                "average_block_time": 270000,
                 "allowed_block_lag_for_qos_sync": 1,
                 "imports": [],
                 "api_collections": [
                     {
                         "enabled": true,
                         "collection_data": {
-                            "api_interface": "rest",
+                            "api_interface": "graphql",
                             "internal_path": "",
                             "type": "POST",
                             "add_on": ""
                         },
                         "apis": [
                             {
-                                "name": "/syncStatus",
+                                "name": "syncStatus",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -36,7 +36,7 @@
                                 }
                             },
                             {
-                                "name": "/daemonStatus",
+                                "name": "daemonStatus",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -51,7 +51,7 @@
                                 }
                             },
                             {
-                                "name": "/version",
+                                "name": "version",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -66,7 +66,7 @@
                                 }
                             },
                             {
-                                "name": "/getFilteredLogEntries",
+                                "name": "getFilteredLogEntries",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -81,7 +81,7 @@
                                 }
                             },
                             {
-                                "name": "/ownedWallets",
+                                "name": "ownedWallets",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -96,7 +96,7 @@
                                 }
                             },
                             {
-                                "name": "/trackedAccounts",
+                                "name": "trackedAccounts",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -111,7 +111,7 @@
                                 }
                             },
                             {
-                                "name": "/wallet",
+                                "name": "wallet",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -126,7 +126,7 @@
                                 }
                             },
                             {
-                                "name": "/connectionGatingConfig",
+                                "name": "connectionGatingConfig",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -141,22 +141,7 @@
                                 }
                             },
                             {
-                                "name": "/account",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        "latest"
-                                    ],
-                                    "parser_func": "DEFAULT"
-                                },
-                                "compute_units": 20,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": true,
-                                    "stateful": 0
-                                }
-                            },
-                            {
-                                "name": "/accounts",
+                                "name": "account",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -171,7 +156,7 @@
                                 }
                             },
                             {
-                                "name": "/tokenOwner",
+                                "name": "accounts",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -186,7 +171,22 @@
                                 }
                             },
                             {
-                                "name": "/tokenAccounts",
+                                "name": "tokenOwner",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "tokenAccounts",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -202,7 +202,7 @@
                                 "timeout_ms": 20000
                             },
                             {
-                                "name": "/currentSnarkWorker",
+                                "name": "currentSnarkWorker",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -217,7 +217,7 @@
                                 }
                             },
                             {
-                                "name": "/bestChain",
+                                "name": "bestChain",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -232,7 +232,7 @@
                                 }
                             },
                             {
-                                "name": "/block",
+                                "name": "block",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -247,7 +247,7 @@
                                 }
                             },
                             {
-                                "name": "/genesisBlock",
+                                "name": "genesisBlock",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -262,7 +262,7 @@
                                 }
                             },
                             {
-                                "name": "/initialPeers",
+                                "name": "initialPeers",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -277,7 +277,7 @@
                                 }
                             },
                             {
-                                "name": "/getPeers",
+                                "name": "getPeers",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -292,7 +292,7 @@
                                 }
                             },
                             {
-                                "name": "/pooledUserCommands",
+                                "name": "pooledUserCommands",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -307,7 +307,7 @@
                                 }
                             },
                             {
-                                "name": "/pooledZkappCommands",
+                                "name": "pooledZkappCommands",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -322,7 +322,7 @@
                                 }
                             },
                             {
-                                "name": "/transactionStatus",
+                                "name": "transactionStatus",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -337,7 +337,7 @@
                                 }
                             },
                             {
-                                "name": "/trustStatus",
+                                "name": "trustStatus",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -352,7 +352,7 @@
                                 }
                             },
                             {
-                                "name": "/trustStatusAll",
+                                "name": "trustStatusAll",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -367,7 +367,7 @@
                                 }
                             },
                             {
-                                "name": "/snarkPool",
+                                "name": "snarkPool",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -382,7 +382,7 @@
                                 }
                             },
                             {
-                                "name": "/pendingSnarkWork",
+                                "name": "pendingSnarkWork",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -397,7 +397,7 @@
                                 }
                             },
                             {
-                                "name": "/snarkWorkRange",
+                                "name": "snarkWorkRange",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -412,7 +412,7 @@
                                 }
                             },
                             {
-                                "name": "/snarkedLedgerAccountMembership",
+                                "name": "snarkedLedgerAccountMembership",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -427,7 +427,7 @@
                                 }
                             },
                             {
-                                "name": "/encodedSnarkedLedgerAccountMembership",
+                                "name": "encodedSnarkedLedgerAccountMembership",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -442,7 +442,7 @@
                                 }
                             },
                             {
-                                "name": "/genesisConstants",
+                                "name": "genesisConstants",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -457,7 +457,7 @@
                                 }
                             },
                             {
-                                "name": "/timeOffset",
+                                "name": "timeOffset",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -472,7 +472,7 @@
                                 }
                             },
                             {
-                                "name": "/validatePayment",
+                                "name": "validatePayment",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -487,7 +487,7 @@
                                 }
                             },
                             {
-                                "name": "/evaluateVrf",
+                                "name": "evaluateVrf",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -502,7 +502,7 @@
                                 }
                             },
                             {
-                                "name": "/checkVrf",
+                                "name": "checkVrf",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -517,7 +517,7 @@
                                 }
                             },
                             {
-                                "name": "/runtimeConfig",
+                                "name": "runtimeConfig",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -532,7 +532,7 @@
                                 }
                             },
                             {
-                                "name": "/fork_config",
+                                "name": "fork_config",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -547,7 +547,7 @@
                                 }
                             },
                             {
-                                "name": "/threadGraph",
+                                "name": "threadGraph",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -562,7 +562,7 @@
                                 }
                             },
                             {
-                                "name": "/blockchainVerificationKey",
+                                "name": "blockchainVerificationKey",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -577,7 +577,7 @@
                                 }
                             },
                             {
-                                "name": "/networkID",
+                                "name": "networkID",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -592,7 +592,7 @@
                                 }
                             },
                             {
-                                "name": "/signatureKind",
+                                "name": "signatureKind",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -607,7 +607,7 @@
                                 }
                             },
                             {
-                                "name": "/protocolState",
+                                "name": "protocolState",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -622,7 +622,7 @@
                                 }
                             },
                             {
-                                "name": "/accountActions",
+                                "name": "accountActions",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -637,7 +637,7 @@
                                 }
                             },
                             {
-                                "name": "/sendPayment",
+                                "name": "sendPayment",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -653,7 +653,23 @@
                                 }
                             },
                             {
-                                "name": "/sendTestPayments",
+                                "name": "sendTestPayments",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 1,
+                                    "hanging_api": false
+                                }
+                            },
+                            {
+                                "name": "sendDelegation",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -669,7 +685,7 @@
                                 }
                             },
                             {
-                                "name": "/sendDelegation",
+                                "name": "sendZkapp",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -685,7 +701,7 @@
                                 }
                             },
                             {
-                                "name": "/sendZkapp",
+                                "name": "mockZkapp",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -701,7 +717,23 @@
                                 }
                             },
                             {
-                                "name": "/mockZkapp",
+                                "name": "internalSendZkapp",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 1,
+                                    "hanging_api": false
+                                }
+                            },
+                            {
+                                "name": "sendRosettaTransaction",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -717,7 +749,7 @@
                                 }
                             },
                             {
-                                "name": "/internalSendZkapp",
+                                "name": "sendProofBundle",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
@@ -733,39 +765,7 @@
                                 }
                             },
                             {
-                                "name": "/sendRosettaTransaction",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        "latest"
-                                    ],
-                                    "parser_func": "DEFAULT"
-                                },
-                                "compute_units": 10,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": false,
-                                    "stateful": 1,
-                                    "hanging_api": false
-                                }
-                            },
-                            {
-                                "name": "/sendProofBundle",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        "latest"
-                                    ],
-                                    "parser_func": "DEFAULT"
-                                },
-                                "compute_units": 10,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": false,
-                                    "stateful": 1,
-                                    "hanging_api": false
-                                }
-                            },
-                            {
-                                "name": "/addPeers",
+                                "name": "addPeers",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -773,11 +773,56 @@
                                     "parser_func": "EMPTY"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 1,
                                     "hanging_api": false
+                                }
+                            },
+                            {
+                                "name": "bootstrapStatus",
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                },
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                }
+                            },
+                            {
+                                "name": "transactionPoolStatus",
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                },
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                }
+                            },
+                            {
+                                "name": "scanState",
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                },
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
                                 }
                             }
                         ],
@@ -802,7 +847,7 @@
                                     ],
                                     "parser_func": "PARSE_CANONICAL"
                                 },
-                                "api_name": "/daemonStatus"
+                                "api_name": "daemonStatus"
                             },
                             {
                                 "function_tag": "GET_BLOCK_BY_NUM",
@@ -816,7 +861,7 @@
                                     ],
                                     "parser_func": "PARSE_CANONICAL"
                                 },
-                                "api_name": "/block"
+                                "api_name": "block"
                             }
                         ],
                         "verifications": [
@@ -833,7 +878,7 @@
                                         ],
                                         "parser_func": "PARSE_CANONICAL"
                                     },
-                                    "api_name": "/networkID"
+                                    "api_name": "networkID"
                                 },
                                 "values": [
                                     {
@@ -860,7 +905,7 @@
                     {
                         "enabled": true,
                         "collection_data": {
-                            "api_interface": "rest",
+                            "api_interface": "graphql",
                             "internal_path": "",
                             "type": "POST",
                             "add_on": ""
