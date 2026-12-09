@@ -264,6 +264,8 @@ jobs:
           # On a pull request: the specs in the changed files and every spec that imports one, at
           # head and at base (a spec whose parent the change deletes, moves or renames imports it only
           # at base), and every chain either side's declarations name, each compared with the base.
+          # A change to what the boot matrix measures (MEASURES in boot_matrix_scope.sh:
+          # compatibility.json, the bootmatrix, this workflow, the boot's scripts) reaches every chain.
           base=$(git rev-parse HEAD^1)
           mkdir -p "$RUNNER_TEMP/base"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/base"
@@ -298,7 +300,8 @@ jobs:
           echo "router releases: $ROUTERS; validator and write lock: $VALIDATE"
           [ "$ROUTERS" = success ] && [ "$VALIDATE" = success ]
 
-  # One stable check name over the per-release boot matrix, for branch protection to require.
+  # One stable check name over the per-release boot matrix, for main's ruleset
+  # (.github/rulesets/main.json) to require.
   boot-all:
     name: boot matrix
     needs: [routers, boot]

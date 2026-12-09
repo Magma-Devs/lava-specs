@@ -82,7 +82,7 @@ If API documentation was provided (`$ARGUMENTS[1]`):
 2. Extract all API paths from the spec
 3. Diff the two lists to find:
    - **Missing from spec**: endpoints in docs but not in spec — classify each as intentional exclusion (deprecated, different server, platform-specific) or a gap
-   - **Extra in spec**: endpoints in spec but not in docs — potential typos or outdated APIs
+   - **Extra in spec**: endpoints in spec but not in docs — potential typos or outdated APIs. Report each as MINOR for a human to check, never as a reason to delete, move or rename it: a document that omits an endpoint is not evidence that the node lacks it, and a 200 for it through the router outranks any document. On lava-specs #173 a reviewer called TON's GET `/v2` `/shards` dead because toncenter's OpenAPI document lists only `/getShards`, while the node still served it
 
 If no API docs provided, note this as a limitation and flag that API completeness cannot be verified.
 
