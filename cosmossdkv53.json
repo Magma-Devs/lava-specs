@@ -1,0 +1,626 @@
+{
+  "proposal": {
+    "specs": [
+      {
+        "index": "COSMOSSDK53",
+        "name": "Cosmos SDK v53",
+        "enabled": false,
+        "block_distance_for_finalized_data": 0,
+        "blocks_in_finalization_proof": 1,
+        "average_block_time": 6500,
+        "allowed_block_lag_for_qos_sync": 2,
+        "imports": [
+          "COSMOSSDK50"
+        ],
+        "api_collections": [
+          {
+            "enabled": true,
+            "collection_data": {
+              "api_interface": "rest",
+              "internal_path": "",
+              "type": "GET",
+              "add_on": ""
+            },
+            "apis": [
+              {
+                "enabled": false,
+                "name": "/cosmos/epochs/v1beta1/epochs",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/epochs/v1beta1/current_epoch",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/protocolpool/v1/community_pool",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/protocolpool/v1/continuous_funds/{recipient}",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/protocolpool/v1/continuous_funds",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/protocolpool/v1/params",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/nft/v1beta1/balance/{owner}/{class_id}",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/nft/v1beta1/owner/{class_id}/{id}",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/nft/v1beta1/supply/{class_id}",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/nft/v1beta1/nfts",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/nft/v1beta1/nfts/{class_id}/{id}",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/nft/v1beta1/classes/{class_id}",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/nft/v1beta1/classes",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/circuit/v1/accounts/{address}",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/circuit/v1/accounts",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "/cosmos/circuit/v1/disable_list",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              }
+            ],
+            "headers": [],
+            "parse_directives": [],
+            "verifications": [],
+            "extensions": []
+          },
+          {
+            "enabled": true,
+            "collection_data": {
+              "api_interface": "grpc",
+              "internal_path": "",
+              "type": "",
+              "add_on": ""
+            },
+            "apis": [
+              {
+                "enabled": false,
+                "name": "cosmos.epochs.v1beta1.Query/EpochInfos",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.epochs.v1beta1.Query/CurrentEpoch",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.protocolpool.v1.Query/CommunityPool",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.protocolpool.v1.Query/ContinuousFund",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.protocolpool.v1.Query/ContinuousFunds",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.protocolpool.v1.Query/Params",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.nft.v1beta1.Query/Balance",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.nft.v1beta1.Query/Owner",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.nft.v1beta1.Query/Supply",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.nft.v1beta1.Query/NFTs",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.nft.v1beta1.Query/NFT",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.nft.v1beta1.Query/Class",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.nft.v1beta1.Query/Classes",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.circuit.v1.Query/Account",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.circuit.v1.Query/Accounts",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": false,
+                "name": "cosmos.circuit.v1.Query/DisabledList",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              }
+            ],
+            "headers": [],
+            "parse_directives": [],
+            "verifications": [],
+            "extensions": []
+          }
+        ]
+      }
+    ]
+  }
+}
