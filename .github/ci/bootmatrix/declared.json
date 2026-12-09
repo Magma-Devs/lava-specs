@@ -1,3 +1,166 @@
 {
-    "declared": []
+    "declared": [
+        {
+            "chain": "BCH",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "BCHT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports BCH, which imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "BTC",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 registers CHAIN_BITCOIN_INVALID_ADDRESS_OR_KEY as C3 not_found; bitcoin.invalid_address_or_key now gives C3 pruned, as smart-router#953 registers it (MAG-5279). v1.8.0 never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
+            "chain": "BTCS",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "BTCT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "BTCT4",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "DASH",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "DASHT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports DASH, which imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "DOGE",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "DOGET",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports DOGE, which imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "KOII",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports SOLANA, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "KOIIT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports KOII, which imports SOLANA, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "LTC",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "LTCT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports LTC, which imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "NEAR",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 registers CHAIN_NEAR_UNKNOWN_BLOCK and CHAIN_NEAR_UNKNOWN_CHUNK as C3 not_found; near.unknown_block and near.unknown_chunk now give C3 pruned, as smart-router#953 registers them (MAG-5279). v1.8.0 never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
+            "chain": "NEART",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports NEAR, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "PEP",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports DOGE, which imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "PEPT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports PEP, which imports DOGE, which imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "QTUM",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "QTUMT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports QTUM, which imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "SOLANA",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 registers CHAIN_SOLANA_MISSING_LONG_TERM with no class; Solana's two -32009 rows now give C3 not_found, as smart-router#953 registers it (MAG-5279). v1.8.0 never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
+            "chain": "SOLANAD",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports SOLANA, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "SOLANAT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports SOLANA, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "STRK",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 registers CHAIN_STARKNET_BLOCK_NOT_FOUND and CHAIN_STARKNET_TX_HASH_NOT_FOUND as C3 not_found; starknet.block_not_found and starknet.txn_hash_not_found now give C3 behind, as smart-router#953 registers them (MAG-5279). v1.8.0 never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
+            "chain": "STRKS",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports STRK, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "ZCASH",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports BTC, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "ZCASHT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports ZCASH, which imports BTC, whose section v1.8.0 drops for the reason declared there."
+        }
+    ]
 }
