@@ -52,9 +52,18 @@ UNIDENTIFIED KOIIT jsonrpc -
 
 # ---------------------------------------------------------------------------
 # Endpoint shapes of chains that ARE identified elsewhere, where an endpoint
-# serving only this interface or path is not. Found by this guard.
-# Fix: MAG-5081.
+# serving only this interface or path is not. Found by this guard; MAG-5081
+# gave the others a check.
 UNIDENTIFIED HEDERAT rest -                    # its REST chain-id is Warning by design (MAG-3966)
+
+# ---------------------------------------------------------------------------
+# Starknet pathfinder's own path serves nothing that names the network.
+# Pathfinder 0.17.0 removed pathfinder_getProof, pathfinder_getClassProof and
+# pathfinder_getTransactionStatus. What is left there, pathfinder_version and
+# (since 0.18.0) pathfinder_lastL1AcceptedBlockHashAndNumber, gives the
+# software release or the newest L1-accepted block, which moves with the
+# chain. No spec change can identify this path while that holds. Checked
+# 2026-12-09 on pathfinder v0.24.3 nodes of both networks (MAG-5081).
 UNIDENTIFIED STRK jsonrpc /rpc/pathfinder/v0.1
 UNIDENTIFIED STRKS jsonrpc /rpc/pathfinder/v0.1
 
