@@ -1,13 +1,13 @@
 # Lava Specs
 
-Chain specifications for the [Lava Network](https://www.lavanet.xyz/). Each `<chain>.json` at the repo root defines the APIs a provider commits to serving for one blockchain (mainnet + testnet entries), used to onboard that chain to Lava.
+Chain specifications for the [Lava Network](https://www.lavanet.xyz/). Each `<chain>.json` at the repo root defines the APIs a provider commits to serving for one blockchain (its mainnet entry, plus a testnet entry when the chain has a public testnet), used to onboard that chain to Lava.
 
 ## Spec shape (field contract)
 
 Every `<chain>.json` is exactly one canonical proposal envelope — nothing else at the top level:
 
 ```json
-{ "proposal": { "specs": [ /* mainnet entry, testnet entry */ ] } }
+{ "proposal": { "specs": [ /* mainnet entry, then a testnet entry if the chain has a public testnet */ ] } }
 ```
 
 No `proposal.title`, no `proposal.description`, no top-level `deposit`. smart-router [#218](https://github.com/Magma-Devs/smart-router/pull/218) removed 15 spec fields the router never read; specs must not carry any of them:
@@ -69,7 +69,7 @@ Four skills build and maintain chain specs. Each is a slash command in Claude Co
   /create-spec Iota   IOTA      IOTAT
   #            name   mainnet   testnet  [+ free-text: docs/RPC URLs, inheritance hints]
   ```
-- Asks you for: chain name, mainnet index, testnet index (required); docs URL, RPC URLs, inheritance hint (optional — it researches these if omitted).
+- Asks you for: chain name and mainnet index (required); the testnet index only when the chain has a public testnet (without one the spec ships its mainnet entry alone, so don't invent an index); docs URL, RPC URLs, inheritance hint (optional — it researches these if omitted).
 - If a spec for that mainnet index already exists it asks which mode to run — it finds the file by the index it CONTAINS, so a legacy name (`ETH1` lives in `ethereum.json`) resolves correctly:
 
   | Mode | Touches | Use when |
@@ -133,10 +133,10 @@ reviews it automatically.
 
 Two workflows automate the same pipeline headless:
 
-- **Create Spec** (`create_spec.yml`) — Actions tab → "Create Spec" → Run workflow. Inputs: `chain_name`, `chain_mainnet_index`, `chain_testnet_index`, `additional_data` (docs/node URLs, hints). Runs phases 1–7 and opens a PR.
+- **Create Spec** (`create_spec.yml`) — Actions tab → "Create Spec" → Run workflow. Inputs: `chain_name`, `chain_mainnet_index`, `chain_testnet_index` (leave it empty for a chain with no public testnet; `add_testnet` requires it), `additional_data` (docs/node URLs, hints). Runs phases 1–7 and opens a PR.
 - **Spec Pipeline** (`spec_pipeline.yml`) — fires automatically when that PR opens (boot/probe → review → fix → final, phases 8–11).
 
-Both workflows run the removed-field guard (`check_unused_fields.sh`, strict) as a hard gate: **Create Spec** checks the freshly written spec before it commits/opens the PR, and **Spec Pipeline** checks the PR's spec after the Phase-10 fix pass before it commits — either fails the run if any of the 15 removed fields is present.
+Both workflows run the removed-field guard (`check_unused_fields.sh`, strict) as a hard gate: **Create Spec** checks the freshly written spec before it commits/opens the PR, and **Spec Pipeline** checks the PR's spec after the Phase-10 fix pass before it commits — either fails the run if any of the 15 removed fields is present. **Spec Pipeline** also refuses a fix pass that deletes, moves or renames an API, or drops an `imports` or `inheritance_apis` entry (`check_apis_kept.sh`): the fix pass may edit an API's fields, never remove it from its collection, and a real removal is a human edit in the PR.
 
 ### Errors sections and write methods (`spec_errors.yml`, `spec_errors_approvals.yml`)
 
@@ -151,9 +151,11 @@ Every PR, every push to `main` and a daily run over `main` check the specs' `err
 
 Run the pieces locally: `affected_specs.sh`, `check_specvalidate.sh`, `check_write_lock.sh`, `check_boot_matrix.sh`, `boot_matrix_scope.sh`, `check_errors_schema.py`, `check_errors_approvals.sh`, `check_required_checks.py`, `selftest_errors_ci.sh` and `selftest_boot_matrix.sh` under `.claude/skills/create-spec/scripts/`, each but the self-tests with its `test_*.sh`. To build `bootmatrix` (or `writelock`), copy its `main.go` into a smart-router checkout at a release, under `cmd/lavaspecs-bootmatrix/`, and `go build` it there.
 
+On a PR the boot matrix boots every chain, not only the ones the change reaches, when the change touches what the boot matrix measures: `compatibility.json`, `.github/ci/bootmatrix/main.go`, `spec_errors.yml`, `check_boot_matrix.sh`, `boot_matrix_scope.sh`, `affected_specs.sh` or `resolve_router_refs.sh` (`MEASURES` in `boot_matrix_scope.sh`). Such a change can break a chain whose spec it doesn't touch.
+
 #### Required on `main`
 
-`.github/rulesets/main.json` is the ruleset that makes these checks required on `main`. It requires every check above except **boot matrix**, which isn't in the file yet, each pinned to GitHub Actions so that a commit status of the same name can't pass it. For the validator it names the aggregate `errors validator and write lock`, never a per-release `…, router v<N>` entry, whose name changes with each release. It also requires one approval, from a code owner (`CODEOWNERS`). GitHub enforces the ruleset a lava-specs admin applies, not this file:
+`.github/rulesets/main.json` is the ruleset that makes these checks required on `main`. It requires every check above and `guard script self-tests` (`spec_guards.yml`), each pinned to GitHub Actions so that a commit status of the same name can't pass it. The guard self-tests run every guard script's test, `check_required_checks.py`'s among them (below). So a PR that breaks a guard, or lets another required check be skipped, can't merge. The one check they can't hold is their own: a PR that skips the `guard script self-tests` job (an `if:` that is false, say) reports it skipped, which GitHub counts as passed. That change is to a workflow under `.github/`, so the R&D code-owner review is the gate there. For the validator and the boot matrix it names the aggregates, `errors validator and write lock` and `boot matrix`, never a per-release `…, router v<N>` entry, whose name changes with each release. It also requires one approval, from a code owner (`CODEOWNERS`). GitHub enforces the ruleset a lava-specs admin applies, not this file:
 
 ```bash
 # the first time
@@ -162,6 +164,8 @@ gh api --method POST repos/Magma-Devs/lava-specs/rulesets --input .github/rulese
 gh api repos/Magma-Devs/lava-specs/rulesets --jq '.[] | "\(.id) \(.name)"'
 gh api --method PUT repos/Magma-Devs/lava-specs/rulesets/<id> --input .github/rulesets/main.json
 ```
+
+A repository admin can merge a pull request the ruleset blocks (`bypass_actors`: the repository admin role, `bypass_mode: pull_request`, so a direct push to `main` stays blocked). Use it when a router release breaks the build, not a spec. `.github/ci/bootmatrix/main.go` and `.github/ci/writelock/main.go` call the router's internal Go APIs. A release that changes one of those APIs fails `boot matrix` or `errors validator and write lock` on every PR. No PR can pass until one `main.go` builds in both the first and the newest release the checks use. The bypass skips every rule in the ruleset, the code-owner approval included, so use it only for that case, and say on the PR which release broke which build.
 
 `check_required_checks.py` keeps the file in step with the workflows; its test runs in the guard self-tests. Each check the file requires must be reported by exactly one job, in a workflow that runs on every pull request to `main` (no `paths` filter, and `synchronize` among its types), and the job must not be skippable: GitHub counts a skipped required check as passed, so a job with `needs` runs on `if: always()` or `if: !cancelled()`.
 

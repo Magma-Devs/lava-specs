@@ -102,6 +102,26 @@ declare_ .github/ci/bootmatrix/declared.json HEAD_DECLARED && commit
 want "declarations" "BASE_DECLARED HEAD_DECLARED"
 echo "every chain either side's declarations name: OK"
 
+# A change to what the boot matrix measures, and to no spec, reaches every chain.
+for path in compatibility.json .github/ci/bootmatrix/main.go .github/workflows/spec_errors.yml \
+            .claude/skills/create-spec/scripts/check_boot_matrix.sh .claude/skills/create-spec/scripts/boot_matrix_scope.sh \
+            .claude/skills/create-spec/scripts/affected_specs.sh .claude/skills/create-spec/scripts/resolve_router_refs.sh; do
+  fresh
+  mkdir -p "$(dirname "$R/$path")" && echo "# changed" >> "$R/$path" && commit
+  want "measures: $path" "CHILD CHILDT OTHER PARENT"
+done
+# Every chain on both sides: a spec the change deletes, and the declarations, still count.
+fresh
+echo '{"schema_versions": {"1": {"min_router": "v1.9.0"}}}' > "$R/compatibility.json"
+g rm -q other.json && declare_ .github/ci/bootmatrix/declared.json HEAD_DECLARED && commit
+want "measures, both sides" "CHILD CHILDT HEAD_DECLARED OTHER PARENT"
+# A path that only resembles one: another tool's main.go, a compatibility.json below the root.
+fresh
+mkdir -p "$R/.github/ci/writelock" "$R/docs"
+echo "// changed" > "$R/.github/ci/writelock/main.go" && echo '{}' > "$R/docs/compatibility.json" && commit
+want "measures: lookalikes" ""
+echo "a change to compatibility.json, the bootmatrix, its workflow or its scripts reaches every chain on both sides; a lookalike path reaches none: OK"
+
 # A side with a file that doesn't parse can't give the import graph (affected_specs.sh fails there).
 fresh
 echo '{' > "$R/other.json" && commit

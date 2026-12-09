@@ -8,7 +8,9 @@
       "exclude": []
     }
   },
-  "bypass_actors": [],
+  "bypass_actors": [
+    { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" }
+  ],
   "rules": [
     {
       "type": "pull_request",
@@ -28,6 +30,8 @@
         "required_status_checks": [
           { "context": "errors JSON Schema", "integration_id": 15368 },
           { "context": "errors validator and write lock", "integration_id": 15368 },
+          { "context": "boot matrix", "integration_id": 15368 },
+          { "context": "guard script self-tests", "integration_id": 15368 },
           { "context": "approval (rnd)", "integration_id": 15368 },
           { "context": "approval (product)", "integration_id": 15368 },
           { "context": "approval (write_safety)", "integration_id": 15368 }
