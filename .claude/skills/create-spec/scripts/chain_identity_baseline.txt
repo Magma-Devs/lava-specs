@@ -27,11 +27,16 @@
 #
 # Kept on purpose: AVAX is the C/P/X umbrella for node-root URLs, AVALANCHEC
 # the C-chain-only spec for gateways that serve nothing else, and AVALANCHEP the
-# P-chain-only one. AVAX /P and AVALANCHEP /P ask the same staking asset ID.
+# P-chain-only one. AVAX /P and AVALANCHEP /P ask the same staking asset ID, and
+# AVAX /C/avax and AVALANCHEC /C/avax the same avax.getUTXOs address (MAG-5081).
 UNSEPARATED AVAX jsonrpc /C/rpc                # C/P/X umbrella for node-root URLs
 UNSEPARATED AVALANCHEC jsonrpc /C/rpc          # C-chain only, the same chain as AVAX /C/rpc
 UNSEPARATED AVAXT jsonrpc /C/rpc
 UNSEPARATED AVALANCHECT jsonrpc /C/rpc
+UNSEPARATED AVAX jsonrpc /C/avax               # C/P/X umbrella for node-root URLs
+UNSEPARATED AVALANCHEC jsonrpc /C/avax         # C-chain only, the same chain as AVAX /C/avax
+UNSEPARATED AVAXT jsonrpc /C/avax
+UNSEPARATED AVALANCHECT jsonrpc /C/avax
 UNSEPARATED AVAX jsonrpc /P                    # C/P/X umbrella for node-root URLs
 UNSEPARATED AVALANCHEP jsonrpc /P              # P-chain only, the same chain as AVAX /P
 UNSEPARATED AVAXT jsonrpc /P
@@ -47,13 +52,18 @@ UNIDENTIFIED KOIIT jsonrpc -
 
 # ---------------------------------------------------------------------------
 # Endpoint shapes of chains that ARE identified elsewhere, where an endpoint
-# serving only this interface or path is not. Found by this guard.
-# Fix: MAG-5081.
-UNIDENTIFIED AVAX jsonrpc /C/avax
-UNIDENTIFIED AVAXT jsonrpc /C/avax
-UNIDENTIFIED AVALANCHEC jsonrpc /C/avax
-UNIDENTIFIED AVALANCHECT jsonrpc /C/avax
+# serving only this interface or path is not. Found by this guard; MAG-5081
+# gave the others a check.
 UNIDENTIFIED HEDERAT rest -                    # its REST chain-id is Warning by design (MAG-3966)
+
+# ---------------------------------------------------------------------------
+# Starknet pathfinder's own path serves nothing that names the network.
+# Pathfinder 0.17.0 removed pathfinder_getProof, pathfinder_getClassProof and
+# pathfinder_getTransactionStatus. What is left there, pathfinder_version and
+# (since 0.18.0) pathfinder_lastL1AcceptedBlockHashAndNumber, gives the
+# software release or the newest L1-accepted block, which moves with the
+# chain. No spec change can identify this path while that holds. Checked
+# 2026-12-09 on pathfinder v0.24.3 nodes of both networks (MAG-5081).
 UNIDENTIFIED STRK jsonrpc /rpc/pathfinder/v0.1
 UNIDENTIFIED STRKS jsonrpc /rpc/pathfinder/v0.1
 
