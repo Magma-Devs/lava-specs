@@ -17,7 +17,8 @@ You must collect the following fields:
 | Field | Format | Example | Notes |
 |-------|--------|---------|-------|
 | average_block_time | milliseconds | 12000 | Time between blocks under normal conditions |
-| block_distance_for_finalized_data | number of blocks | 15 | How many blocks until data is considered final |
+| finality_window_s | seconds | 900 | How long until a block can no longer be replaced (Step 4); the orchestrator converts it to `block_distance_for_finalized_data` |
+| operator_finality_depth | number of blocks, or empty | 600 | The chain's row in the operator's finality list (Step 4), if any — used as-is, overrides the window |
 | blocks_in_finalization_proof | 1 or 3 | 1 | Standard proof depth |
 | allowed_block_lag_for_qos_sync | number of blocks | 5 | Maximum lag for "in-sync" status |
 | consensus_mechanism | string | "Proof of Stake", "Proof of Work" | How network secures consensus |
@@ -36,7 +37,7 @@ Consult official documentation in this order:
 2. **Chain's GitHub repositories** (reference implementations, protocol specs)
 3. **Official block explorers** (chain explorer, etc.)
 4. **`ethereum-lists/chains`** (github.com/ethereum-lists/chains) — EVM chains only; the version-controlled, canonical source for `chainId`/`networkId`/RPC that backs chainlist.org. Prefer it over chainlist's UI when they disagree.
-5. **L2Beat** (l2beat.com) — rollups / L2s only; **primary source for finality** (`block_distance_for_finalized_data`, finality type, DA model), which L2 docs often omit or state imprecisely.
+5. **L2Beat** (l2beat.com) — rollups / L2s only; source for finality *type* and DA model. For the finality window itself, a live `latest − finalized` measurement outranks L2Beat (Step 4).
 
 ### Step 2: Cross-Reference Sources
 
@@ -60,12 +61,13 @@ When sources disagree:
 
 ### Step 4: Handle Finality Concepts
 
-Different consensus models express finality differently:
+Research this chain's own finality — never assign a value by consensus family, because chains in the same family finalize at very different depths. Two separate output fields:
 
-- **Instant Finality** (e.g., Cosmos, IBC-connected chains): block_distance_for_finalized_data = 1, blocks_in_finalization_proof = 1
-- **Probabilistic Finality** (e.g., Ethereum PoW): finality is probabilistic; use documented "safe" block depth (e.g., 15 for Ethereum)
-- **Finalized Checkpoints** (e.g., Ethereum PoS): use finalized epoch depth (currently ~2 epochs = ~64 blocks)
-- **Economic Finality** (e.g., Cosmos SDK): use documented slashing condition depth
+- **`operator_finality_depth`** — the operator's per-chain finality values are committed in `docs/operator-finality-list.csv` (`index,depth,source,note`). The orchestrator looks the chain up there and passes you the row's `depth` and `source` when it has a depth; if it passed nothing, read the file yourself and look for the mainnet index. If the row has a depth, report it **as a block depth, unchanged**, with the row's `source` as its source. It is already a block count: do not convert it to seconds and do not divide it by the block time. It takes precedence over everything below, which you still report for context.
+- **`finality_window_s`** — the chain's own finality window **in seconds**, with its source. The orchestrator converts it: `block_distance_for_finalized_data = ceil(finality_window_s / block_time_s)`. Never report a block count in this field.
+  - **Chain exposes a `finalized` / `safe` tag**: measure `latest − finalized` several times on the live network; report min / median / max in blocks and the max as seconds. The window must cover the max.
+  - **Documented finality rule** (BFT commit, checkpoint/epoch finality, rollup L1 settlement): report the documented time and any known finality stalls.
+  - **Probabilistic, no rule** (longest-chain PoW): report the deepest reorg on record (date, depth, source) as seconds, plus margin.
 
 ### Step 5: QoS Sync Lag Heuristic
 
@@ -108,7 +110,8 @@ Document all findings:
 | Field | Value | Source | Confidence | Notes |
 |-------|-------|--------|------------|-------|
 | average_block_time | 12000 ms | Official Docs, Etherscan | high | Consistent across sources |
-| block_distance_for_finalized_data | 15 blocks | Ethereum Protocol Spec | high | PoS finalized slot depth |
+| finality_window_s | 1200 s | measured `latest − finalized` (max 85 blocks ≈ 17 min) + margin | high | 2-epoch checkpoint finality; orchestrator → ceil(1200/12) = 100 blocks |
+| operator_finality_depth | 30 | operator finality list | high | present → used as-is, overrides the window |
 | blocks_in_finalization_proof | 1 | Ethereum Spec | high | Standard for PoS |
 | allowed_block_lag_for_qos_sync | 5 blocks | Calculated heuristic | medium | Based on 12s block time |
 | consensus_mechanism | Proof of Stake | Official Docs | high | Post-Merge consensus |
@@ -158,7 +161,8 @@ Document any chain-specific details:
 | Field | Value | Source | Confidence |
 |---|---|---|---|
 | average_block_time | 12000 | Ethereum Specification | high |
-| block_distance_for_finalized_data | 2 | Ethereum PoS Spec (finalized slots) | high |
+| finality_window_s | 1200 | measured `latest − finalized`, max 85 blocks (~17 min), + margin | high |
+| operator_finality_depth | 30 | operator finality list | high |
 | blocks_in_finalization_proof | 1 | EIP-2124 | high |
 | allowed_block_lag_for_qos_sync | 5 | Calculated (12s block, QoS sync) | medium |
 | consensus_mechanism | Proof of Stake | ethereum.org | high |

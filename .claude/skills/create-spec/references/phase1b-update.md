@@ -208,7 +208,8 @@ changing it is a delete-and-re-add wearing a MODIFY costume.
 | `parsers[*]` | wrong parse_path / parse_type | docs URL, or a probe line |
 | `category.*` | wrong `deterministic` / `stateful` / `hanging_api` | docs URL |
 | `timeout_ms` | a hanging api has none | the `category.hanging_api` row itself |
-| `average_block_time` + `block_distance_for_finalized_data` + `blocks_in_finalization_proof` + `allowed_block_lag_for_qos_sync` | empirical disagrees by >20% | the measurement (chain-metadata researcher, or Phase 8 `BLOCK_TIME:`) |
+| `average_block_time` + `blocks_in_finalization_proof` + `allowed_block_lag_for_qos_sync` | empirical disagrees by >20% | the measurement (chain-metadata researcher, or Phase 8 `BLOCK_TIME:`) |
+| `block_distance_for_finalized_data` | **never on an index that has a `depth` in `docs/operator-finality-list.csv`** (the operator's finality list) — a `latest − finalized` measurement that disagrees with the operator's depth is a question for the operator, recorded in the PR, not a correction. On other chains: the chain's own finality window (measured `latest − finalized` max, documented rule, deepest reorg) is shorter than the current depth, or the depth is `0`; if `average_block_time` changes, re-derive the depth from the window, not from the old block count | the measurement / doc / reorg record |
 | `values[*].expected_value` | a verification value is wrong | the live curl output |
 | `cu_multiplier`, `rule.block` | archive extension mis-tuned | archive-researcher report |
 | `function_template`, `api_name`, `result_parsing.*` | a directive is wrong | docs URL, or a Phase-8 `PARSE:`/`VERIFY: FAIL`. A SUBSCRIBE or UNSUBSCRIBE directive's `api_name` is part of its identity (`P:SUBSCRIBE_<api_name>`), so changing it removes the old key. Update mode may add the new directive, but it refuses the removal, so dropping the old one goes through a hand-written PR |

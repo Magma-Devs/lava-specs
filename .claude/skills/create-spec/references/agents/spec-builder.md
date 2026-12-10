@@ -12,6 +12,7 @@ This is the one correctness-critical role in the skill; run it on the top model 
 - `/tmp/<chain_index_lower>_methods.txt` — api-docs-researcher method list; `/tmp/<chain_index_lower>_directives.txt` — upstream-spec-scout directives (present only when a template was found)
 - **Resolved decisions** (the orchestrator already settled these in Phase 2–3; do NOT re-ask): `<average_block_time_ms>` (already tie-broken against docs/empirical), archive include/omit on mainnet, archive include/omit on testnet, archive `rule.block`, pruning verification `expected_value`
 - `<mainnet_rpc_url>` / `<testnet_rpc_url>` — public RPC URLs for the Step 5 ghost probes (empty string if none)
+- `<operator_finality_depth>` — per entry, the `depth` (and its `source`) the orchestrator found for that index in `docs/operator-finality-list.csv`; absent when the index has no row or the row has no depth
 - `<chain_family>` / `<api_interface>` — for family-keyed synthesis branches
 
 ## Reference guides — read these FULLY first (observe each sentinel)
@@ -33,7 +34,7 @@ Build this table (it is part of your return value):
 | Parameter | Source | Formula | Computed value |
 |---|---|---|---|
 | `average_block_time` | use `<average_block_time_ms>` passed in (already tie-broken) | — | (ms) |
-| `block_distance_for_finalized_data` | (consensus type — PoW=6–12, BFT=1–3, instant=1) | — | (int) |
+| `block_distance_for_finalized_data` | **if `<operator_finality_depth>` is passed in (the index has a `depth` in `docs/operator-finality-list.csv`): use it as-is** — it is already a block depth; otherwise `<finality_window_s>` from the chain-metadata researcher (measured `latest − finalized`, documented finality rule, or deepest observed reorg — no consensus-family default) | operator depth verbatim; else `ceil(finality_window_s / (average_block_time / 1000))`; never `0` | (int) |
 | `blocks_in_finalization_proof` | finality-typed | `3` if probabilistic finality (PoW / slow PoS, e.g. Ethereum, Arbitrum); `1` if fast/instant finality (BFT, Tendermint/Cosmos, Solana, BTC-style longest-chain-with-checkpoints, L2s that inherit instant settlement). **Fallback when finality model can't be confidently classified:** `max(ceil(1000 / average_block_time), 3)` (floors at 3 → conservative; never falls back to 1) | (int) |
 | `allowed_block_lag_for_qos_sync` | derived | `max(ceil(10000 / average_block_time), 1)` | (int) |
 
