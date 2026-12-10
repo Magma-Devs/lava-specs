@@ -1,3 +1,16 @@
 {
-    "declared": []
+    "declared": [
+        {
+            "chain": "XLM",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 predates the stellar-horizon origin (smart-router #967). It never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
+            "chain": "XLMT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports XLM, whose section v1.8.0 drops for the reason declared there."
+        }
+    ]
 }

@@ -10,6 +10,35 @@
                 "average_block_time": 5000,
                 "allowed_block_lag_for_qos_sync": 2,
                 "imports": [],
+                "errors": {
+                    "schema_version": 1,
+                    "shapes": [
+                        {
+                            "id": "stellar.horizon_transaction_failed",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "/extras/result_codes/transaction",
+                            "source": "https://github.com/stellar/stellar-horizon/blob/v30.0.1/internal/actions/submit_transaction.go#L113-L148",
+                            "note": "Horizon's 400 transaction_failed problem carries the transaction's result code at extras.result_codes.transaction (the same body since Horizon v2.0.0); its other problems carry none, so the shape reads only this one."
+                        }
+                    ],
+                    "rows": [
+                        {
+                            "id": "stellar.tx_bad_seq",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "status": 400,
+                            "code": "tx_bad_seq",
+                            "error": "CHAIN_INVALID_SEQUENCE",
+                            "source": "https://github.com/stellar/stellar-horizon/blob/v30.0.1/internal/codes/main.go#L65-L66",
+                            "note": "The sequence number is not the source account's next one. Horizon refuses one that can never be valid on sight; otherwise it sends this only after its history shows no transaction with this hash (internal/txsub/system.go). stellar-rpc's ERROR txBAD_SEQ gets the same verdict in router code."
+                        }
+                    ]
+                },
                 "api_collections": [
                     {
                         "enabled": true,
