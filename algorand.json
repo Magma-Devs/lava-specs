@@ -1069,7 +1069,12 @@
                 }
               }
             ],
-            "headers": [],
+            "headers": [
+              {
+                "name": "X-Indexer-API-Token",
+                "kind": "pass_send"
+              }
+            ],
             "inheritance_apis": [],
             "parse_directives": [
               {
@@ -1090,7 +1095,7 @@
                 "result_parsing": {
                   "parser_arg": [
                     "0",
-                    "seed"
+                    "transactions-root"
                   ],
                   "parser_func": "PARSE_CANONICAL"
                 },
