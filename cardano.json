@@ -35,6 +35,20 @@
                             "reason": "not_found",
                             "source": "https://github.com/blockfrost/openapi/blob/v0.1.93/src/responses/errors/404.yaml",
                             "note": "Sent when the data does not exist (handle404, blockfrost-utils v3.0.0); a path Blockfrost does not serve answers 400 Invalid path, never this."
+                        },
+                        {
+                            "id": "cardano.all_inputs_spent",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /tx/submit"
+                            ],
+                            "scope": "write",
+                            "status": 400,
+                            "code": 400,
+                            "contains": "All inputs are spent. Transaction has probably already been included",
+                            "error": "CHAIN_DOUBLE_SPEND",
+                            "source": "https://github.com/IntersectMBO/cardano-ledger/blob/cardano-ledger-conway-1.20.0.0/eras/conway/impl/src/Cardano/Ledger/Conway/Rules/Mempool.hs#L110-L117",
+                            "note": "The Conway MEMPOOL rule (cardano-ledger-conway 1.20.0.0+, cardano-node 10.6.0+) gives it when no input the transaction spends is left unspent, on chain or in the node's mempool, and then runs no other check; it names the inputs, not the transaction, so a resent transaction and another one spending the same inputs get the same answer. The text sits in cardano-submit-api's JSON error, which this section's shape reads as the message."
                         }
                     ]
                 },
