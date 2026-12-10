@@ -19,7 +19,320 @@
               "type": "POST",
               "add_on": ""
             },
-            "apis": [],
+            "apis": [
+              {
+                "name": "zks_estimateFee",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 100,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_estimateGasL1ToL2",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 100,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getBridgehubContract",
+                "block_parsing": {
+                  "parser_arg": [""],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getMainContract",
+                "block_parsing": {
+                  "parser_arg": [""],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getL2Multicall3",
+                "block_parsing": {
+                  "parser_arg": [""],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getTestnetPaymaster",
+                "block_parsing": {
+                  "parser_arg": [""],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getTimestampAsserter",
+                "block_parsing": {
+                  "parser_arg": [""],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getBridgeContracts",
+                "block_parsing": {
+                  "parser_arg": [""],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getBaseTokenL1Address",
+                "block_parsing": {
+                  "parser_arg": [""],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_L1ChainId",
+                "block_parsing": {
+                  "parser_arg": [""],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getL2ToL1LogProof",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_L1BatchNumber",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getL1BatchBlockRange",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getBlockDetails",
+                "block_parsing": {
+                  "parser_arg": ["0"],
+                  "parser_func": "PARSE_BY_ARG"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getTransactionDetails",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getRawBlockTransactions",
+                "block_parsing": {
+                  "parser_arg": ["0"],
+                  "parser_func": "PARSE_BY_ARG"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getL1BatchDetails",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getBytecodeByHash",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getL1GasPrice",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getFeeParams",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getProtocolVersion",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getProof",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_getBatchFeeInput",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "zks_gasPerPubdata",
+                "block_parsing": {
+                  "parser_arg": ["latest"],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              }
+            ],
             "headers": [],
             "inheritance_apis": [],
             "parse_directives": [],
