@@ -84,6 +84,42 @@ runb "[$ROW,$SECOND]" "[$ROW]" "$T/affected.txt"
 echo "$OUT" | grep -q 'C7' && echo "$OUT" | grep -q '^FAIL|SOLANA|solana.bad|4.1/class|' || fail "second breach: not failed ($OUT)"
 echo "a second breach of one rule on one row is a new finding: OK"
 
+# --not-newest: rule 4.4/source is the newest release's to judge; an older release only notes it.
+SOURCE='{"spec":"SOLANA","item":"solana.new","rule":"4.4/source","reason":"rule_violation","detail":"https://github.com/a/b/blob/v1.0/x: github.com/a/b is not on the allowlist"}'
+runo() { # findings, rc, then the script's optional affected file; as a release older than the newest
+  set +e
+  OUT="$(STUB_FINDINGS="$1" STUB_RC="$2" GITHUB_ACTIONS='' "$SCRIPT" --not-newest "$T/specvalidate" "$T" "${@:3}" 2>&1)"
+  RC=$?
+  set -e
+}
+run "[$SOURCE]" 1 "$T/affected.txt"
+[ "$RC" -eq 1 ] || fail "source, newest: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q '^FAIL|SOLANA|solana.new|4.4/source|' || fail "source, newest: no FAIL line ($OUT)"
+echo "the newest release fails on a source: OK"
+
+runo "[$SOURCE]" 1 "$T/affected.txt"
+[ "$RC" -eq 0 ] || fail "source, older: exit=$RC want 0 ($OUT)"
+echo "$OUT" | grep -q '^NOTE|SOLANA|solana.new|4.4/source|' || fail "source, older: no NOTE line ($OUT)"
+echo "$OUT" | grep -q 'only the newest release judges' || fail "source, older: RESULT doesn't count the note ($OUT)"
+echo "an older release only notes a source: OK"
+
+runo "[$SOURCE]" 1
+[ "$RC" -eq 0 ] || fail "source, older, no scope: exit=$RC want 0 ($OUT)"
+echo "an older release only notes a source on main too: OK"
+
+runo "[$SOURCE,$ROW]" 1 "$T/affected.txt"
+[ "$RC" -eq 1 ] || fail "older, another rule: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q '^FAIL|SOLANA|solana.bad|4.1/class|' || fail "older, another rule: no FAIL line ($OUT)"
+echo "$OUT" | grep -q '^NOTE|SOLANA|solana.new|4.4/source|' || fail "older, another rule: no NOTE line ($OUT)"
+echo "an older release still fails on every other rule: OK"
+
+set +e
+OUT="$("$SCRIPT" --newest "$T/specvalidate" "$T" 2>&1)"
+RC=$?
+set -e
+[ "$RC" -eq 2 ] || fail "unknown option: exit=$RC want 2 ($OUT)"
+echo "an unknown option: OK"
+
 run 'not json' 2 "$T/affected.txt"
 [ "$RC" -eq 2 ] || fail "unreadable: exit=$RC want 2 ($OUT)"
 run '[]' 3 "$T/affected.txt"
