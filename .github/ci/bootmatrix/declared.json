@@ -1,3 +1,16 @@
 {
-    "declared": []
+    "declared": [
+        {
+            "chain": "CARDANO",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 predates the cardano-ledger origin (smart-router #967). A router keeps its bundled errors sections whatever spec source it loads, so v1.8.0 drops this section only where this catalog is its bundle, and there the blockfrost.not_found row already on main goes with it."
+        },
+        {
+            "chain": "CARDANOT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports CARDANO, whose section v1.8.0 drops for the reason declared there."
+        }
+    ]
 }
