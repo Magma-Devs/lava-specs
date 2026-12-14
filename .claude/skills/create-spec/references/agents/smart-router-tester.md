@@ -188,8 +188,10 @@ $DOCKER run -d --name sr_<chain> \
   -v "$SPECS_DIR":/smart-router/specs:ro \
   -v /tmp/sr_<chain>.yml:/smart-router/sr.yml:ro \
   "$IMAGE" \
-  sr.yml --use-static-spec specs/ --log-level debug --log-format json
+  sr.yml --use-static-spec specs/ --log-level debug --log-format json --enable-fork-detection
 ```
+
+`--enable-fork-detection` turns on the tracker's block-hash polling, the only thing that sends the spec's `GET_BLOCK_BY_NUM` directive. smart-router has kept it off by default since v1.4.0, so without the flag Step 3.5 can only report `PARSE_BLOCK_BY_NUM: NOT_EXERCISED`. It costs upstream calls: on each new block the tracker walks back and fetches block hashes, which smart-router measured at a third to two thirds of all upstream requests. A rate-limited free node therefore reaches its limit sooner in the probe window, and a single-upstream slot chain can lose its provider on an empty slot (Step 3.5, "Slot-based chains").
 
 ## Step 3 — Wait for the router to be ready
 
@@ -223,7 +225,7 @@ Deliberately NOT a fail-fast trigger: per-provider lines like `failed verificati
 
 ## Step 3.5 — Parse-directive & verification runtime check (metrics + log signatures)
 
-Once booted, the router's chain tracker continuously *executes* the spec's parse directives against the real upstreams: `GET_BLOCKNUM` via `FetchLatestBlockNum` and `GET_BLOCK_BY_NUM` via `FetchBlockHashByNum`. This is the authoritative test of the directives — stronger than Phase 6's offline curl+jq approximation. Run it BEFORE the first probe so the log window is purely tracker traffic.
+Once booted, the router's chain tracker continuously *executes* the spec's parse directives against the real upstreams: `GET_BLOCKNUM` via `FetchLatestBlockNum` and `GET_BLOCK_BY_NUM` via `FetchBlockHashByNum` (the second only because Step 2 passes `--enable-fork-detection`). This is the authoritative test of the directives — stronger than Phase 6's offline curl+jq approximation. Run it BEFORE the first probe so the log window is purely tracker traffic.
 
 **a. Let the tracker complete a few fetch cycles, then read BOTH sources — the metrics AND the tracker's own log signal.** The tracker runs `GET_BLOCKNUM` and `GET_BLOCK_BY_NUM` every poll; classify each directive from whichever source has evidence, **with a failure from either source winning over a positive from the other** (a positive must never mask a real parse defect):
 

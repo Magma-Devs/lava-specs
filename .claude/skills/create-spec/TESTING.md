@@ -324,7 +324,7 @@ Outputs a **keyed candidate list** (`{network, interface, kind, addon_name, url,
 
 ## Phase 8 — Smart-router boot + multi-node method probe
 
-The heart of the pipeline's live testing. Boots the candidate spec inside `ghcr.io/magma-devs/smart-router:main` with `--use-static-spec` and relays to the chain's public RPC upstreams. **No lava node, no gov proposal, no provider/consumer `screen` sessions** — a boot is seconds to a minute.
+The heart of the pipeline's live testing. Boots the candidate spec inside `ghcr.io/magma-devs/smart-router:main` with `--use-static-spec` and `--enable-fork-detection`, and relays to the chain's public RPC upstreams. **No lava node, no gov proposal, no provider/consumer `screen` sessions** — a boot is seconds to a minute.
 
 Delegated entirely to one subagent. The orchestrator does not run docker, write the config, or probe — and explicitly must not debug boot failures by reading smart-router source, which is called out as "the single most expensive mistake in this phase" (`SKILL.md:440`).
 
@@ -363,6 +363,8 @@ The authoritative test of the parse directives — stronger than Phase 6's offli
 |---|---|---|---|
 | `PARSE_BLOCKNUM` | the `*_latest_block` gauge is `0`/absent, **or** a `PARSE_SIG` line names the `GET_BLOCKNUM` path | gauge > 0 (metric) **or** a `Chain Tracker Updated block hashes` line (log) | `NOT_EXERCISED` |
 | `PARSE_BLOCK_BY_NUM` | `fetch_block_fails > 0` with `success == 0`, **or** a `ParseBlockHashFromReplyAndDecode` / `expected parsed hashes length` line | `fetch_block_success > 0` (metric) **or** ≥1 tracker hash-read line (log) | `NOT_EXERCISED` |
+
+`GET_BLOCK_BY_NUM` runs at all only because Phase 8 boots the router with `--enable-fork-detection`. smart-router has kept block-hash polling off by default since v1.4.0. Without the flag this check can only say `NOT_EXERCISED`, as runs between that release and this change did.
 
 The metric-OR-log design is deliberate: `fetch_block_*` is currently **never emitted** by the router (`RecordBlockFetch` is only ever called with `isLatest=true`), so `PARSE_BLOCK_BY_NUM: OK` comes from the log today and would simply gain a second source if the router later wires the metric.
 
