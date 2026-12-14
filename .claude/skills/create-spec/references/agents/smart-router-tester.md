@@ -285,6 +285,27 @@ Classify each check: every verification value of the spec, and of its imported p
 - `Bad verification definition` → **VERIFY: FAIL** — the verification references a `function_tag` that has no matching entry in `parse_directives`. Always a spec defect.
 - Appears in neither success nor failure lines → **NOT_EXERCISED**. After Step 1c this should only happen when no upstream supports the gating addon/extension (i.e. the pair is `NOT_TESTABLE`) — cross-check against the Step 1c matrix; if a supporting upstream IS configured and the verification still never ran, flag it as a finding.
 
+**d. Measure what the tracker's calls cost.** The tracker sends `GET_BLOCKNUM` to every upstream every `average_block_time / 2`, whether or not anyone sends traffic, and `GET_BLOCK_BY_NUM` for new blocks when fork detection is on. A directive can parse correctly and still pull megabytes per call: stellar-rpc's `getLatestLedger` returns the whole ledger since v25 (1.5 to 2.6 MB on mainnet), and a `getLedgers` template with its limit in the wrong place returned up to 50 ledgers. Nothing fails, so (a) to (c) pass it. Send each template through the router three times, per interface the router listens on, and record the largest reply size. A reply that carries the block's own data changes size with every block (`getLatestLedger` measured 0.86 MB once and 1.9 MB a minute later), so one send can read an OVER chain as fine:
+
+```bash
+# the spec's own directive; when <chain>.json has none, take it from the parent it imports in $SPECS_DIR
+jq -r '[.. | objects | select(.collection_data?.add_on == "" and .collection_data?.api_interface == "<IFACE>")
+        | .parse_directives[]? | select(.function_tag == "GET_BLOCKNUM" or .function_tag == "GET_BLOCK_BY_NUM")
+        | [.function_tag, .function_template] | @tsv] | .[]' <chain>.json
+# JSON-RPC: POST the template to the interface's listener. REST: GET the template path from it.
+# In GET_BLOCK_BY_NUM, the placeholder takes the router's latest block (the gauge from (a)) minus 1, 2
+# and 3 for the three sends, in the placeholder's own format: %d decimal, %x hex ("0x%x" -> "0x1965196").
+# A decimal number in a hex placeholder asks for another block or none, and its small reply reads as cheap.
+for i in 1 2 3; do
+  curl -s -o /dev/null -w '%{size_download}\n' -X POST -H 'content-type: application/json' --data '<template>' http://localhost:<PORT>
+done | sort -n | tail -1
+for i in 1 2 3; do
+  curl -s -o /dev/null -w '%{size_download}\n' "http://localhost:<PORT><template path>"
+done | sort -n | tail -1
+```
+
+A reply over 1 MiB (1048576 bytes) is **OVER**: at the tracker's rate it is gigabytes a day per upstream. The tracker still reads the height from it, which is why nothing else flags it: smart-router's 1 MiB cap (`maxJSONRPCResponseSizeForBlockExtraction`) applies to replies to client requests, not to the tracker's own poll. OVER is a finding for the review, never a FAIL and never an automatic fix. The fix is a cheaper method that returns the same value, shown equal on every upstream (phase1b-update.md, "Drift checks"). Other interfaces (gRPC, Tendermint URI): skip and say so.
+
 If **PARSE_BLOCKNUM: FAIL** → this is a spec defect of the highest order (the router cannot track the chain). Record it prominently; still continue to Step 4 so the report is complete, but the overall run must surface `PARSE: FAIL` to the orchestrator. A **VERIFY: FAIL** likewise must surface to the orchestrator (see the return format).
 
 ## Step 4 — Method-probe loop
@@ -408,6 +429,8 @@ Upstreams probed: <URL_1>, <URL_2>, <URL_3>
 | GET_BLOCKNUM (router latest_block) | <OK/FAIL> | smartrouter_latest_block=<value> (or legacy lava_rpcsmartrouter_latest_block) |
 | GET_BLOCK_BY_NUM (log hash-reads ∥ fetch_block counters) | <OK/FAIL/NOT_EXERCISED> | hash_read_lines=<n>; metric success=<n> fails=<n> |
 | Parse-signature log lines | <none / excerpt> | <up to 5 lines> |
+| GET_BLOCKNUM reply size, per interface (d) | <OK/OVER/skipped> | <largest of 3 sends, bytes>; the tracker sends it every <average_block_time / 2> per upstream |
+| GET_BLOCK_BY_NUM reply size, per interface (d) | <OK/OVER/skipped> | <largest of 3 sends, bytes> at blocks <n-1>..<n-3> |
 
 | Verification | Interface | Internal path | Add-on/extension key | Verdict | Providers OK/failed | Notes |
 |---|---|---|---|---|---|---|
@@ -513,6 +536,7 @@ Return a short summary:
 7. `TESTNET_VERIFY: OK | FAIL | PARTIAL | SKIPPED` — the Step 7 verdict. On FAIL/PARTIAL name the verification(s) and include the failure excerpt; on SKIPPED include the reason.
 8. `BLOCK_TIME: mainnet=<ms|skipped> testnet=<ms|skipped>` — the Step 8 measurements, plus any `BLOCK_TIME_MISMATCH (<network>)` flag with the spec-vs-empirical values.
 9. Teardown status (containers removed / leftover containers — both `sr_<chain>` and `sr_<chain>_testnet`).
+10. `DIRECTIVE_SIZE: <interface> GET_BLOCKNUM=<bytes> GET_BLOCK_BY_NUM=<bytes>` — the Step 3.5 (d) sizes (the largest of three sends each), one line per interface, with `OVER` after any reply over 1 MiB. A finding for the review, not a FAIL.
 
 If the router could not boot, return `SMOKE: BOOT_FAILED` plus the relevant `$DOCKER logs` excerpt instead.
 

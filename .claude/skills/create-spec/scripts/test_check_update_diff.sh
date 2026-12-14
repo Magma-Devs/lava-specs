@@ -481,4 +481,34 @@ for s in FVM FVMT; do
   echo "filecoin $s subscription directives: OK"
 done
 
+# An api ADDED disabled is a disable (a child's override of a method its parent
+# serves, or a stub that refuses one): its ADD needs a URL, like a true->false
+# MODIFY. '-' and probe evidence fail; an api added enabled may still use '-'.
+OFF='S:DEMO|C:jsonrpc~~POST~|A:demo_sendBundle'
+jq --indent 4 '(.proposal.specs[0].api_collections[0].apis) += [(.proposal.specs[0].api_collections[0].apis[0] | .name = "demo_sendBundle" | .enabled = false)]' \
+  "$F/update_base.json" > "$TDIR/added_disabled.json"
+P=$(plan "ADD\t$OFF\t-\toverride\t-\n")
+run "$F/update_base.json" "$TDIR/added_disabled.json" "$P"
+[ "$RC" -eq 1 ] || fail "disabled-add '-': expected FAIL, got rc=$RC"
+echo "$OUT" | grep -qF "disabled-add-evidence|$OFF|" || fail "disabled-add '-': missing disabled-add-evidence row ($OUT)"
+P=$(plan "ADD\t$OFF\t-\toverride\tprobe:-32601 on node1\n")
+run "$F/update_base.json" "$TDIR/added_disabled.json" "$P"
+[ "$RC" -eq 1 ] || fail "disabled-add probe: expected FAIL, got rc=$RC"
+echo "$OUT" | grep -qF "disabled-add-evidence|$OFF|" || fail "disabled-add probe: missing disabled-add-evidence row"
+P=$(plan "ADD\t$OFF\t-\toverride\thttps://github.com/org/node/blob/v1.2.3/rpc/api.go#L10\n")
+run "$F/update_base.json" "$TDIR/added_disabled.json" "$P"
+[ "$RC" -eq 0 ] || fail "disabled-add URL: expected PASS, got rc=$RC ($OUT)"
+jq --indent 4 '(.proposal.specs[0].api_collections[0].apis[-1].enabled) = true' "$TDIR/added_disabled.json" > "$TDIR/added_enabled.json"
+P=$(plan "ADD\t$OFF\t-\tnew method\t-\n")
+run "$F/update_base.json" "$TDIR/added_enabled.json" "$P"
+[ "$RC" -eq 0 ] || fail "enabled-add '-': expected PASS, got rc=$RC ($OUT)"
+# An api that leaves "enabled" out is disabled in the router (Api.Enabled is false
+# when absent), so its ADD needs a URL too.
+jq --indent 4 '(.proposal.specs[0].api_collections[0].apis[-1]) |= del(.enabled)' "$TDIR/added_disabled.json" > "$TDIR/added_noenabled.json"
+P=$(plan "ADD\t$OFF\t-\toverride\t-\n")
+run "$F/update_base.json" "$TDIR/added_noenabled.json" "$P"
+[ "$RC" -eq 1 ] || fail "no-enabled add '-': expected FAIL, got rc=$RC"
+echo "$OUT" | grep -qF "disabled-add-evidence|$OFF|" || fail "no-enabled add '-': missing disabled-add-evidence row ($OUT)"
+echo "disabled-add-evidence: OK"
+
 echo "ALL TESTS PASSED"
