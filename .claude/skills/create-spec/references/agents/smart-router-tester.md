@@ -188,8 +188,10 @@ $DOCKER run -d --name sr_<chain> \
   -v "$SPECS_DIR":/smart-router/specs:ro \
   -v /tmp/sr_<chain>.yml:/smart-router/sr.yml:ro \
   "$IMAGE" \
-  sr.yml --use-static-spec specs/ --log-level debug --log-format json
+  sr.yml --use-static-spec specs/ --log-level debug --log-format json --enable-fork-detection
 ```
+
+`--enable-fork-detection` turns on the tracker's block-hash polling, the only thing that sends the spec's `GET_BLOCK_BY_NUM` directive. smart-router has kept it off by default since v1.4.0, so without the flag Step 3.5 can only report `PARSE_BLOCK_BY_NUM: NOT_EXERCISED`. It costs upstream calls: on each new block the tracker walks back and fetches block hashes, which smart-router measured at a third to two thirds of all upstream requests. A rate-limited free node therefore reaches its limit sooner in the probe window, and a single-upstream slot chain can lose its provider on an empty slot (Step 3.5, "Slot-based chains").
 
 ## Step 3 — Wait for the router to be ready
 
@@ -223,7 +225,7 @@ Deliberately NOT a fail-fast trigger: per-provider lines like `failed verificati
 
 ## Step 3.5 — Parse-directive & verification runtime check (metrics + log signatures)
 
-Once booted, the router's chain tracker continuously *executes* the spec's parse directives against the real upstreams: `GET_BLOCKNUM` via `FetchLatestBlockNum` and `GET_BLOCK_BY_NUM` via `FetchBlockHashByNum`. This is the authoritative test of the directives — stronger than Phase 6's offline curl+jq approximation. Run it BEFORE the first probe so the log window is purely tracker traffic.
+Once booted, the router's chain tracker continuously *executes* the spec's parse directives against the real upstreams: `GET_BLOCKNUM` via `FetchLatestBlockNum` and `GET_BLOCK_BY_NUM` via `FetchBlockHashByNum` (the second only because Step 2 passes `--enable-fork-detection`). This is the authoritative test of the directives — stronger than Phase 6's offline curl+jq approximation. Run it BEFORE the first probe so the log window is purely tracker traffic.
 
 **a. Let the tracker complete a few fetch cycles, then read BOTH sources — the metrics AND the tracker's own log signal.** The tracker runs `GET_BLOCKNUM` and `GET_BLOCK_BY_NUM` every poll; classify each directive from whichever source has evidence, **with a failure from either source winning over a positive from the other** (a positive must never mask a real parse defect):
 
@@ -238,8 +240,8 @@ sleep 30
 # never silently falls through to the log-only path just because of the rename.
 curl -s http://localhost:7779/metrics | grep -E '^(lava_)?(rpc_endpoint_(latest_block|fetch_latest_(fails|success)|fetch_block_(fails|success))|(rpcsmartrouter|smartrouter)_latest_block)'
 # Source 2 — the tracker's hash-read log lines: this is where GET_BLOCK_BY_NUM is actually executed.
-# (The fetch_block_* metric is currently never emitted by the router — RecordBlockFetch is only ever
-#  called with isLatest=true — so for GET_BLOCK_BY_NUM the LOG is the primary positive signal.)
+# (The fetch_block_* metric counts the same block-by-number fetches, one per fetch with its outcome.
+#  It exists only because Step 2 passes --enable-fork-detection; without the flag neither source appears.)
 $DOCKER logs sr_<chain> 2>&1 | grep -cE 'Chain Tracker Updated block hashes|Chain Tracker read a block Hash'
 ```
 
@@ -250,9 +252,9 @@ Classify each directive with **fail-precedence** — check the FAIL condition fi
 | **PARSE_BLOCKNUM** | the `*_latest_block` gauge (`smartrouter_latest_block`, or legacy `lava_rpcsmartrouter_latest_block`) is `0`/absent, **or** a `PARSE_SIG` line (step b) names the `GET_BLOCKNUM` path | that `*_latest_block` gauge > 0 (metric) **or** a `Chain Tracker Updated block hashes` line (log) | **NOT_EXERCISED** — tracker never ran; usually a boot problem, investigate |
 | **PARSE_BLOCK_BY_NUM** | `fetch_block_fails` > 0 with `..._success` == 0 (metric), **or** a `PARSE_SIG` line (step b) names `ParseBlockHashFromReplyAndDecode` / `expected parsed hashes length` (log) | `fetch_block_success` > 0 (metric) **or** ≥1 `Chain Tracker Updated block hashes` / `read a block Hash …` line (log — tracker read & stored by-number hashes) | **NOT_EXERCISED** |
 
-The metric-OR-log design is deliberate and self-healing: the `fetch_block_*` metric is dead in the current router, so `PARSE_BLOCK_BY_NUM: OK` comes from the **log**; if the router later wires the metric it simply becomes a second positive source, no doc change. A few `fetch_latest_fails` alongside a healthy `latest_block` is transient endpoint noise, not a directive defect — the rules above decide, the logs explain.
+The metric-OR-log design is deliberate: with `--enable-fork-detection` the router counts each block-by-number fetch in `rpc_endpoint_fetch_block_{success,fails}` and logs each hash it reads, so `PARSE_BLOCK_BY_NUM` has two sources, and an older image that lacks the metric still classifies from the log. A few `fetch_latest_fails` alongside a healthy `latest_block` is transient endpoint noise, not a directive defect — the rules above decide, the logs explain.
 
-**Slot-based chains (Solana, Ethereum Beacon) — missed-slot 404s are NOT a directive defect.** On chains whose block-number is a slot with gaps, `GET_BLOCK_BY_NUM` (`getBlock(%d)` / `/eth/v1/beacon/headers/%d`) returns 404/"not found" whenever the tracker walks onto an EMPTY slot (~1% of slots). With a SINGLE upstream, the tracker's retries on that empty slot can drive the one provider's availability below the routing threshold and yield "No pairings available" — a deployment/upstream-count artifact, NOT a `PARSE_BLOCK_BY_NUM` defect. Classify PARSE from the rules above: if the tracker read ANY by-number hash before the empty slot (a `Chain Tracker Updated block hashes` / `read a block Hash` line with the `parser_arg` pointing at the block hash/root, not the echoed slot), PARSE_BLOCK_BY_NUM is **OK** — report the availability degradation as a `SINGLE_UPSTREAM` note, not a spec FAIL. A genuine PARSE_BLOCK_BY_NUM FAIL is a `ParseBlockHashFromReplyAndDecode` / `expected parsed hashes length` signature that fires on NON-empty slots too. If you were given ≥2 upstreams, degradation should not occur; if only 1 was available, say so. Do NOT recommend rewriting the `%d` template to `finalized`/`latest` — that breaks the per-slot walk (see spec-builder "slot-based chains").
+**Slot-based chains (Solana, Ethereum Beacon) — missed-slot 404s are NOT a directive defect.** On chains whose block-number is a slot with gaps, `GET_BLOCK_BY_NUM` (`getBlock(%d)` / `/eth/v1/beacon/headers/%d`) returns 404/"not found" whenever the tracker walks onto an EMPTY slot (~1% of slots), and Solana answers -32004 "Block not available for slot" for a slot at the tip the node has not finished; both log `failed ParseBlockHashFromReplyAndDecode` next to `blockParsing - rpcInput is error`. With a SINGLE upstream, the tracker's retries on that empty slot can drive the one provider's availability below the routing threshold and yield "No pairings available" — a deployment/upstream-count artifact, NOT a `PARSE_BLOCK_BY_NUM` defect. Classify PARSE from the rules above: if the tracker read ANY by-number hash before the empty slot (a `Chain Tracker Updated block hashes` / `read a block Hash` line with the `parser_arg` pointing at the block hash/root, not the echoed slot), PARSE_BLOCK_BY_NUM is **OK** — report the availability degradation as a `SINGLE_UPSTREAM` note, not a spec FAIL. A genuine PARSE_BLOCK_BY_NUM FAIL is a `ParseBlockHashFromReplyAndDecode` / `expected parsed hashes length` signature that fires on NON-empty slots too. If you were given ≥2 upstreams, degradation should not occur; if only 1 was available, say so. Do NOT recommend rewriting the `%d` template to `finalized`/`latest` — that breaks the per-slot walk (see spec-builder "slot-based chains").
 
 **b. Grep the boot-window log for parse-failure signatures.** These come from `endpoint_chain_fetcher.go` and `parser.go` and most are **DEBUG level**, so the Step 4.5 warn/error scan never sees them (this is why the router runs with `--log-level debug`):
 
