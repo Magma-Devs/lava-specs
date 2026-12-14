@@ -366,13 +366,13 @@ The authoritative test of the parse directives — stronger than Phase 6's offli
 
 `GET_BLOCK_BY_NUM` runs at all only because Phase 8 boots the router with `--enable-fork-detection`. smart-router has kept block-hash polling off by default since v1.4.0. Without the flag this check can only say `NOT_EXERCISED`, as runs between that release and this change did.
 
-The metric-OR-log design is deliberate: `fetch_block_*` is currently **never emitted** by the router (`RecordBlockFetch` is only ever called with `isLatest=true`), so `PARSE_BLOCK_BY_NUM: OK` comes from the log today and would simply gain a second source if the router later wires the metric.
+The metric-OR-log design is deliberate: with `--enable-fork-detection` the router counts each block-by-number fetch in `rpc_endpoint_fetch_block_{success,fails}` and logs each hash it reads, so `PARSE_BLOCK_BY_NUM` has two sources on `:main`; an older image has only the log (`:latest`, v1.7.6 on 2026-12-14, logs the hash reads but has no such counter). Without the flag neither appears, which is why runs before it read `NOT_EXERCISED`. Phase 10b boots with the flag too, so its re-check of the directive compares like with like.
 
 Metric names are matched **prefix-agnostically** — smart-router v1.0.4 (PR #138) dropped the `lava_` prefix, renaming `lava_rpcsmartrouter_latest_block` → `smartrouter_latest_block` and `lava_rpc_endpoint_*` → `rpc_endpoint_*`. The grep's `(lava_)?` and `(rpcsmartrouter|smartrouter)` alternations match both so the check never silently falls through to the log-only path because of the rename.
 
 A few `fetch_latest_fails` alongside a healthy `latest_block` is transient endpoint noise, not a defect.
 
-**Slot-based chains (Solana, Beacon):** `GET_BLOCK_BY_NUM` returns 404/not-found whenever the tracker walks onto an empty slot (~1% of slots). With a *single* upstream, retries there can drive that provider below the routing threshold and produce "No pairings available" — a deployment artifact, **not** a directive defect. If the tracker read *any* by-number hash before the empty slot, `PARSE_BLOCK_BY_NUM` is **OK** and the degradation is reported as a `SINGLE_UPSTREAM` note. A genuine FAIL fires on non-empty slots too. Do **not** rewrite the `%d` template to `finalized`/`latest` — that breaks the per-slot walk.
+**Slot-based chains (Solana, Beacon):** `GET_BLOCK_BY_NUM` returns 404/not-found whenever the tracker walks onto an empty slot (~1% of slots), and Solana answers -32004 "Block not available for slot" for a slot at the tip the node has not finished. With a *single* upstream, retries there can drive that provider below the routing threshold and produce "No pairings available" — a deployment artifact, **not** a directive defect. If the tracker read *any* by-number hash before the empty slot, `PARSE_BLOCK_BY_NUM` is **OK** and the degradation is reported as a `SINGLE_UPSTREAM` note. A genuine FAIL fires on non-empty slots too. Do **not** rewrite the `%d` template to `finalized`/`latest` — that breaks the per-slot walk.
 
 **(b) Parse-signature log grep.** These come from `endpoint_chain_fetcher.go` / `parser.go` and are mostly **DEBUG level**, which is why the router is booted with `--log-level debug` — the Step 4.5 warn/error scan can never see them:
 
@@ -516,7 +516,7 @@ Re-boots the router against the **fixed** spec and re-probes a deterministic min
 
 The prompt explicitly forbids reasoning about whether the Phase 10 change was "purely a CU update" or "small enough to skip re-booting" — **always re-boot and re-probe**.
 
-**Step 1.5** repeats Phase 8 Step 3.5 in full (parse directives + verification scan) against the fixed spec.
+**Step 1.5** repeats Phase 8 Step 3.5 in full (parse directives + verification scan) against the fixed spec. It boots with `--enable-fork-detection` as Phase 8 does (`:latest` has the flag), so a fix that breaks `GET_BLOCK_BY_NUM` shows as a regression rather than `NOT_EXERCISED`.
 
 **Step 2 — the fixed 7-item probe set**, in order:
 
