@@ -31,7 +31,7 @@
                                     "parser_func": "PARSE_BY_ARG"
                                 },
                                 "compute_units": 20,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -46,7 +46,7 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -61,7 +61,7 @@
                                     "parser_func": "EMPTY"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -76,7 +76,7 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -561,7 +561,8 @@
                                     "deterministic": false,
                                     "stateful": 1,
                                     "hanging_api": true
-                                }
+                                },
+                                "timeout_ms": 12000
                             },
                             {
                                 "name": "chainHead_v1_body",
@@ -1420,7 +1421,8 @@
                                     "deterministic": false,
                                     "stateful": 1,
                                     "hanging_api": true
-                                }
+                                },
+                                "timeout_ms": 12000
                             },
                             {
                                 "name": "transaction_v1_stop",
@@ -1766,6 +1768,51 @@
                                     "deterministic": false,
                                     "stateful": 0
                                 }
+                            },
+                            {
+                                "name": "eth_compileLLL",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getCompilers",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "rpc_modules",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 1,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
                             }
                         ],
                         "headers": [],
@@ -2054,7 +2101,338 @@
                         ],
                         "extensions": []
                     }
-                ]
+                ],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "evm.execution_reverted",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas"
+                            ],
+                            "error": "CHAIN_EXECUTION_REVERTED",
+                            "contains": "VM Exception while processing transaction: revert",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/execute.rs#L1372-L1402",
+                            "note": "Frontier's own revert wording, not geth's 'execution reverted'; carried at jsonrpsee's generic INTERNAL_ERROR_CODE (-32603), not geth's -32000, so match on text, not code."
+                        },
+                        {
+                            "id": "evm.out_of_gas_simulation",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas"
+                            ],
+                            "error": "CHAIN_OUT_OF_GAS",
+                            "contains": "out of gas",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/execute.rs#L1376-L1379"
+                        },
+                        {
+                            "id": "evm.estimate_gas_exceeds_allowance",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_estimateGas"
+                            ],
+                            "error": "CHAIN_OUT_OF_GAS",
+                            "contains": "gas required exceeds allowance",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/execute.rs#L1195-L1226",
+                            "note": "estimate_gas's own binary-search path; distinct message from the plain 'out of gas' call-path message."
+                        },
+                        {
+                            "id": "evm.evm_error_out_of_fund",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas"
+                            ],
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "contains": "evm error: OutOfFund",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/execute.rs#L1380-L1383",
+                            "note": "evm crate's ExitError is Debug-formatted; OutOfFund is a fixed variant name (https://github.com/moonbeam-foundation/evm/blob/bb9cdde4034856f055cca7208375e11741245b49/core/src/error.rs#L162-L164)."
+                        },
+                        {
+                            "id": "evm.evm_error_stack_overflow",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas"
+                            ],
+                            "error": "CHAIN_STACK_OVERFLOW",
+                            "contains": "evm error: StackOverflow",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/execute.rs#L1380-L1383",
+                            "note": "Variant name from https://github.com/moonbeam-foundation/evm/blob/bb9cdde4034856f055cca7208375e11741245b49/core/src/error.rs#L129-L131."
+                        },
+                        {
+                            "id": "evm.evm_fatal_error",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas"
+                            ],
+                            "error": "NODE_INTERNAL_ERROR",
+                            "contains": "evm fatal:",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/execute.rs#L1406-L1409",
+                            "note": "ExitReason::Fatal is the EVM engine's own bug-level failure (NotSupported/UnhandledInterrupt/other), not a normal execution outcome."
+                        },
+                        {
+                            "id": "evm.header_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas"
+                            ],
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "code": -32000,
+                            "contains": "header not found",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/execute.rs#L243-L246",
+                            "note": "Uses jsonrpsee's CALL_EXECUTION_FAILED_CODE (-32000) explicitly, unlike most of this module's errors which use the generic -32603."
+                        },
+                        {
+                            "id": "evm.unknown_block_hash",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_getLogs"
+                            ],
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "code": -32000,
+                            "contains": "unknown block",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/filter.rs#L505-L519"
+                        },
+                        {
+                            "id": "evm.insufficient_funds_for_transfer",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_estimateGas"
+                            ],
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "contains": "insufficient funds for transfer",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/execute.rs#L748-L755",
+                            "note": "estimate_gas's own balance pre-check; distinct code path from the pool's 'insufficient funds for gas * price + value'."
+                        },
+                        {
+                            "id": "evm.gas_limit_too_high",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas"
+                            ],
+                            "error": "CHAIN_EVM_GAS_LIMIT_TOO_HIGH",
+                            "class": "C3",
+                            "reason": "limit",
+                            "contains": "provided gas limit is too high",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/execute.rs#L291-L297",
+                            "note": "Bounded by the node's own execute_gas_limit_multiplier config, which an operator can set, hence C3 limit rather than C2."
+                        },
+                        {
+                            "id": "evm.pool_nonce_too_low",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_NONCE_TOO_LOW",
+                            "contains": "nonce too low",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L36-L38"
+                        },
+                        {
+                            "id": "evm.pool_insufficient_funds",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "contains": "insufficient funds for gas * price + value",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L36-L39"
+                        },
+                        {
+                            "id": "evm.pool_intrinsic_gas_too_low",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_GAS_TOO_LOW",
+                            "contains": "intrinsic gas too low",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L40-L44"
+                        },
+                        {
+                            "id": "evm.pool_exceeds_block_gas_limit",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_GAS_LIMIT_EXCEEDED",
+                            "contains": "exceeds block gas limit",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L39-L45"
+                        },
+                        {
+                            "id": "evm.pool_exceeds_tx_gas_limit_cap",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_EVM_TX_GAS_LIMIT_CAP_EXCEEDED",
+                            "class": "C2",
+                            "reason": "over_limit",
+                            "contains": "exceeds transaction gas limit cap",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L46-L48",
+                            "note": "Enforced from the runtime's own transaction_gas_limit constant (primitives/evm/src/validation.rs#L286-L289), the same on every node of this chain."
+                        },
+                        {
+                            "id": "evm.pool_replacement_underpriced",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_TX_REPLACEMENT_UNDERPRICED",
+                            "contains": "replacement transaction underpriced",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L35"
+                        },
+                        {
+                            "id": "evm.pool_gas_price_below_base_fee",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_MAX_FEE_BELOW_BASE",
+                            "contains": "gas price less than block base fee",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L49; condition at https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/primitives/evm/src/validation.rs#L163-L168"
+                        },
+                        {
+                            "id": "evm.pool_priority_fee_too_high",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_EVM_PRIORITY_FEE_TOO_HIGH",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "contains": "max priority fee per gas higher than max fee per gas",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L50-L52"
+                        },
+                        {
+                            "id": "evm.pool_invalid_sender",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "contains": "invalid sender",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L43"
+                        },
+                        {
+                            "id": "evm.pool_invalid_chain_id",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_EVM_INVALID_CHAIN_ID",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "contains": "invalid chain id",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L42"
+                        },
+                        {
+                            "id": "evm.pool_authorization_list_empty",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_EVM_AUTHORIZATION_LIST_EMPTY",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "contains": "authorization list cannot be empty",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L54; condition at https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/primitives/evm/src/validation.rs#L315-L319",
+                            "note": "EIP-7702 authorization list validation."
+                        },
+                        {
+                            "id": "evm.pool_authorization_list_too_large",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_EVM_AUTHORIZATION_LIST_TOO_LARGE",
+                            "class": "C2",
+                            "reason": "over_limit",
+                            "contains": "authorization list too large",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/format.rs#L55; condition at https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/primitives/evm/src/validation.rs#L321-L325",
+                            "note": "Fixed MAX_AUTHORIZATION_LIST_SIZE=255 constant, same on every node."
+                        },
+                        {
+                            "id": "evm.tx_oversized",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "error": "CHAIN_TX_TOO_LARGE",
+                            "code": -32602,
+                            "contains": "oversized data: transaction size",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/submit.rs#L202-L213; limit at https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc-core/src/types/transaction_request.rs#L250-L260",
+                            "note": "128 KiB fixed DEFAULT_MAX_TX_INPUT_BYTES, matching geth's txMaxSize default; same for both submission methods via TransactionRequest::validate_size()."
+                        },
+                        {
+                            "id": "evm.log_query_result_limit",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_getFilterChanges"
+                            ],
+                            "error": "CHAIN_LOG_RESPONSE_TOO_LARGE",
+                            "regex": "query returned more than \\d+ results",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/filter.rs#L386-L390"
+                        },
+                        {
+                            "id": "evm.log_range_too_wide",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_getLogs",
+                                "eth_newFilter",
+                                "eth_getFilterChanges"
+                            ],
+                            "error": "CHAIN_EVM_LOG_RANGE_TOO_WIDE",
+                            "class": "C3",
+                            "reason": "limit",
+                            "contains": "block range is too wide",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/filter.rs#L135-L139",
+                            "note": "self.max_block_range is a node-level config field (template/node/src/rpc/eth.rs#L54), operator-set at startup, hence C3 limit."
+                        },
+                        {
+                            "id": "evm.log_journal_behind",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_getFilterChanges"
+                            ],
+                            "error": "CHAIN_DATA_NOT_AVAILABLE",
+                            "contains": "fell behind the retained reorg journal",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/filter.rs#L878-L884",
+                            "note": "This node's own reorg-journal retention window is exhausted for this filter's cursor; another, more-retentive node may still serve it."
+                        },
+                        {
+                            "id": "evm.filter_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_getFilterChanges",
+                                "eth_getFilterLogs",
+                                "eth_uninstallFilter"
+                            ],
+                            "error": "NODE_RESOURCE_NOT_FOUND",
+                            "regex": "Filter id .* does not exist\\.",
+                            "source": "https://github.com/moonbeam-foundation/frontier/blob/0d6d5b8fed14f70216ddd8dd7823c30510460f47/client/rpc/src/eth/filter.rs#L324,L417,L493",
+                            "note": "Filters live in this node's own in-memory pool, not shared across nodes, so another node may have the same filter id."
+                        }
+                    ]
+                }
             },
             {
                 "index": "MOONBEAMT",
