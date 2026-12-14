@@ -84,4 +84,36 @@ OUT=$(printf 'm_send\n/seed\n' | "$SCRIPT" "$CHILD" -)
 [ "$(sec "$OUT" '=== DISABLED IN SPEC')" -eq 0 ] || fail "default: has a DISABLED section"
 echo "default-unchanged: OK"
 
+# --drift reads the EXPANDED spec. Every fixture below expands the same way in
+# smart-router's staticspec.ExpandedSpec, which served_apis.jq mirrors.
+FX="$DIR/fixtures"
+
+# Case 8: a child's empty collection with "enabled": false switches off what a
+# parent serves in it (DOGE over BTC's REST), and an importer of that child gets
+# the collection still off (MAG-5931). The parent's jsonrpc stays served.
+for f in methods_drift_collection_off methods_drift_collection_off_child; do
+  OUT=$(printf 'GET /items/{id}\nm_read\n' | "$SCRIPT" --drift "$FX/$f.json" -)
+  [ "$(row "$OUT" '=== MISSING')" = $'GET /items/{}\tdisabled-in:DRIFTCOLLOFF' ] \
+    || fail "collection-off ($f): MISSING is not exactly the switched-off REST path"
+  [ "$(row "$OUT" '=== PRESENT')" = $'jsonrpc\tm_read\tDRIFTPARENT' ] \
+    || fail "collection-off ($f): the parent's jsonrpc is not PRESENT"
+done
+echo "collection-off: OK"
+
+# Case 9: inheritance_apis copies a disabled template collection's apis into an
+# enabled collection (SOLANA, STRK, AVAX): t_read is served, t_off stays off, and
+# t_bare, which leaves "enabled" out, is off as in the router.
+OUT=$(printf 't_read\n' | "$SCRIPT" --drift "$FX/methods_drift_template.json" -)
+[ "$(row "$OUT" '=== PRESENT')" = $'jsonrpc\tt_read\tDRIFTTEMPLATE' ] || fail "inheritance: t_read is not PRESENT"
+[ "$(row "$OUT" '=== DISABLED IN SPEC')" = $'jsonrpc\tt_bare\tDRIFTTEMPLATE\njsonrpc\tt_off\tDRIFTTEMPLATE' ] \
+  || fail "inheritance: DISABLED is not exactly t_bare and t_off"
+echo "inheritance-apis: OK"
+
+# Case 10: two parents disagree. An enabled parent entry wins over a disabled
+# one whatever the import order (DRIFTALT, which disables m_read, comes first).
+OUT=$(printf 'm_read\n' | "$SCRIPT" --drift "$FX/methods_drift_diamond.json" -)
+[ "$(row "$OUT" '=== PRESENT')" = $'jsonrpc\tm_read\tDRIFTPARENT' ] || fail "diamond: m_read is not PRESENT from DRIFTPARENT"
+[ "$(sec "$OUT" '=== MISSING')" -eq 0 ]          || fail "diamond: MISSING != 0"
+echo "diamond: OK"
+
 echo "ALL TESTS PASSED"

@@ -137,7 +137,7 @@ Diffs the spec against the ground-truth method list `/tmp/<chain>_methods.txt` w
 - `MISSING` — in the ground truth, absent from the spec and all imports → **FAIL**, unless justified as `deprecated`, `admin-only`, `platform-specific`, or `empirically absent (-32601 against the chain's public RPC)`
 - `EXTRA IN SPEC` — informational only; chains legitimately add methods beyond what research discovered
 
-`--drift` (update mode's drift checks, `phase1b-update.md` D2) diffs what the spec *serves* against the release-pinned list `/tmp/<chain>_source_methods.txt`. A REST api is keyed by its collection's HTTP method and its path with every `{placeholder}` written as `{}` (`POST /context/seed`), so a path the node serves as POST but the spec lists as GET shows as MISSING plus EXTRA. An api with `"enabled": false` is not served, and the entry closest to the candidate in the import graph decides, so a child's disabled override hides its parent's method. A wanted key the spec disables is MISSING with `disabled-in:<index>`, and a fourth section, `DISABLED IN SPEC`, lists the rest. Without the flag the output is unchanged.
+`--drift` (update mode's drift checks, `phase1b-update.md` D2) diffs what the spec *serves* against the release-pinned list `/tmp/<chain_index_lower>_source_methods.txt`. A REST api is keyed by its collection's HTTP method and its path with every `{placeholder}` written as `{}` (`POST /context/seed`), so a path the node serves as POST but the spec lists as GET shows as MISSING plus EXTRA. It reads each index expanded the way the router builds it (`served_apis.jq`, which matched smart-router's own expansion row for row over the whole catalog, 52,423 apis in 310 indexes): an api is served when it, its collection and its spec are enabled (`"enabled"` left out is false). So a child's disabled override hides its parent's method, a child's empty collection with `"enabled": false` switches off what a parent serves in it (DOGE over BTC's REST), and `inheritance_apis` copies a disabled template collection's apis into the enabled ones (SOLANA, STRK, AVAX). A wanted key the spec disables is MISSING with `disabled-in:<index>`, and a fourth section, `DISABLED IN SPEC`, lists the rest. Without the flag the output is unchanged.
 
 Missing or empty methods file → immediate FAIL ("api-docs-researcher did not produce ground truth").
 
@@ -396,7 +396,7 @@ Interpretation matters: `blockParsing - rpcInput is error` means the *upstream* 
 | `Bad verification definition` | **FAIL** | Yes, always — the verification references a `function_tag` with no matching `parse_directives` entry |
 | Appears in neither success nor failure lines | **NOT_EXERCISED** | Only legitimate when no upstream supports the gating addon — cross-check the Step 1c matrix |
 
-**(d) What the tracker's calls cost.** The tracker sends `GET_BLOCKNUM` to every upstream every `average_block_time / 2`, traffic or not, and `GET_BLOCK_BY_NUM` for new blocks when fork detection is on. A directive can parse correctly and still pull megabytes a call (stellar-rpc's `getLatestLedger`, 1.5 to 2.6 MB on mainnet since v25). Each template is sent once through the router and its reply size recorded; over 1 MiB is `OVER`, since the router reads no height from a reply that large (`maxJSONRPCResponseSizeForBlockExtraction`). `OVER` is a review finding, never a FAIL and never an automatic fix. JSON-RPC and REST only.
+**(d) What the tracker's calls cost.** The tracker sends `GET_BLOCKNUM` to every upstream every `average_block_time / 2`, traffic or not, and `GET_BLOCK_BY_NUM` for new blocks when fork detection is on. A directive can parse correctly and still pull megabytes a call (stellar-rpc's `getLatestLedger`, 1.5 to 2.6 MB on mainnet since v25). Each template is sent three times through the router and the largest reply size recorded, since a reply that carries the block's own data changes size with every block (`getLatestLedger`: 0.86 MB once, 1.9 MB a minute later). `GET_BLOCK_BY_NUM` takes recent blocks in its placeholder's own format (`%d` decimal, `%x` hex). Over 1 MiB is `OVER`: at the poll rate that is gigabytes a day per upstream. The tracker still reads a height from such a reply (smart-router's 1 MiB `maxJSONRPCResponseSizeForBlockExtraction` cap is for replies to client requests), so nothing else flags it. `OVER` is a review finding, never a FAIL and never an automatic fix. JSON-RPC and REST only.
 
 `PARSE_BLOCKNUM: FAIL` is "a spec defect of the highest order" — the router cannot track the chain. The run still continues to Step 4 so the report is complete, but `PARSE: FAIL` must surface.
 
@@ -665,13 +665,13 @@ All 20 pass, verified 2026-10-14 on darwin under both BSD awk (`version 20200816
 | `test_check_unused_fields.sh` | `check_unused_fields.sh` |
 | `test_check_apis_kept.sh` | `check_apis_kept.sh` (both modes; the `--fix-pass` cases run in a throwaway git repo) |
 | `test_check_preservation.sh` | `check_preservation.sh` |
-| `test_compare_spec_methods.sh` | `compare_spec_methods.sh`, both modes (`--drift`: HTTP method + path keys, disabled overrides) |
+| `test_compare_spec_methods.sh` | `compare_spec_methods.sh` + `served_apis.jq`, both modes (`--drift`: HTTP method + path keys, the expanded spec: disabled overrides and collections, `inheritance_apis`, two parents) |
 | `test_compare_spec_directives.sh` | `compare_spec_directives.sh` |
 | `test_run_stats.sh` | `run_stats.sh` |
 | `test_check_disabled_count.sh` | `check_disabled_count.sh` |
 | `test_check_internal_paths.sh` | `check_internal_paths.sh` |
 | `test_check_collection_addition.sh` | `check_collection_addition.sh` |
-| `test_check_update_diff.sh` | `check_update_diff.sh`, incl. `disabled-add-evidence` (an api added disabled needs a URL) |
+| `test_check_update_diff.sh` | `check_update_diff.sh`, incl. `disabled-add-evidence` (an api added disabled, or with no `enabled`, needs a URL) |
 | `test_check_chain_identity.sh` | `check_chain_identity.sh` + `chain_identity.jq` (expansion pinned to a router-generated golden) |
 
 ### Fixed: two macOS portability defects (2026-08-04)

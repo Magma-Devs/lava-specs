@@ -11,11 +11,18 @@
 #     {placeholder} written as {} and no trailing slash: "POST /context/seed".
 #     Write REST lines of the wanted list the same way ("GET /ledgers/{id}"); they
 #     are normalized like the spec's. Other interfaces keep the bare name.
-#   - an api with "enabled": false is not served. When an index and its parent
-#     both list a key, the entry closest to the candidate decides, so a child
-#     override that disables a parent's method counts as not served.
+#   - it reads each of the candidate's indexes EXPANDED, the way the router builds
+#     it (served_apis.jq): an api is served when it, its collection and its spec
+#     are enabled ("enabled" left out is false, as in the router). A child's own
+#     entry wins over a parent's, so a child override that disables a parent's
+#     method counts as not served; a child's empty collection with "enabled":
+#     false switches off every api a parent serves in it (DOGE over BTC's REST);
+#     and inheritance_apis copies a disabled template collection's apis into the
+#     enabled ones (SOLANA, STRK, AVAX). A key any index of the file serves is
+#     served.
 #   MISSING then also lists a wanted key the spec has but disables (with
-#   "disabled-in:<index>"), and a fourth section lists the other disabled keys.
+#   "disabled-in:<index>", the spec that disabled the collection or the api), and
+#   a fourth section lists the other disabled keys.
 #
 # All three sections carry the source index, so a caller can tell a method the
 # candidate spec declares itself from one it merely inherits. Update mode relies
@@ -74,14 +81,12 @@ resolve_parent() {  # $1 = index -> prints source file path, or fails
   return 1
 }
 
-# BFS over the import graph. SEEN[index] = source file path; DEPTH[index] =
-# import hops from the candidate file (0 for its own indexes).
-declare -A SEEN DEPTH
+# BFS over the import graph. SEEN[index] = source file path.
+declare -A SEEN
 mapfile -t START < <(jq -r '.proposal.specs[].index' "$SPEC")
 queue=()
 for i in "${START[@]}"; do
   SEEN[$i]=$SPEC
-  DEPTH[$i]=0
   queue+=("$i")
 done
 
@@ -93,7 +98,6 @@ while ((${#queue[@]})); do
     [[ -n "${SEEN[$p]:-}" ]] && continue
     if pf=$(resolve_parent "$p"); then
       SEEN[$p]=$pf
-      DEPTH[$p]=$(( ${DEPTH[$cur]} + 1 ))
       queue+=("$p")
     else
       echo "warn: parent spec '$p' not found in any spec file at the repo root" >&2
@@ -101,29 +105,34 @@ while ((${#queue[@]})); do
   done < <(jq -r --arg idx "$cur" '.proposal.specs[] | select(.index == $idx) | .imports[]?' "$cur_file")
 done
 
-# Emit (iface, method, source_index) for every loaded index. With --drift, a
-# REST method is "<HTTP method> <normalized path>", and each row also carries
-# the index's import depth and whether the api is enabled.
 SPEC_TRIPLES=""
-for idx in "${!SEEN[@]}"; do
-  file=${SEEN[$idx]}
-  rows=$(jq -r --arg idx "$idx" --argjson drift "$DRIFT" --arg depth "${DEPTH[$idx]}" '
-    def norm: gsub("\\{[^}]*\\}"; "{}") | if (length > 1 and endswith("/")) then .[:-1] else . end;
-    .proposal.specs[] | select(.index == $idx)
-    | .api_collections[]?
-    | .collection_data.api_interface as $iface
-    | (.collection_data.type // "") as $type
-    | .apis[]?
-    | select(.name != null and .name != "")
-    | if $drift == 1 then
-        (if $iface == "rest" and $type != "" then "\($type) \(.name | norm)" else .name end) as $key
-        | "\($iface)\t\($key)\t\($idx)\t\($depth)\t\(if .enabled == false then "false" else "true" end)"
-      else
-        "\($iface)\t\(.name)\t\($idx)"
-      end
-  ' "$file")
-  [[ -n "$rows" ]] && SPEC_TRIPLES+="$rows"$'\n'
-done
+if (( DRIFT )); then
+  # --drift: one row per api of each candidate index, expanded the way the router
+  # builds it (served_apis.jq, checked against smart-router's expansion), as
+  #   <index> <iface> <key> <source index> <served true|false> <off index>
+  # An import no file declares fails the expansion, as it fails the router's.
+  SEEN_JSON=$(for idx in "${!SEEN[@]}"; do printf '%s\t%s\n' "$idx" "${SEEN[$idx]}"; done \
+    | jq -Rn '[inputs | split("\t") | {(.[0]): .[1]}] | add')
+  START_JSON=$(printf '%s\n' "${START[@]}" | jq -Rn '[inputs]')
+  mapfile -t SEEN_FILES < <(printf '%s\n' "${SEEN[@]}" | sort -u)
+  SPEC_TRIPLES=$(jq -n -r --argjson start "$START_JSON" --argjson seen "$SEEN_JSON" \
+    -f "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/served_apis.jq" "${SEEN_FILES[@]}") || {
+    echo "error: could not expand $SPEC over its imports" >&2; exit 1; }
+else
+  # Emit (iface, method, source_index) for every loaded index.
+  for idx in "${!SEEN[@]}"; do
+    file=${SEEN[$idx]}
+    rows=$(jq -r --arg idx "$idx" '
+      .proposal.specs[] | select(.index == $idx)
+      | .api_collections[]?
+      | .collection_data.api_interface as $iface
+      | .apis[]?.name
+      | select(. != null and . != "")
+      | "\($iface)\t\(.)\t\($idx)"
+    ' "$file")
+    [[ -n "$rows" ]] && SPEC_TRIPLES+="$rows"$'\n'
+  done
+fi
 
 [[ -n "$SPEC_TRIPLES" ]] || {
   echo "error: no APIs extracted from $SPEC (or transitive imports)" >&2; exit 1; }
@@ -168,22 +177,20 @@ if (( DRIFT )); then
         if (line != "") w[++n] = line
       close(wantedfile)
     }
-    $2 == "" { next }
+    function addto(arr, k, v) {  # comma-joined set of values per key
+      if (v == "") return
+      if (k in arr) {
+        if (index(","arr[k]",", ","v",") == 0) arr[k] = arr[k] "," v
+      } else arr[k] = v
+    }
+    # <index> <iface> <key> <source index> <served> <off index>, per api and collection
+    $3 == "" { next }
     {
-      key = $2
-      if (key in ifaces) {
-        if (index(","ifaces[key]",", ","$1",") == 0) ifaces[key] = ifaces[key] "," $1
-      } else ifaces[key] = $1
-      if (key in sources) {
-        if (index(","sources[key]",", ","$3",") == 0) sources[key] = sources[key] "," $3
-      } else sources[key] = $3
-      # the entry closest to the candidate decides; at a tie, any enabled entry serves it
-      d = $4 + 0
-      if (!(key in depth) || d < depth[key]) {
-        depth[key] = d; served[key] = ($5 == "true"); off_in[key] = ($5 == "true") ? "" : $3
-      } else if (d == depth[key] && $5 == "true") {
-        served[key] = 1; off_in[key] = ""
-      }
+      key = $3
+      addto(ifaces, key, $2)
+      # a key any collection of any candidate index serves is served
+      if ($5 == "true") { served[key] = 1; addto(sources, key, $4) }
+      else { if (!(key in served)) served[key] = 0; addto(off_in, key, $6) }
     }
     END {
       print "=== PRESENT (interface<TAB>method<TAB>source-index) ==="

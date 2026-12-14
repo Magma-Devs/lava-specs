@@ -435,19 +435,21 @@ URLs in the run's inputs, else the public ones the chain's docs list. Never the
 spec.
 
 It reports each network's node software and release, pinned to a tag or commit,
-and writes `/tmp/<chain>_source_methods.txt`: what that release registers, with
-REST lines as `<HTTP method> <path>`.
+and writes `/tmp/<chain_index_lower>_source_methods.txt` (the path its report
+names): what that release registers, with REST lines as `<HTTP method> <path>`.
 
 ### D2 — Diff the release against the spec (with B3)
 
 ```bash
 bash .claude/skills/create-spec/scripts/compare_spec_methods.sh --drift \
-  <SPEC_FILE> /tmp/<chain>_source_methods.txt > /tmp/<chain>_source_diff.txt
+  <SPEC_FILE> /tmp/<chain_index_lower>_source_methods.txt > /tmp/<chain>_source_diff.txt
 ```
 
 `--drift` keys a REST api by its HTTP method and path, and counts only what the
-spec serves: a disabled entry is not served, and a child's disabled override
-hides its parent's method.
+spec serves once its imports are expanded the way the router expands them
+(`served_apis.jq`): a disabled entry is not served, a child's disabled override
+hides its parent's method, and a collection the spec or a parent switches off
+serves none of the apis a parent gives it.
 
 **Probe the rows first.** Call each MISSING and EXTRA read once on every endpoint
 the run probes, as the other research does, and record its answer:
@@ -500,17 +502,26 @@ report-only: it goes under "Reported, not changed", with the gate it failed.
 The router sends the mainnet's `GET_BLOCKNUM` directive to every upstream every
 `average_block_time / 2`, whether or not anyone sends traffic, and
 `GET_BLOCK_BY_NUM` for new blocks when fork detection is on. A directive can
-parse correctly and still pull megabytes per call. Send each template once, the
-spec's own or the one it inherits, to a mainnet endpoint and record the size:
+parse correctly and still pull megabytes per call. Send each template, the
+spec's own or the one it inherits, to a mainnet endpoint three times and record
+the largest size. A reply that carries the block's own data changes size with
+every block: stellar-rpc's `getLatestLedger` measured 0.86 MB once and 1.9 MB a
+minute later, so one send can read an OVER chain as fine.
 
 ```bash
 curl -s -o /dev/null -w '%{size_download}\n' -X POST \
   -H 'content-type: application/json' --data '<template>' <endpoint>
 ```
 
-In `GET_BLOCK_BY_NUM`, `%d` is the latest block minus 1; a REST template is a GET
-of its path. A reply over 1 MiB is OVER: the router reads no height from a reply
-that large, and at the poll rate it is gigabytes a day per upstream. For an
+In `GET_BLOCK_BY_NUM`, fill the placeholder with a recent block (the latest
+minus 1, 2 and 3 for the three sends) in the placeholder's own format: `%d`
+decimal, `%x` hex, so ETH1's `"0x%x"` takes `"0x1965196"`. A decimal number in a
+hex placeholder asks for a different block or none, and the small error reply
+reads as a cheap directive. A REST template is a GET of its path. A reply over
+1 MiB is OVER: at the poll rate it is gigabytes a day per upstream. The tracker
+still reads the height from it, so nothing else flags it (smart-router's 1 MiB
+cap, `maxJSONRPCResponseSizeForBlockExtraction`, applies to replies to client
+requests, not to the tracker's own poll). For an
 OVER, find in the pinned source a method of the same release that returns the
 same number from the same state in a few hundred bytes. It must be declared in
 the same collection (add it in the plan if not). Show both return the same value
