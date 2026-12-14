@@ -81,6 +81,9 @@ Two agents are exceptions:
   against that source, so a fix to a row is a MODIFY of that id, never a second row
   for the same reply.
 
+With drift checks on, D1 below adds a seventh agent to the same batch,
+`node-source-researcher`, which is blind to the spec too.
+
 Output is the same as a new-chain run: `/tmp/<chain>_research_brief.md`,
 `/tmp/<chain>_methods.txt`, `/tmp/<chain>_directives.txt`, plus the
 archive-researcher report printed verbatim. The error-rows researcher's two files
@@ -195,6 +198,12 @@ collection authorizes all of its apis.
 Anything missing, with a source: methods, collections, addon collections,
 extensions, parse_directives, verifications, headers, inheritance_apis. ADD rows
 should still carry the docs URL in EVIDENCE — it is what the PR reviewer reads.
+
+An api the ADD brings in with `"enabled": false` is a disable, not an addition:
+a child's override of a method its parent serves (the router keeps the child's
+entry), or a stub that refuses a method. Its EVIDENCE must be a URL, docs or the
+node software's source showing the method is gone, like an `enabled` true → false
+MODIFY. The guard refuses `-` and `probe:` there (`disabled-add-evidence`).
 
 ### What may be MODIFIED
 
@@ -361,6 +370,7 @@ Reading `check_update_diff.sh` failures:
 | `forbidden-field` | an identity/structure field changed | revert; it is out of scope for update mode |
 | `removed-target` / `removed-field` | something was deleted | revert — always |
 | `probe-only-disable` | a disable justified by probe errors | free-tier artifact, not evidence. Revert and put it on the watch-list |
+| `disabled-add-evidence` | an api added with `"enabled": false` (an override or a stub) whose ADD row has `-`, a probe, or no URL as EVIDENCE | give the docs or pinned client-source URL, or drop the override and report it |
 | `not-applied` | the plan declares a change the file does not have | apply it or drop the row |
 | `duplicate-identity` | two apis share a name in one collection, two directives share a merge key in one collection (the same tag; for SUBSCRIBE and UNSUBSCRIBE, the same tag and `api_name`), or two error rows or shapes share an id | a real spec defect; rename or merge |
 | `missing-identity` | an error row or shape has no `id` | give it its id |
@@ -403,6 +413,134 @@ Phase 12's checklist gets two extra lines for update mode:
 - ✓ Corrections declared with evidence                   (B6b: <n> modified, all with sources)
 - ✓ Nothing removed                                      (guard refuses deletion unconditionally)
 - ☐ Own-index EXTRA methods reviewed                     (<n> methods the docs no longer list — human call)
+```
+
+## Drift checks (`drift: true`)
+
+Run these only when the run asks for them: `create_spec.yml` with `mode: update`
+and `drift: true`, or "update X with drift checks" interactively. Without them,
+update mode learns the chain from its docs. With them, it also reads the release
+each network runs, from that release's source. Docs lag releases: a method a
+release added, one it dropped, a path that moved from GET to POST, or a reply
+that grew to megabytes shows up only there.
+
+### D1 — Pin what each network runs (with B2)
+
+Dispatch `node-source-researcher` in the same foreground batch as Phase 3's six
+agents (`general-purpose`, `model: "sonnet"`, as the other researchers). It reads
+`references/agents/node-source-researcher.md` fully (observe
+`END-OF-NODE-SOURCE-RESEARCHER-SENTINEL`). Give it `<chain_name>`,
+`<chain_index_lower>`, the docs URLs, and the endpoints the run probes: the node
+URLs in the run's inputs, else the public ones the chain's docs list. Never the
+spec.
+
+It reports each network's node software and release, pinned to a tag or commit,
+and writes `/tmp/<chain>_source_methods.txt`: what that release registers, with
+REST lines as `<HTTP method> <path>`.
+
+### D2 — Diff the release against the spec (with B3)
+
+```bash
+bash .claude/skills/create-spec/scripts/compare_spec_methods.sh --drift \
+  <SPEC_FILE> /tmp/<chain>_source_methods.txt > /tmp/<chain>_source_diff.txt
+```
+
+`--drift` keys a REST api by its HTTP method and path, and counts only what the
+spec serves: a disabled entry is not served, and a child's disabled override
+hides its parent's method.
+
+**Probe the rows first.** Call each MISSING and EXTRA read once on every endpoint
+the run probes, as the other research does, and record its answer:
+
+- **a result**;
+- **not found**: JSON-RPC -32601 or "method not found"; REST 404, or 405 for that
+  HTTP method;
+- **refused**: 401, 403 or 429;
+- **an error**: any other error, a 5xx, or a timeout.
+
+Never call a submit. The write gate below needs no probe.
+
+Then put each row through its gate. EVIDENCE is the pinned source line from the
+researcher's report, and the probe answers go in NOTE. A row whose gate fails is
+report-only: it goes under "Reported, not changed", with the gate it failed.
+
+| Diff row | Plan row | Gate |
+|---|---|---|
+| MISSING, a read of chain data | ADD, with CU and category like its nearest sibling | it answered with a result on at least one endpoint |
+| MISSING, a submit | ADD as a write: `category.stateful: 1`. One that waits for inclusion also gets `hanging_api: true` and a `timeout_ms` of at least CU × 100 ms | the pinned source registers it, flag-gated or not. The router relays a send the spec doesn't declare as a read, so a write is declared even when no public node takes it |
+| MISSING with `disabled-in:` the mainnet's own index | MODIFY `enabled` false → true | as for the two rows above |
+| A REST path MISSING under one HTTP method and EXTRA under another (the release serves POST, the spec lists GET) | ADD the served method's entry, with the listed entry's CU and category | the served method answered with a result on an endpoint, or the listed one answered 405 there |
+| That path's listed method | MODIFY `enabled` true → false | it answered not found on every endpoint, or the served method answered with a result (the release registers the path under that method only) |
+| EXTRA, sourced from the mainnet's own index | MODIFY `enabled` true → false | the disable gate |
+| EXTRA, sourced only from a parent | ADD an override to the mainnet entry's collection of the same interface and type: the parent's entry, copied, with `"enabled": false`. A write keeps `stateful: 1` | the disable gate |
+| DISABLED | nothing | |
+
+**The disable gate.** All four must hold:
+
+- **Every endpoint answered not found.** A refusal, an error or a timeout leaves
+  the method enabled: a free node's limits are not the node software's.
+- **No node software the chain's endpoints run serves it**, in its pinned
+  source. A method one client serves and another does not stays enabled.
+- **The researcher read the surface it belongs to** (its "Surfaces read").
+  Absence from an OpenAPI file alone is not absence: some routes, such as one
+  that takes a variable-length path, cannot be written in OpenAPI, so the
+  registration code decides.
+- **It is not flag-gated.** An operator can turn it on, so some node can serve it.
+
+**Report-only, whatever the probe answers:**
+
+- routes that describe or manage the node rather than the chain: peers, network
+  statistics, workers, health, profiling, node configuration;
+- helpers that compute from their arguments alone;
+- methods of a feature the network has not activated (the node answers that it
+  isn't active).
+
+### D3 — What the router's own calls cost
+
+The router sends the mainnet's `GET_BLOCKNUM` directive to every upstream every
+`average_block_time / 2`, whether or not anyone sends traffic, and
+`GET_BLOCK_BY_NUM` for new blocks when fork detection is on. A directive can
+parse correctly and still pull megabytes per call. Send each template once, the
+spec's own or the one it inherits, to a mainnet endpoint and record the size:
+
+```bash
+curl -s -o /dev/null -w '%{size_download}\n' -X POST \
+  -H 'content-type: application/json' --data '<template>' <endpoint>
+```
+
+In `GET_BLOCK_BY_NUM`, `%d` is the latest block minus 1; a REST template is a GET
+of its path. A reply over 1 MiB is OVER: the router reads no height from a reply
+that large, and at the poll rate it is gigabytes a day per upstream. For an
+OVER, find in the pinned source a method of the same release that returns the
+same number from the same state in a few hundred bytes. It must be declared in
+the same collection (add it in the plan if not). Show both return the same value
+on every endpoint, then MODIFY `function_template`, `api_name` and
+`result_parsing.parser_arg` with the source as EVIDENCE. With no such method,
+report the OVER.
+
+Phase 8 measures the same through the router on every pipeline run
+(`smart-router-tester.md`, Step 3.5 d).
+
+### D4 — In the PR
+
+Add these two sections to `pr_body.md`, after "Error rows":
+
+```markdown
+### Node software
+| Network | Version string | Software | Pinned source |
+|---|---|---|---|
+<one row per network, from the researcher>
+
+### Checked, no change
+<release-note items that need no spec change, one line each with its link, and
+the directive sizes from D3>
+```
+
+Report-only EXTRA rows go under "Reported, not changed", each with the condition
+it failed. Phase 12's update-scope block gets one more line:
+
+```text
+- ✓ Drift checks ran                                     (<software>@<tag>; <n> source methods; <n> added, <n> disabled; directives <OK|OVER>)
 ```
 
 ## The PR

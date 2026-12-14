@@ -47,7 +47,10 @@
 #             e.g. compute_units, block_parsing.parser_arg[0], category.deterministic
 #   NOTE      free text for the PR table (may be '-')
 #   EVIDENCE  required on MODIFY rows: a URL, or 'probe:<report-line>' for a
-#             value proven wrong by the live probe. ADD rows may use '-'.
+#             value proven wrong by the live probe. ADD rows may use '-', except
+#             an api the ADD brings in disabled ("enabled": false): that is a
+#             disable, so its ADD row needs a URL, docs or the node software's
+#             source, like an enabled true -> false MODIFY.
 #
 # Declaring an ADD for a target covers everything inside it — you do not need a
 # row per api of a newly added collection.
@@ -330,6 +333,32 @@ if [[ $EMIT -eq 0 ]]; then
     if grep -qxF "${t%|X:errors}" "$WORK/added.targets"; then
       FAIL+=("new-spec-errors|${t%|X:errors}|a spec the plan adds carries an errors section; a new spec gets its family's rows through imports")
     fi
+  done < "$WORK/added.targets"
+
+  # An api added with "enabled": false is a disable wherever it lands: a child's override
+  # of a method its parent serves (the router keeps the child's entry), or a stub that
+  # makes the router refuse a method it would otherwise relay. It needs what a true ->
+  # false MODIFY needs: docs or the node software's source showing the method is gone, as
+  # a URL. A probe error is a free-tier artifact, and '-' is no evidence. An api no ADD
+  # covers is already undeclared-add.
+  while IFS= read -r t; do
+    [[ "${t##*|}" == A:* ]] || continue
+    grep -qxF "$t|enabled"$'\t'"false" "$WORK/cand.tsv" || continue
+    a=$t; ev=""; found=0
+    while :; do
+      if grep -qxF "$a" "$WORK/plan.adds"; then
+        ev=$(awk -F'\t' -v t="$a" '$1=="ADD" && $2==t {print $4; exit}' "$WORK/plan.sorted")
+        found=1
+        break
+      fi
+      [[ "$a" != *"|"* ]] && break
+      a=${a%|*}
+    done
+    (( found )) || continue
+    case "$ev" in
+      http://*|https://*) ;;
+      *) FAIL+=("disabled-add-evidence|$t|added with enabled:false, which disables the method: the ADD needs docs or client-source evidence as a URL, not '${ev:--}'") ;;
+    esac
   done < "$WORK/added.targets"
 
   # An added errors row, shape or section names its source: the node software's, as a URL
