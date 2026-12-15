@@ -2727,17 +2727,26 @@
                                 "name": "trace_filter",
                                 "block_parsing": {
                                     "parser_arg": [
-                                        "0",
-                                        "fromBlock"
+                                        "latest"
                                     ],
-                                    "parser_func": "PARSE_CANONICAL"
+                                    "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 200,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.[0].fromBlock",
+                                        "parse_type": "BLOCK_EARLIEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.[0].toBlock",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "trace_replayBlockTransactions",
