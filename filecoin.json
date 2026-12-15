@@ -3225,7 +3225,9 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "eth_getTransactionReceipt",
-                                "eth_getBlockReceipts"
+                                "Filecoin.EthGetTransactionReceipt",
+                                "eth_getBlockReceipts",
+                                "Filecoin.EthGetBlockReceipts"
                             ],
                             "error": "CHAIN_DATA_NOT_AVAILABLE",
                             "contains": "failed to get events for filter from chain indexer",
@@ -3237,8 +3239,11 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "eth_getBlockByNumber",
+                                "Filecoin.EthGetBlockByNumber",
                                 "eth_getBlockTransactionCountByNumber",
-                                "eth_getBlockReceipts"
+                                "Filecoin.EthGetBlockTransactionCountByNumber",
+                                "eth_getBlockReceipts",
+                                "Filecoin.EthGetBlockReceipts"
                             ],
                             "error": "CHAIN_EVM_NULL_ROUND",
                             "class": "C2",
@@ -3253,10 +3258,15 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "eth_getTransactionReceipt",
+                                "Filecoin.EthGetTransactionReceipt",
                                 "eth_getLogs",
+                                "Filecoin.EthGetLogs",
                                 "eth_getBlockReceipts",
+                                "Filecoin.EthGetBlockReceipts",
                                 "eth_sendRawTransaction",
-                                "eth_call"
+                                "Filecoin.EthSendRawTransaction",
+                                "eth_call",
+                                "Filecoin.EthCall"
                             ],
                             "error": "NODE_METHOD_NOT_SUPPORTED",
                             "regex": "module disabled, enable with Fevm\\.EnableEthRPC|chain indexer is disabled; please enable the ChainIndexer",
@@ -3280,9 +3290,13 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "eth_call",
+                                "Filecoin.EthCall",
                                 "eth_getBalance",
+                                "Filecoin.EthGetBalance",
                                 "eth_getStorageAt",
+                                "Filecoin.EthGetStorageAt",
                                 "eth_getTransactionCount",
+                                "Filecoin.EthGetTransactionCount",
                                 "Filecoin.StateCall",
                                 "Filecoin.StateGetActor"
                             ],
@@ -3297,8 +3311,11 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "eth_getBlockByNumber",
+                                "Filecoin.EthGetBlockByNumber",
                                 "eth_getBlockReceipts",
-                                "eth_getTransactionByHash"
+                                "Filecoin.EthGetBlockReceipts",
+                                "eth_getTransactionByHash",
+                                "Filecoin.EthGetTransactionByHash"
                             ],
                             "error": "NODE_SYNCING",
                             "code": -32002,
@@ -3311,7 +3328,8 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "Filecoin.MpoolBatchPush",
-                                "eth_sendRawTransaction"
+                                "eth_sendRawTransaction",
+                                "Filecoin.EthSendRawTransaction"
                             ],
                             "error": "CHAIN_NONCE_TOO_LOW",
                             "contains": "message nonce too low",
@@ -3323,7 +3341,8 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "Filecoin.MpoolBatchPush",
-                                "eth_sendRawTransaction"
+                                "eth_sendRawTransaction",
+                                "Filecoin.EthSendRawTransaction"
                             ],
                             "error": "CHAIN_NONCE_TOO_HIGH",
                             "contains": "unfulfilled nonce gap",
@@ -3335,7 +3354,8 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "Filecoin.MpoolBatchPush",
-                                "eth_sendRawTransaction"
+                                "eth_sendRawTransaction",
+                                "Filecoin.EthSendRawTransaction"
                             ],
                             "error": "CHAIN_INSUFFICIENT_FUNDS",
                             "contains": "not enough funds to execute transaction",
@@ -3347,7 +3367,8 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "Filecoin.MpoolBatchPush",
-                                "eth_sendRawTransaction"
+                                "eth_sendRawTransaction",
+                                "Filecoin.EthSendRawTransaction"
                             ],
                             "error": "CHAIN_MAX_FEE_BELOW_BASE",
                             "contains": "gas fee cap too low",
@@ -3359,7 +3380,8 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "Filecoin.MpoolBatchPush",
-                                "eth_sendRawTransaction"
+                                "eth_sendRawTransaction",
+                                "Filecoin.EthSendRawTransaction"
                             ],
                             "error": "CHAIN_TX_TOO_LARGE",
                             "contains": "mpool message too large",
@@ -3371,7 +3393,8 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "Filecoin.MpoolBatchPush",
-                                "eth_sendRawTransaction"
+                                "eth_sendRawTransaction",
+                                "Filecoin.EthSendRawTransaction"
                             ],
                             "error": "CHAIN_EVM_VALUE_EXCEEDS_SUPPLY",
                             "class": "C2",
