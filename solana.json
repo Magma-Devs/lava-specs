@@ -68,6 +68,33 @@
                             "source": "https://github.com/anza-xyz/agave/blob/v2.1.0/rpc-client-api/src/custom_error.rs"
                         },
                         {
+                            "id": "solana.long_term_words_under_parse_error",
+                            "interface": "jsonrpc",
+                            "code": -32700,
+                            "contains": "missing in long-term storage",
+                            "error": "USER_PARSE_ERROR",
+                            "source": "https://github.com/anza-xyz/agave/blob/v2.1.0/Cargo.toml#L305",
+                            "note": "These words under a JSON-RPC request error are the request's: agave serves JSON-RPC with jsonrpc-core 18, which quotes a parameter it cannot parse in its -32602 reply (\"Invalid params: invalid type: string \\\"<the parameter>\\\", expected u64.\", jsonrpc-core core/src/types/params.rs:28). The verdict is the generic row's for the code, as in the router (smart-router #1019, MAG-6412)."
+                        },
+                        {
+                            "id": "solana.long_term_words_under_invalid_request",
+                            "interface": "jsonrpc",
+                            "code": -32600,
+                            "contains": "missing in long-term storage",
+                            "error": "USER_INVALID_REQUEST",
+                            "source": "https://github.com/anza-xyz/agave/blob/v2.1.0/Cargo.toml#L305",
+                            "note": "These words under a JSON-RPC request error are the request's: agave serves JSON-RPC with jsonrpc-core 18, which quotes a parameter it cannot parse in its -32602 reply (\"Invalid params: invalid type: string \\\"<the parameter>\\\", expected u64.\", jsonrpc-core core/src/types/params.rs:28). The verdict is the generic row's for the code, as in the router (smart-router #1019, MAG-6412)."
+                        },
+                        {
+                            "id": "solana.long_term_words_under_invalid_params",
+                            "interface": "jsonrpc",
+                            "code": -32602,
+                            "contains": "missing in long-term storage",
+                            "error": "USER_INVALID_PARAMS",
+                            "source": "https://github.com/anza-xyz/agave/blob/v2.1.0/Cargo.toml#L305",
+                            "note": "These words under a JSON-RPC request error are the request's: agave serves JSON-RPC with jsonrpc-core 18, which quotes a parameter it cannot parse in its -32602 reply (\"Invalid params: invalid type: string \\\"<the parameter>\\\", expected u64.\", jsonrpc-core core/src/types/params.rs:28). The verdict is the generic row's for the code, as in the router (smart-router #1019, MAG-6412)."
+                        },
+                        {
                             "id": "solana.missing_in_long_term_storage",
                             "interface": "jsonrpc",
                             "contains": "missing in long-term storage",

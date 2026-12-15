@@ -152,9 +152,10 @@
                                 "jsonrpc"
                             ],
                             "code": -5,
-                            "contains": "use -txindex",
+                            "regex": "(?i)^(?:HTTP \\d+: )?No such.*use -txindex",
                             "error": "NODE_DATA_NOT_HELD",
-                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/rawtransaction.cpp#L377-L382"
+                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/rawtransaction.cpp#L377-L382",
+                            "note": "Reads bitcoind's own sentence where it opens the message, behind the router's \"HTTP <status>: \" or without it, as the router does (smart-router #1019, MAG-6412): a -5 that quotes the request after words of its own is not this answer."
                         },
                         {
                             "id": "bitcoin.txindex_still_indexing",
@@ -162,9 +163,10 @@
                                 "jsonrpc"
                             ],
                             "code": -5,
-                            "contains": "still in the process of being indexed",
+                            "regex": "(?i)^(?:HTTP \\d+: )?No such.*still in the process of being indexed",
                             "error": "NODE_DATA_NOT_HELD",
-                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/rawtransaction.cpp#L379-L382"
+                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/rawtransaction.cpp#L379-L382",
+                            "note": "Reads bitcoind's own sentence where it opens the message, behind the router's \"HTTP <status>: \" or without it, as the router does (smart-router #1019, MAG-6412): a -5 that quotes the request after words of its own is not this answer."
                         },
                         {
                             "id": "bitcoin.block_not_found",
@@ -172,9 +174,10 @@
                                 "jsonrpc"
                             ],
                             "code": -5,
-                            "contains": "block not found",
+                            "regex": "(?i)^(?:HTTP \\d+: )?Block not found",
                             "error": "CHAIN_BLOCK_NOT_FOUND",
-                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/blockchain.cpp#L131"
+                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/blockchain.cpp#L131",
+                            "note": "Reads bitcoind's own sentence where it opens the message, behind the router's \"HTTP <status>: \" or without it, as the router does (smart-router #1019, MAG-6412): a -5 that quotes the request after words of its own is not this answer."
                         },
                         {
                             "id": "bitcoin.block_hash_not_found",
@@ -182,9 +185,10 @@
                                 "jsonrpc"
                             ],
                             "code": -5,
-                            "contains": "block hash not found",
+                            "regex": "(?i)^(?:HTTP \\d+: )?Block hash not found",
                             "error": "CHAIN_BLOCK_NOT_FOUND",
-                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/rawtransaction.cpp#L357"
+                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/rawtransaction.cpp#L357",
+                            "note": "Reads bitcoind's own sentence where it opens the message, behind the router's \"HTTP <status>: \" or without it, as the router does (smart-router #1019, MAG-6412): a -5 that quotes the request after words of its own is not this answer."
                         },
                         {
                             "id": "bitcoin.no_such_transaction",
@@ -192,9 +196,10 @@
                                 "jsonrpc"
                             ],
                             "code": -5,
-                            "contains": "no such",
+                            "regex": "(?i)^(?:HTTP \\d+: )?No such",
                             "error": "CHAIN_TX_NOT_FOUND",
-                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/rawtransaction.cpp#L375-L382"
+                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/rawtransaction.cpp#L375-L382",
+                            "note": "Reads bitcoind's own sentence where it opens the message, behind the router's \"HTTP <status>: \" or without it, as the router does (smart-router #1019, MAG-6412): a -5 that quotes the request after words of its own is not this answer."
                         },
                         {
                             "id": "bitcoin.transaction_not_in_mempool",
@@ -202,9 +207,10 @@
                                 "jsonrpc"
                             ],
                             "code": -5,
-                            "contains": "transaction not in mempool",
+                            "regex": "(?i)^(?:HTTP \\d+: )?Transaction not in mempool",
                             "error": "CHAIN_TX_NOT_FOUND",
-                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/mempool.cpp#L462"
+                            "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/mempool.cpp#L462",
+                            "note": "Reads bitcoind's own sentence where it opens the message, behind the router's \"HTTP <status>: \" or without it, as the router does (smart-router #1019, MAG-6412): a -5 that quotes the request after words of its own is not this answer."
                         },
                         {
                             "id": "bitcoin.transaction_not_found",
@@ -212,10 +218,10 @@
                                 "jsonrpc"
                             ],
                             "code": -5,
-                            "contains": "transaction not found",
+                            "regex": "(?i)^(?:HTTP \\d+: )?Transaction not found",
                             "error": "CHAIN_TX_NOT_FOUND",
                             "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/protocol.h#L42",
-                            "note": "No Bitcoin Core v28.1 node reply carries this phrase. Kept unchanged from the router's table."
+                            "note": "No Bitcoin Core v28.1 node reply carries this phrase. Kept as the router's table has it. Reads bitcoind's own sentence where it opens the message, behind the router's \"HTTP <status>: \" or without it, as the router does (smart-router #1019, MAG-6412): a -5 that quotes the request after words of its own is not this answer."
                         },
                         {
                             "id": "bitcoin.invalid_address",
