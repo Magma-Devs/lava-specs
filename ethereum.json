@@ -583,6 +583,20 @@
                             "note": "MAG-5268 decision 6: this node's version or fork, so another node may take it (C3); on a write the copy may have run, the default. Only a node past Osaka converts a version-0 sidecar."
                         },
                         {
+                            "id": "erigon.blob_sidecar_conversion_failed",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "blob sidecar v0→v1 conversion failed",
+                            "error": "NODE_EVM_BLOB_SIDECAR_UNSUPPORTED",
+                            "class": "C3",
+                            "reason": "version",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/rpc/jsonrpc/send_transaction.go#L72",
+                            "note": "MAG-5268 decision 6, in Erigon's words (decision 4): geth.blob_sidecar_conversion_failed's refusal. Erigon also converts a version-0 sidecar to version 1 only once Osaka is active, before its pool, so another node may take it (C3); on a write the copy may have run, the default."
+                        },
+                        {
                             "id": "geth.unexpected_sidecar_version",
                             "interface": [
                                 "jsonrpc"
