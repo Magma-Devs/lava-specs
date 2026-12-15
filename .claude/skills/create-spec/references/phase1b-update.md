@@ -280,10 +280,11 @@ The TARGET forms are the three `X:errors` lines above.
   `raw.githubusercontent.com` read the same way). A branch (`/blob/main/`, a
   `v0.50.x` release branch) moves, so it isn't a source. Check one with
   `check_update_diff.sh --pinned <url>`.
-- **A production example per row** (PRD §4.4) is private. R&D adds it in the
-  ticket before the PR merges, never here. A row with none from the last 7 days
-  comes out of the PR before it merges (PRD §4.4: no production example, no row).
-  The PR says so (The PR, below).
+- **A row stands on its pinned source** (PRD §4.4, revision 20): the node
+  software's own definition admits it, even for a reply production hasn't sent.
+  A production example from the last 7 days, when the logs hold one, is private:
+  R&D adds it in the ticket, never here, and the PR doesn't wait for it. The PR
+  says so (The PR, below).
 - Address a row by its `id`. `interface` and `methods` are compared as sets, so
   their order and one name written as a list don't count as a change.
 - A row's `class`, `reason` and `note` may be dropped, as a MODIFY of that field:
@@ -619,9 +620,9 @@ testnet: <comma-separated testnet RPC URLs, or blank>
 |---|---|---|---|---|---|---|
 <one row per errors ADD or MODIFY in the plan, or "none">
 
-- **Production examples:** none in this PR. R&D adds one per row in the ticket
-  before merge (PRD §4.4), and the PR waits for them. A row with none from the
-  last 7 days comes out of the PR before it merges.
+- **Production examples:** none in this PR (lava-specs is public). Where the
+  logs hold one from the last 7 days, R&D adds it in the ticket; no row waits
+  for one (PRD §4.4).
 - **Write verdicts proposed, for product:** <the researcher's list, or "none">
 - **Version conflicts, no row written:** <list, or "none">
 - **Evidence:** the representative replies per matcher, from the researcher's
