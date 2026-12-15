@@ -774,66 +774,6 @@
                                 }
                             },
                             {
-                                "name": "starknet_subscribeEvents",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        "latest"
-                                    ],
-                                    "parser_func": "DEFAULT"
-                                },
-                                "compute_units": 1000,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": false,
-                                    "stateful": 0
-                                }
-                            },
-                            {
-                                "name": "starknet_subscribeTransactionStatus",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        "latest"
-                                    ],
-                                    "parser_func": "DEFAULT"
-                                },
-                                "compute_units": 1000,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": false,
-                                    "stateful": 0
-                                }
-                            },
-                            {
-                                "name": "starknet_subscribeNewTransactions",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        "latest"
-                                    ],
-                                    "parser_func": "DEFAULT"
-                                },
-                                "compute_units": 1000,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": false,
-                                    "stateful": 0
-                                }
-                            },
-                            {
-                                "name": "starknet_subscribeNewTransactionReceipts",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        "latest"
-                                    ],
-                                    "parser_func": "DEFAULT"
-                                },
-                                "compute_units": 1000,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": false,
-                                    "stateful": 0
-                                }
-                            },
-                            {
                                 "name": "starknet_unsubscribe",
                                 "block_parsing": {
                                     "parser_arg": [
@@ -850,6 +790,15 @@
                             }
                         ],
                         "parse_directives": [
+                            {
+                                "function_tag": "SUBSCRIBE",
+                                "api_name": "pathfinder_subscribe"
+                            },
+                            {
+                                "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"pathfinder_unsubscribe\",\"params\":[%s],\"id\":1}",
+                                "function_tag": "UNSUBSCRIBE",
+                                "api_name": "pathfinder_unsubscribe"
+                            },
                             {
                                 "function_tag": "SUBSCRIBE",
                                 "api_name": "starknet_subscribeNewHeads"
@@ -931,18 +880,6 @@
                             "type": "POST",
                             "add_on": ""
                         },
-                        "apis": [
-                            {
-                                "name": "starknet_subscribeNewTransactions",
-                                "compute_units": 1000,
-                                "enabled": false
-                            },
-                            {
-                                "name": "starknet_subscribeNewTransactionReceipts",
-                                "compute_units": 1000,
-                                "enabled": false
-                            }
-                        ],
                         "inheritance_apis": [
                             {
                                 "api_interface": "jsonrpc",
@@ -1829,66 +1766,6 @@
                                 }
                             },
                             {
-                                "name": "starknet_subscribeEvents",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        "latest"
-                                    ],
-                                    "parser_func": "DEFAULT"
-                                },
-                                "compute_units": 1000,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": false,
-                                    "stateful": 0
-                                }
-                            },
-                            {
-                                "name": "starknet_subscribeTransactionStatus",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        "latest"
-                                    ],
-                                    "parser_func": "DEFAULT"
-                                },
-                                "compute_units": 1000,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": false,
-                                    "stateful": 0
-                                }
-                            },
-                            {
-                                "name": "starknet_subscribeNewTransactions",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        "latest"
-                                    ],
-                                    "parser_func": "DEFAULT"
-                                },
-                                "compute_units": 1000,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": false,
-                                    "stateful": 0
-                                }
-                            },
-                            {
-                                "name": "starknet_subscribeNewTransactionReceipts",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        "latest"
-                                    ],
-                                    "parser_func": "DEFAULT"
-                                },
-                                "compute_units": 1000,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": false,
-                                    "stateful": 0
-                                }
-                            },
-                            {
                                 "name": "starknet_unsubscribe",
                                 "block_parsing": {
                                     "parser_arg": [
@@ -1905,6 +1782,15 @@
                             }
                         ],
                         "parse_directives": [
+                            {
+                                "function_tag": "SUBSCRIBE",
+                                "api_name": "pathfinder_subscribe"
+                            },
+                            {
+                                "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"pathfinder_unsubscribe\",\"params\":[%s],\"id\":1}",
+                                "function_tag": "UNSUBSCRIBE",
+                                "api_name": "pathfinder_unsubscribe"
+                            },
                             {
                                 "function_tag": "SUBSCRIBE",
                                 "api_name": "starknet_subscribeNewHeads"
@@ -1986,18 +1872,6 @@
                             "type": "POST",
                             "add_on": ""
                         },
-                        "apis": [
-                            {
-                                "name": "starknet_subscribeNewTransactions",
-                                "compute_units": 1000,
-                                "enabled": false
-                            },
-                            {
-                                "name": "starknet_subscribeNewTransactionReceipts",
-                                "compute_units": 1000,
-                                "enabled": false
-                            }
-                        ],
                         "inheritance_apis": [
                             {
                                 "api_interface": "jsonrpc",
