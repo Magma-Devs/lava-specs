@@ -382,6 +382,9 @@ jobs:
             (observe END-OF-PHASE1B-UPDATE-SENTINEL); it is the contract for this mode.
             - Run B1-B6b, then STOP. Do NOT run Phase 8 or later — spec_pipeline.yml runs the
               boot/probe/review phases after the PR opens.
+            - B1c comes before any research. If the chain has stopped producing blocks, write
+              /tmp/chain_halted.txt as B1c says and STOP there: no research, no spec edit, no
+              pr_body.md. The workflow then ends the run with no PR.
             - B2 runs the FULL Phase 3 research fan-out, blind to the current spec. Do not tell
               the research agents what the spec already contains; the diff is mechanical and
               happens at B3. The two exceptions are the reference's: upstream-spec-scout gets
@@ -578,6 +581,20 @@ jobs:
 
             <paste the directives you derived>
             </details>
+
+      # Update mode stops at B1c on a chain that no longer produces blocks
+      # (phase1b-update.md). End the run here: the verify step would read the
+      # untouched spec as a failed run, and a PR would start the billed pipeline
+      # on a chain with nothing to test.
+      - name: Stop on a halted chain (update only)
+        if: ${{ steps.mode.outputs.mode == 'update' }}
+        run: |
+          set -euo pipefail
+          if [ -s /tmp/chain_halted.txt ]; then
+            echo "::error::update mode: the chain has stopped producing blocks (phase1b-update.md, B1c). No PR: keeping, disabling or removing the spec is a human call."
+            cat /tmp/chain_halted.txt
+            exit 1
+          fi
 
       - name: Verify spec produced
         id: verify
