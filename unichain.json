@@ -46,7 +46,7 @@
                                     "parser_func": "PARSE_BY_ARG"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -56,9 +56,10 @@
                                 "name": "eth_callMany",
                                 "block_parsing": {
                                     "parser_arg": [
-                                        "1"
+                                        "1",
+                                        "blockNumber"
                                     ],
-                                    "parser_func": "PARSE_BY_ARG"
+                                    "parser_func": "PARSE_CANONICAL"
                                 },
                                 "compute_units": 40,
                                 "enabled": true,
@@ -78,7 +79,7 @@
                                 "compute_units": 40,
                                 "enabled": true,
                                 "category": {
-                                    "deterministic": false,
+                                    "deterministic": true,
                                     "stateful": 0
                                 }
                             },
@@ -158,7 +159,7 @@
                                 }
                             },
                             {
-                                "name": "eth_submitHashRate",
+                                "name": "eth_submitHashrate",
                                 "block_parsing": {
                                     "parser_arg": [
                                         ""
@@ -196,7 +197,7 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 40,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -211,7 +212,7 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -226,7 +227,7 @@
                                     "parser_func": "EMPTY"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
@@ -258,7 +259,7 @@
                                 "compute_units": 10,
                                 "enabled": true,
                                 "category": {
-                                    "deterministic": false,
+                                    "deterministic": true,
                                     "stateful": 0
                                 }
                             },
