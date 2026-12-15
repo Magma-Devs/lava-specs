@@ -9,8 +9,10 @@
 # fixtures/errors_ci, never the change's own specs: a change to the apis a case mutates would
 # otherwise stop the self-test before the checks it guards run. The fixture holds three specs as
 # lava-specs main had them on 2026-12-04: ETH1, cut down to six apis and one add-on collection;
-# SEP1, which imports it; and NEAR, cut down to three apis, with its errors section. Over a
-# temporary copy of catalog-dir's top-level specs:
+# SEP1, which imports it; and NEAR, cut down to three apis, with its errors section less
+# near.unknown_block and near.unknown_chunk: their reason differs between the router releases the
+# checks use (MAG-5279), and the unchanged fixture has to pass on every one. Over a temporary copy
+# of catalog-dir's top-level specs:
 #
 #   - unchanged: check_specvalidate.sh and check_write_lock.sh pass;
 #   - a row that names a chain's own verdict with no class, cloned into a spec with such rows:
