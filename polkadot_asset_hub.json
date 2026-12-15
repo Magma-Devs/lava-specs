@@ -136,10 +136,10 @@
               "field": "detail",
               "contains": "Transaction would exhaust the block limits",
               "error": "CHAIN_SUBSTRATE_EXHAUSTS_RESOURCES",
-              "class": "C3",
-              "reason": "limit",
+              "class": "C2",
+              "reason": "over_limit",
               "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/runtime/src/transaction_validity.rs#L116",
-              "note": "InvalidTransaction::ExhaustsResources: valid, but the current block has no room left, so another node may take it. code 1010 is POOL_INVALID_TX and the validity message sits in the error's data (author/error.rs#L128-L135)."
+              "note": "InvalidTransaction::ExhaustsResources: the extrinsic alone is over the runtime's per-extrinsic weight or block length limit. The pool validates on an empty block and skips the block-fullness check (frame-system check_weight.rs#L114-L126), so every node running the runtime answers the same. code 1010 is POOL_INVALID_TX and the validity message sits in the error's data (author/error.rs#L128-L135)."
             },
             {
               "id": "substrate.tx_call_not_expected",
