@@ -1,0 +1,21 @@
+{
+    "proposal": {
+        "title": "compare_spec_methods --drift fixture (collection off)",
+        "description": "Read only by test_compare_spec_methods.sh. Switches off DRIFTPARENT's REST GET collection with an empty stub, the way DOGE switches off BTC's REST.",
+        "specs": [
+            {
+                "index": "DRIFTCOLLOFF",
+                "name": "drift collection off",
+                "enabled": true,
+                "imports": ["DRIFTPARENT"],
+                "api_collections": [
+                    {
+                        "enabled": false,
+                        "collection_data": {"api_interface": "rest", "internal_path": "", "type": "GET", "add_on": ""},
+                        "apis": []
+                    }
+                ]
+            }
+        ]
+    }
+}
