@@ -459,11 +459,16 @@ Compared against each network's **effective** `average_block_time` — the testn
 - **Testnet mismatch** → Phase 10 fix item: set an explicit `average_block_time` override in the testnet entry and recompute its derived params (`allowed_block_lag_for_qos_sync`, finalization fields).
 - **Mainnet mismatch** should not happen — Phase 4 already locked the value against empirical data. If it appears, MEDIUM severity and re-check the Phase 4 inputs.
 
+The same call gives the **tip's age**: now minus the newest block's own time. A chain that has stopped still measures a normal block time, so only the age shows the stop. A tip older than the larger of 1 hour and 20 × `average_block_time`, on every URL for a network, is `STALE (<network>)`.
+
+- **Mainnet stale** → CRITICAL into Phases 9 and 11, first in the Phase 8 comment and the PR body. It is a human question (keep, disable or remove the spec), not a Phase 10 fix item.
+- **Testnet stale** → MEDIUM: the testnet entry points at a stopped network.
+
 The subagent does not edit the spec; the orchestrator decides the fix.
 
 ### What Phase 8 returns
 
-`PARSE:` · `VERIFY:` · `ADDONS: <n> tested-ok / <n> failed / <n> not-testable` + table · `PASS/FAIL/SKIP/WARN/TIMEOUT/LOG_WARN` counts · FAIL/TIMEOUT method names · `TESTNET_VERIFY:` · `BLOCK_TIME:` · teardown status · `DIRECTIVE_SIZE:` per interface (`OVER` above 1 MiB) · path to `docs/<chain>/METHOD_PROBE_REPORT.md`. The full report is **not** echoed back — the orchestrator reads it from disk if it needs detail.
+`PARSE:` · `VERIFY:` · `ADDONS: <n> tested-ok / <n> failed / <n> not-testable` + table · `PASS/FAIL/SKIP/WARN/TIMEOUT/LOG_WARN` counts · FAIL/TIMEOUT method names · `TESTNET_VERIFY:` · `BLOCK_TIME:` · teardown status · `DIRECTIVE_SIZE:` per interface (`OVER` above 1 MiB) · `TIP:` ages with any `STALE (<network>)` · path to `docs/<chain>/METHOD_PROBE_REPORT.md`. The full report is **not** echoed back — the orchestrator reads it from disk if it needs detail.
 
 ---
 
