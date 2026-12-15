@@ -8,8 +8,8 @@
                 "enabled": true,
                 "block_distance_for_finalized_data": 1,
                 "blocks_in_finalization_proof": 1,
-                "average_block_time": 2900,
-                "allowed_block_lag_for_qos_sync": 4,
+                "average_block_time": 2000,
+                "allowed_block_lag_for_qos_sync": 5,
                 "api_collections": [
                     {
                         "enabled": true,
@@ -859,6 +859,36 @@
                                     "deterministic": false,
                                     "stateful": 0
                                 }
+                            },
+                            {
+                                "name": "/programs/summary",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/block/{height}/history/{mapping}",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
                             }
                         ],
                         "headers": [],
@@ -1187,7 +1217,250 @@
                             }
                         ]
                     }
-                ]
+                ],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "aleo.invalid_block_identifier",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /block/{height}",
+                                "GET /block/{blockHash}"
+                            ],
+                            "contains": "neither a block height nor a block hash",
+                            "error": "USER_INVALID_PARAMS",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L525"
+                        },
+                        {
+                            "id": "aleo.invalid_block_range",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /blocks",
+                                "GET /blocks/hashes",
+                                "GET /blocks/headers",
+                                "GET /blocks/transactions",
+                                "GET /blocks/stateRoots"
+                            ],
+                            "contains": "invalid block range",
+                            "error": "USER_INVALID_PARAMS",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L262"
+                        },
+                        {
+                            "id": "aleo.block_range_too_large",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /blocks",
+                                "GET /blocks/hashes",
+                                "GET /blocks/headers",
+                                "GET /blocks/transactions",
+                                "GET /blocks/stateRoots"
+                            ],
+                            "contains": "cannot request more than",
+                            "error": "CHAIN_ALEO_RANGE_TOO_LARGE",
+                            "class": "C2",
+                            "reason": "over_limit",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L266-L270"
+                        },
+                        {
+                            "id": "aleo.block_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /block/{height}",
+                                "GET /block/{blockHash}",
+                                "GET /height/{blockHash}"
+                            ],
+                            "regex": "(?i)couldn't find block|missing block height for block",
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L553"
+                        },
+                        {
+                            "id": "aleo.block_pruned",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /block/{height}",
+                                "GET /block/{blockHash}",
+                                "GET /blocks"
+                            ],
+                            "contains": "has been pruned",
+                            "error": "CHAIN_STATE_PRUNED",
+                            "note": "New in v5.1.0 (authority-pruning / 410 Gone did not exist in v5.0.0 and earlier); holds v5.1.0 and later only.",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L179-L186"
+                        },
+                        {
+                            "id": "aleo.transaction_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /transaction/{transactionID}",
+                                "GET /transaction/confirmed/{transactionID}",
+                                "GET /transaction/unconfirmed/{transactionID}"
+                            ],
+                            "regex": "(?i)missing (confirmed |unconfirmed )?transaction",
+                            "error": "CHAIN_TX_NOT_FOUND",
+                            "source": "https://github.com/aleo-labs-protocol/snarkVM/blob/v5.1.0/ledger/src/get.rs#L245-L277"
+                        },
+                        {
+                            "id": "aleo.program_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /program/{programID}",
+                                "GET /program/{programID}/{edition}"
+                            ],
+                            "regex": "(?i)failed to find program|no program .* exists for edition",
+                            "error": "CHAIN_ALEO_PROGRAM_NOT_FOUND",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L1015-L1029,L1062"
+                        },
+                        {
+                            "id": "aleo.malformed_body",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transaction/broadcast"
+                            ],
+                            "regex": "(?i)invalid json syntax in request body|content-type must be|invalid json request",
+                            "error": "USER_PARSE_ERROR",
+                            "note": "No existing lava-specs row names USER_PARSE_ERROR yet; its registry description ('Invalid JSON in request') is an exact match. Since v5.1.0 the body also carries \"code\": \"malformed_body\" (see the aleo.rest_error shape), but the message text alone is stable back to v4.8.1.",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/helpers/error.rs#L108-L125"
+                        },
+                        {
+                            "id": "aleo.transaction_too_large",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transaction/broadcast"
+                            ],
+                            "contains": "transaction size exceeds the byte limit",
+                            "error": "CHAIN_TX_TOO_LARGE",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L1693-L1695"
+                        },
+                        {
+                            "id": "aleo.transaction_invalid",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transaction/broadcast"
+                            ],
+                            "regex": "(?i)invalid transaction data|invalid transaction",
+                            "error": "CHAIN_ALEO_TX_INVALID",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L1673-L1677,L1808-L1810"
+                        },
+                        {
+                            "id": "aleo.transaction_node_syncing",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transaction/broadcast"
+                            ],
+                            "contains": "node is syncing",
+                            "error": "NODE_SYNCING",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L1812-L1816"
+                        },
+                        {
+                            "id": "aleo.deployment_frozen",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transaction/broadcast"
+                            ],
+                            "contains": "frozen by validator vote",
+                            "error": "CHAIN_ALEO_DEPLOYMENT_FROZEN",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "note": "New in v5.1.0 (aleo_protocol_controls.aleo deployment freeze); holds v5.1.0 and later only.",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/bft/ledger-service/src/deployment_freeze.rs#L36-L46"
+                        },
+                        {
+                            "id": "aleo.transaction_already_rejected",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transaction/broadcast"
+                            ],
+                            "code": "already_rejected",
+                            "error": "CHAIN_ALEO_TX_ALREADY_REJECTED",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "note": "New in v5.1.0 (the already-in-ledger check and the 409 Conflict status did not exist in v5.0.0 and earlier); holds v5.1.0 and later only. A resend of a transaction already confirmed as rejected.",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L1898-L1907"
+                        },
+                        {
+                            "id": "aleo.transaction_already_aborted",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transaction/broadcast"
+                            ],
+                            "code": "already_aborted",
+                            "error": "CHAIN_ALEO_TX_ALREADY_ABORTED",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "note": "New in v5.1.0; holds v5.1.0 and later only. A resend of a transaction already confirmed as aborted.",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L1898-L1907"
+                        },
+                        {
+                            "id": "aleo.mempool_full",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transaction/broadcast"
+                            ],
+                            "code": "pool_full",
+                            "error": "CHAIN_MEMPOOL_FULL",
+                            "note": "New in v5.1.0 (validator admission path); holds v5.1.0 and later only. No existing lava-specs row names CHAIN_MEMPOOL_FULL yet; its registry description ('Mempool/tx pool is full') is an exact match.",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L1850-L1856"
+                        },
+                        {
+                            "id": "aleo.no_peers",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transaction/broadcast"
+                            ],
+                            "code": "no_peers",
+                            "error": "NODE_SERVICE_UNAVAILABLE",
+                            "note": "New in v5.1.0 (client-node relay path); holds v5.1.0 and later only.",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L1862-L1867"
+                        },
+                        {
+                            "id": "aleo.solution_limit_reached",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /solution/broadcast"
+                            ],
+                            "contains": "has reached their solution limit for the current epoch",
+                            "error": "CHAIN_ALEO_SOLUTION_LIMIT_REACHED",
+                            "class": "C2",
+                            "reason": "over_limit",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L1948-L1953"
+                        },
+                        {
+                            "id": "aleo.solution_invalid",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /solution/broadcast"
+                            ],
+                            "contains": "invalid solution",
+                            "error": "CHAIN_ALEO_SOLUTION_INVALID",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L1978-L1982"
+                        },
+                        {
+                            "id": "aleo.solution_node_syncing",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /solution/broadcast"
+                            ],
+                            "contains": "node is syncing",
+                            "error": "NODE_SYNCING",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/routes.rs#L1983-L1989"
+                        }
+                    ],
+                    "shapes": [
+                        {
+                            "id": "aleo.rest_error",
+                            "interface": "rest",
+                            "code": "/code",
+                            "message": "/message",
+                            "source": "https://github.com/aleo-labs-protocol/snarkOS/blob/v5.1.1/node/rest/src/helpers/error.rs#L62-L91"
+                        }
+                    ]
+                }
             },
             {
                 "index": "ALEOT",
@@ -1198,8 +1471,8 @@
                 "enabled": true,
                 "block_distance_for_finalized_data": 1,
                 "blocks_in_finalization_proof": 1,
-                "average_block_time": 3550,
-                "allowed_block_lag_for_qos_sync": 3,
+                "average_block_time": 2100,
+                "allowed_block_lag_for_qos_sync": 5,
                 "api_collections": [
                     {
                         "enabled": true,
