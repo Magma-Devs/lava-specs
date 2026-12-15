@@ -10,7 +10,7 @@ so you work against the fully resolved import closure, not the leaf file.
 
 - `<spec_path>` — absolute path to the candidate `<chain>.json`.
 - `<chain_name>`, `<chain_family>` — for source lookups.
-- `<mainnet_index>`, `<testnet_index>` — the spec indices.
+- `<mainnet_index>`, `<testnet_index>` — the spec indices. `<testnet_index>` is empty when the spec ships its mainnet entry alone: then emit mainnet rows only, and search for no testnet endpoint.
 
 ## Step 1 — Derive the requirement set (dynamically, from the spec)
 

@@ -11,7 +11,7 @@
                 "block_distance_for_finalized_data": 3,
                 "blocks_in_finalization_proof": 1,
                 "average_block_time": 450,
-                "allowed_block_lag_for_qos_sync": 14,
+                "allowed_block_lag_for_qos_sync": 23,
                 "api_collections": [
                     {
                         "enabled": true,
@@ -33,9 +33,97 @@
                                         "expected_value": "0x38"
                                     }
                                 ]
+                            },
+                            {
+                                "name": "pruning",
+                                "values": [
+                                    {
+                                        "latest_distance": 76
+                                    },
+                                    {
+                                        "extension": "archive",
+                                        "expected_value": "0x0"
+                                    }
+                                ]
                             }
                         ],
-                        "extensions": []
+                        "extensions": [
+                            {
+                                "name": "archive",
+                                "cu_multiplier": 5,
+                                "rule": {
+                                    "block": 75
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "",
+                            "type": "POST",
+                            "add_on": "debug"
+                        },
+                        "apis": [],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "enabled",
+                                "values": [
+                                    {
+                                        "expected_value": "*"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": [
+                            {
+                                "name": "archive",
+                                "cu_multiplier": 5,
+                                "rule": {
+                                    "block": 75
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "",
+                            "type": "POST",
+                            "add_on": "trace"
+                        },
+                        "apis": [],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "pruning",
+                                "values": [
+                                    {
+                                        "latest_distance": 76
+                                    },
+                                    {
+                                        "extension": "archive",
+                                        "expected_value": "0x0"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": [
+                            {
+                                "name": "archive",
+                                "cu_multiplier": 5,
+                                "rule": {
+                                    "block": 75
+                                }
+                            }
+                        ]
                     }
                 ]
             },
@@ -49,7 +137,7 @@
                 "block_distance_for_finalized_data": 3,
                 "blocks_in_finalization_proof": 1,
                 "average_block_time": 450,
-                "allowed_block_lag_for_qos_sync": 14,
+                "allowed_block_lag_for_qos_sync": 23,
                 "api_collections": [
                     {
                         "enabled": true,
