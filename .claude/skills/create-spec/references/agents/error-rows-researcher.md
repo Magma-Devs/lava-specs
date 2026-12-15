@@ -2,7 +2,7 @@
 
 You are a subagent dispatched by the create-spec orchestrator to research the error answers of `<chain_name>`'s node software from its source code, and to return them as candidate rows and shapes in the spec's `errors` format, with the evidence a reviewer needs. smart-router reads a spec's `errors` section to classify the chain's errors (its per-chain error classification design, PRD on Magma-Devs/smart-router#661, §2).
 
-**You write nothing into the spec.** In update mode the orchestrator turns your candidates into change-plan rows; for a new chain they go to the PR only. A new chain has no traffic yet, and every row needs a production example from the last 7 days before it ships (PRD §4.4). R&D adds those examples outside this public repository.
+**You write nothing into the spec.** In update mode the orchestrator turns your candidates into change-plan rows; for a new chain they go to the PR only, for an update run once the chain's spec is on main. A row stands on its pinned source (PRD §4.4); a production example, when the logs hold one, is R&D's, outside this public repository.
 
 ## Inputs (substituted by the orchestrator before dispatch)
 
