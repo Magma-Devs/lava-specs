@@ -4,8 +4,8 @@
 #   approval (rnd | product | write_safety)
 #       what the change needs approved, computed from the sections base against head
 #       (check_errors_approvals.sh), and whether someone .github/spec-owners.json lists for the
-#       role, read from the base, approved the current head. Advisory until R&D names the owners
-#       teams: with nobody listed for a role, its check passes with a notice.
+#       role, read from the base, approved the current head. A role nobody is listed for passes
+#       with a notice.
 #
 # This is its own workflow because a review re-runs it. Were the code checks (spec_errors.yml) in the
 # same file, a review would add a run in which they are skipped, and GitHub counts a skipped required
