@@ -630,9 +630,9 @@ jobs:
       # Errors-section safety net (MAG-4898), every mode but update. The file the agent wrote
       # keeps each spec's `errors` section exactly as the branch point has it, and a new chain's
       # file carries none: its researched rows go to a PR comment, for an update run once its
-      # spec is on main, and a
-      # chain's family rows reach it through imports, never as a copy. The add-testnet and add-collection guards below also
-      # fail a changed section; this one also covers a new chain and a regeneration (base /
+      # spec is on main, and a chain's family rows reach it through imports, never as a copy.
+      # The add-testnet and add-collection guards below also fail a changed section; this one
+      # also covers a new chain and a regeneration (base /
       # adapt / scratch), which have no other guard. Update mode may change the rows its plan
       # declares, so its declared-diff guard below checks the section against the plan
       # instead. Base = the file at the branch point, as above.
@@ -824,8 +824,9 @@ jobs:
             --body-file pr_body.md)
           echo "$pr_url"
 
-          # A new chain's researched error rows (MAG-4898): not in the spec until the chain has
-          # traffic, so they reach the PR as a comment. A comment is capped like a body.
+          # A new chain's researched error rows (MAG-4898): not in the spec, so they reach the PR
+          # as a comment, for an update run once the chain's spec is on main. A comment is
+          # capped like a body.
           if [ -s error_rows_comment.md ]; then
             if [ "$(wc -c < error_rows_comment.md)" -gt "$MAX" ]; then
               head -c "$MAX" error_rows_comment.md > error_rows_comment.trunc.md
