@@ -79,6 +79,19 @@ Before each append, check the api is not already there (`jq` for its name in tha
 
 Where a method needs a parse directive, an extension, or a verification, those are their own plan rows with their own TARGETs — apply them the same way, into `parse_directives` / `extensions` / `verifications`.
 
+**An override that disables an inherited method** (drift checks, phase1b-update.md D2; the row's NOTE names the parent index the diff gave as its source) is not built from the template above. Copy the parent's own entry, so its CU, parsing and category stay as the parent has them (a write stays `stateful: 1`), and set only `enabled`:
+
+```bash
+# the root *.json that declares <PARENT_INDEX>; this repo resolves parents by content, not filename
+for f in ./*.json; do jq -e --arg p "<PARENT_INDEX>" 'any(.proposal.specs[]?; .index == $p)' "$f" >/dev/null 2>&1 && P=$f; done
+jq --arg p "<PARENT_INDEX>" --arg m "<method>" --arg if "<iface>" --arg ty "<type>" '
+  [.proposal.specs[] | select(.index == $p) | .api_collections[]
+   | select(.collection_data.api_interface == $if and .collection_data.type == $ty)
+   | .apis[] | select(.name == $m)] | first | .enabled = false' "$P" > /tmp/new_api.json
+```
+
+Then append `/tmp/new_api.json` with the jq above. Its EVIDENCE must be a URL, docs or the node software's pinned source. With `-` or `probe:`, refuse the row and report it: the guard fails it as `disabled-add-evidence`.
+
 An error row goes in at its place, copied from the research file (a shape the same way, into `.errors.shapes`):
 
 ```bash

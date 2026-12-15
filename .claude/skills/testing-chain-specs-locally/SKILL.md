@@ -1,11 +1,11 @@
 ---
 name: testing-chain-specs-locally
-description: Use when asked to test, run, verify, or boot a lava-specs chain spec locally (a specs/*.json PR) with the smart-router binary, or to post a manual-run results comment on a spec PR.
+description: Use when asked to test, run, verify, or boot a lava-specs chain spec locally (a specs/*.json PR) with the smart-router binary, including the rows of a spec's `errors` section, or to post a manual-run results comment on a spec PR.
 ---
 
 # Testing Chain Specs Locally (smart-router)
 
-Binary: `${SMARTROUTER_BIN:-../smart-router/build/smartrouter}` — a smart-router checkout next to this repo, overridable per machine via `SMARTROUTER_BIN` (e.g. in the gitignored `.claude/settings.local.json` `env` block). Repo: the current working directory (this repo's root); run all commands from there.
+Binary: `${SMARTROUTER_BIN:-../smart-router/build/smartrouter}` — a smart-router checkout next to this repo, overridable per machine via `SMARTROUTER_BIN` (e.g. in the gitignored `.claude/settings.local.json` `env` block). Build it from smart-router main: a build whose `--help` lacks `--bundled-spec-dir` and `--spec-error-rows-stage` predates the router's bundle or its spec reader, and no spec error row decides a verdict on it. Repo: the current working directory (this repo's root); run all commands from there.
 
 ## Iron rule: all traffic goes THROUGH the router
 
@@ -40,6 +40,8 @@ DNS lookups are NOT node traffic — `getent hosts <candidates>` is allowed and 
      (a) number-returning `GET_EARLIEST_BLOCK`: `expected_value` must be hex `"0x0"` not `"0"` (polkadot precedent). (b) preferred: dedicated `state_getRuntimeVersion`@historical-hash directive checking `specVersion` — its expected_value is a specVersion like `"3001"`, NOT `"0x0"`; healthy as-is, do not "fix" it (KUSAMA/POLYMESH/polkadot_asset_hub). DEFECT: pruning reusing a HASH-returning directive (`chain_getBlockHash(0)`) boot-blocks universally — signature `parsedResult=18446744073709551614` (hash mis-parsed as uint64) then `all static providers failed verification`; fix = rewrite as shape (b) with per-net hashes (a testnet node can't resolve a mainnet hash) — POLYMESH Phase-8 precedent.
 
    If a check fires you may boot once unfixed to capture the failure for the PR comment's before/after, then apply and re-boot.
+
+   **Error rows.** If the PR adds or changes rows in a spec's `errors` section, also run **Error rows** below: `--use-static-spec` never lets a row decide a verdict.
 2. **Config.** ONE file `config/<chain>.yml` in the repo covering mainnet AND testnet (separate `endpoints:` ports — pick the next free `:33xx`/`:77xx` pair: `grep -h 'listen-address' config/*.yml`). Header comment = the exact run + health commands and the reason for every flag. First interrogate the spec — its interfaces/addons/extensions dictate the legs (testnet entries often show empty: they inherit via `imports`, read the mainnet row):
 
    ```bash
@@ -109,6 +111,8 @@ DNS lookups are NOT node traffic — `getent hosts <candidates>` is allowed and 
    ```
    Boot in the background with output redirected to a scratchpad file (`> boot.log 2>&1`) — and point every watcher/grep at THAT file: the harness's own task-output file stays empty when you redirect, so a watcher on it hangs forever (NEOX).
 
+   The boot log names the specs the router runs on: one `Spec source loaded` line per source, `kind=folder` for each `--use-static-spec` source and `kind=bundled` with its `commit=` for a bundle. The text log prints a line's fields in alphabetical order (`Spec source loaded commit=… kind=… source=… specs=…`), so grep the message and read the fields; a grep for `Spec source loaded kind=` matches nothing. A binary run outside its image has no bundle (nothing at the default `--bundled-spec-dir`, `/smart-router/specs`), so the folder supplies everything but error rows that act.
+
    Situational flags: `--skip-websocket-verification` (spec has ws apis but no public wss), `--chain-tracker-polling-multiplier 1` (fast blocks / shared-origin rate limits / large `block_distance_for_finalized_data` on a shallow-retention public node — the tracker's init backfill of that window storms the origin), `--min-relay-timeout 15s` (slow or cold-starting gateways; the `health` subcommand does NOT accept it), `--set-relay-retry-limit 0` (rpm-capped gateways, else epoch re-verify demotes the sole provider — but it also disables failover: a relay landing on a sick leg returns that leg's error to the client, so sick legs must be removed from config, not left in rotation). Watch boot logs: every leg's verifications green, or the exclusion explained.
 
    Boot log signatures — grep, don't eyeball: success = `ChainTracker initialization complete ... failed=0`, one line per interface × net (cosmos 3-iface dual-net = 6); fatal = `all static providers failed verification — cannot serve endpoint` (router exits non-zero); benign = `websocket is not provided in 'supported' map` on https-only tracker URLs when the block's wss legs exist (per-URL tracker routers warn individually). More benign signatures: `could not get block data in Chain Tracker ... GET_BLOCK_BY_NUM failed` WRNs that stop within ~2 retries per fresh tip block (gateway's height source ticks seconds before the block is servable — self-heals; persistent per-block repeats = real problem); `Rest reply is not in JSON format` ERRs when relaying plain-text/HTML error bodies from dead routes (the relay still returns them to the client); `invalid supported to check ... supported=archive` on specs that declare no archive (router-internal capability probe).
@@ -157,6 +161,31 @@ DNS lookups are NOT node traffic — `getent hosts <candidates>` is allowed and 
 6. **PR comment.** Draft in the format below; post with `gh pr comment` (confirm with the user first unless they already asked for the comment).
 7. **Memory.** Save/update the `<CHAIN> smartrouter run` memory with the gotchas found.
 
+## Error rows (`errors` sections)
+
+A router lets only the error rows of the specs it **bundles** decide verdicts (PRD §5.4): a `--use-static-spec` source supplies api definitions, never rows that act. So a PR's new or changed rows are tested by booting the candidate **as the bundle**, beside a boot of the base bundle, and showing the same node reply counted under a different verdict.
+
+| Router | Rows that decide | A `--use-static-spec` candidate's rows |
+|---|---|---|
+| `--bundled-spec-dir <candidate stage>` | the candidate's | — |
+| `--bundled-spec-dir <base stage>` | the base's | ignored; boot WRN `A loaded source's errors section differs from the bundled one: the bundled section acts` |
+| no bundle (a binary run outside its image) | none | counted in the row metrics, never used; past `shadow` the boot WRN says `counted, never used` |
+
+`--spec-error-rows-stage` sets what the bundled rows do: `shadow`, the default, only counts each match (`smartrouter_spec_error_rows_hits_total{row_id}`, and `smartrouter_spec_error_rows_mismatch_total` against the router's own family rows, `kind` `spec_only`/`code_only`/`differ`); `reads` lets them decide reads; `all` adds writes and the chain's `write_rows`. Check verdicts at `reads`, or `all` for a write row.
+
+1. **Stage both bundles** in fresh scratch folders. Never pass `.` or the repo: the stager empties its output folder, and the bundle loader reads subfolders and refuses to boot on any file that fails, such as the `.claude/` fixtures.
+   - Pushed commits, the PR head and its base (`git merge-base origin/main HEAD` in this repo): from the smart-router checkout, `scripts/fetch-lava-specs.sh <40-character sha> <stage>`. It stages what an image build bundles, the commit's top-level `.json` files and a `SPEC_COMMIT` naming it, and runs `cmd/specvalidate` over them as the build does. It exits 0 when the validator has findings and says so only on stderr (`the findings above are errors sections the router will refuse at boot`), so read its stderr.
+   - Local edits: `mkdir -p <stage> && cp ./*.json <stage>/`, top-level files only and no `SPEC_COMMIT` (the commit reads `unknown`; a `SPEC_COMMIT` that isn't a full commit id, 40 hex digits or 64 for SHA-256, refuses the boot). Validate it yourself as the stager does: in smart-router, `go build -o <dir>/specvalidate ./cmd/specvalidate`, then `<dir>/specvalidate <stage>` (exit 1 is findings, 2 a file it can't read; `go run` reports both as 1). A finding refuses that chain's section at boot, and the chain and every chain importing it run on the router's own rows, which reads exactly like rows that don't act.
+2. **Boot each bundle** on the same config, one at a time (cool down between the two on a rate-limited origin): `--bundled-spec-dir <stage> --spec-error-rows-stage reads`, no `--use-static-spec` (the bundle carries the api definitions too). Confirm the `Spec source loaded` line carries `kind=bundled`, `commit=<sha|unknown>` and `source=<stage>`, that `Spec error rows stage stage=reads` is logged, and that no `Chain's errors section failed validation` warning names the chain under test (`smartrouter_spec_policy_fallback` 1 is the same signal).
+3. **Provoke each new or changed row** through the router: a request whose node reply the row matches, on the PR's endpoints. A reply a public node won't give on demand (a write refusal, a sync state) comes from the row's representative reply in the PR's evidence, served by a local stub node that answers the chain's boot checks and returns that reply for one method. Read `smartrouter_errors_total{source="client", chain_id, error_name, retryable}` on `:7779/metrics` before and after the relay and take the difference (boot checks, probes and polls count errors too, under their own `source`), with the relay's `relay_end … error_code=` log line.
+4. **Compare.** A row passes in one of two ways:
+   - **It adds a verdict.** The base bundle gives the router's own verdict (`UNKNOWN_ERROR` when nothing of its own matches) and the candidate gives the row's `error`, with `retryable` from its class.
+   - **It names the verdict the router already gives that reply**, as a row copied from the router's own family rows does. Both bundles give the same verdict, and the evidence is in the row metrics: the candidate counts `smartrouter_spec_error_rows_hits_total{row_id="<id>"}`. On SOLANA, BTC, COSMOSSDK, STRK, NEAR and XRP the base bundle also counts `smartrouter_spec_error_rows_mismatch_total{kind="code_only"}` for that reply, and the candidate counts no `differ` or `code_only` for it; a `differ` means the row and the router's family row disagree.
+
+   A removed row shows the reverse: hits on the base bundle and, on those six families, `code_only` on the candidate. No change, with a zero `smartrouter_spec_error_rows_hits_total{row_id="<id>"}`, has three causes: the row didn't match; its section was refused (step 1's `specvalidate`); or a stage ahead of the rows decided the reply (an HTTP status, a connection error, a rate limit, a write-safety signature). The last shows as the same router-owned `error_code` on both bundles, and no row can change that verdict. Report the pair per row (PR comment format).
+
+An image bundles the same folder: built from smart-router's `docker/Dockerfile.ci` with the stage at `lava-specs/` and the binary at `artifacts/linux/<arch>/smartrouter`, it boots on it from `/smart-router/specs` and gives the same verdicts (MAG-5617). The binary path above loads the bundle through the same loader, so build the image only to test the image itself. `health` has no `--bundled-spec-dir`: it checks api definitions and verifications, which rows don't change.
+
 ## Rate-limited origins (the boot itself trips the limiter)
 
 Symptoms: after a session (or a CI pipeline run) against the same origin, EVERYTHING fails at once — HTTP 420/429 bodies (`RequestRateLimitExceeded`), wss handshake 420, grpc reflection `Internal: server closed the stream`, then 502s — and a reboot fatals with `all static providers failed verification`. This impersonates a total outage; it's a per-IP limiter whose budget one full boot-verification pass roughly exhausts (KAVA: the pipeline's "mainnet outage" was this).
@@ -186,7 +215,7 @@ Playbook: retry-loop boot (step 3), a per-relay retry wrapper keyed on the two r
 
 ## PR comment format
 
-Fixed structure, adapt contents (omit "Spec fix" if none):
+Fixed structure, adapt contents (omit "Spec fix" if none, and "Error rows" when the PR changes no `errors` section):
 
 ```markdown
 ## Manual smart-router run — interfaces & addons (YYYY-MM-DD)
@@ -203,6 +232,13 @@ single local config for both nets: `config/<chain>.yml`) against the PR's endpoi
 | <iface> base | ✅ PASS | <verifications + sample relays with returned values> |
 | <addon> | ❌ public-node gap | <method> → -32601 on both nets; router correctly excludes the provider at boot. Needs a <addon>-enabled node — not a spec defect |
 | <ws surface> | ⚠️ untestable | <why, e.g. no public websocket → ran with --skip-websocket-verification> |
+
+### Error rows (<chain>, stage `reads`; base bundle `<sha>`, candidate `<sha or unknown>`)
+
+| Row | Node reply (via router) | Base bundle | Candidate bundle | Row metrics |
+|---|---|---|---|---|
+| `<row id>` | `<method>` → `<code>` "<message>" | `UNKNOWN_ERROR`, retryable true | `<row's error>`, retryable false | candidate hits 1 |
+| `<copied row id>` | `<method>` → `<code>` "<message>" | `<router's verdict>` | same verdict | base `code_only` 1; candidate hits 1, no mismatch |
 
 ### Spec fix shipped in this run
 
@@ -244,3 +280,6 @@ Result legend: ✅ PASS · ❌ public-node gap (spec fine, node lacks it) · ❌
 | Treating a wholesale `health` failure (every leg, every net) as an origin outage or limiter | Read the error first: `lookup <host> on 127.0.0.53:53: server misbehaving` = LOCAL systemd-resolved DNS — nothing reached the origin, no cooldown owed. `getent hosts`, re-run immediately (TEMPO). |
 | Giving a verified-working addon block only plain addon-tagged legs (archive chain) | Old-block addon calls widen to `{addon, archive}` and hard-fail `No Providers For Addon` — addons never soft-fallback. Working addon blocks need `https/wss × {addon, addon+archive}` legs (CODEX debug). |
 | Treating a wss upgrade answering 302/301 as a flaky handshake (retry it) or as grounds to drop the endpoint | An HTTP redirect to the upgrade = no ws endpoint exists (tier-gating, e.g. thirdweb). On a subscription chain that block can never serve: strip to https-only, keep for `health`, report ⚠️ unservable-no-wss (CODEX). |
+| Testing a PR's error rows through `--use-static-spec` | A source's rows never act: over a bundle the bundled section does (boot WRN `differs from the bundled one`), and with no bundle they're counted, never used. Stage the candidate and boot it with `--bundled-spec-dir` (Error rows). |
+| `--bundled-spec-dir "$PWD"`, the repo as the bundle | The bundle loader reads subfolders and refuses to boot on any file that fails, such as the `.claude/` fixtures. Stage the top-level `*.json` only, as the image build does. |
+| Expecting a row to change a verdict at the default stage | `shadow` only counts the match (`smartrouter_spec_error_rows_hits_total`). Boot with `--spec-error-rows-stage reads`, or `all` for a write row. |

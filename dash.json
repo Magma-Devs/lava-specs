@@ -384,6 +384,27 @@
             "parse_directives": [],
             "verifications": [
               {
+                "name": "pruning",
+                "parse_directive": {
+                  "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getblock\",\"params\":[\"000007d91d1254d60e2dd1ae580383070a4ddffa4c64c2eeb4a2f9ecc0414343\"],\"id\":1}",
+                  "function_tag": "VERIFICATION",
+                  "result_parsing": {
+                    "parser_arg": [
+                      "0",
+                      "hash"
+                    ],
+                    "parser_func": "PARSE_CANONICAL"
+                  },
+                  "api_name": "getblock"
+                },
+                "values": [
+                  {
+                    "extension": "archive",
+                    "expected_value": "000007d91d1254d60e2dd1ae580383070a4ddffa4c64c2eeb4a2f9ecc0414343"
+                  }
+                ]
+              },
+              {
                 "name": "chain-id",
                 "parse_directive": {
                   "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getblockhash\",\"params\":[0],\"id\":1}",
@@ -657,6 +678,27 @@
             "inheritance_apis": [],
             "parse_directives": [],
             "verifications": [
+              {
+                "name": "pruning",
+                "parse_directive": {
+                  "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getblock\",\"params\":[\"0000080b600e06f4c07880673f027210f9314575f5f875fafe51971e268b886a\"],\"id\":1}",
+                  "function_tag": "VERIFICATION",
+                  "result_parsing": {
+                    "parser_arg": [
+                      "0",
+                      "hash"
+                    ],
+                    "parser_func": "PARSE_CANONICAL"
+                  },
+                  "api_name": "getblock"
+                },
+                "values": [
+                  {
+                    "extension": "archive",
+                    "expected_value": "0000080b600e06f4c07880673f027210f9314575f5f875fafe51971e268b886a"
+                  }
+                ]
+              },
               {
                 "name": "chain-id",
                 "values": [

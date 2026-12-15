@@ -188,8 +188,10 @@ $DOCKER run -d --name sr_<chain> \
   -v "$SPECS_DIR":/smart-router/specs:ro \
   -v /tmp/sr_<chain>.yml:/smart-router/sr.yml:ro \
   "$IMAGE" \
-  sr.yml --use-static-spec specs/ --log-level debug --log-format json
+  sr.yml --use-static-spec specs/ --log-level debug --log-format json --enable-fork-detection
 ```
+
+`--enable-fork-detection` turns on the tracker's block-hash polling, the only thing that sends the spec's `GET_BLOCK_BY_NUM` directive. smart-router has kept it off by default since v1.4.0, so without the flag Step 3.5 can only report `PARSE_BLOCK_BY_NUM: NOT_EXERCISED`. It costs upstream calls: on each new block the tracker walks back and fetches block hashes, which smart-router measured at a third to two thirds of all upstream requests. A rate-limited free node therefore reaches its limit sooner in the probe window, and a single-upstream slot chain can lose its provider on an empty slot (Step 3.5, "Slot-based chains").
 
 ## Step 3 — Wait for the router to be ready
 
@@ -223,7 +225,7 @@ Deliberately NOT a fail-fast trigger: per-provider lines like `failed verificati
 
 ## Step 3.5 — Parse-directive & verification runtime check (metrics + log signatures)
 
-Once booted, the router's chain tracker continuously *executes* the spec's parse directives against the real upstreams: `GET_BLOCKNUM` via `FetchLatestBlockNum` and `GET_BLOCK_BY_NUM` via `FetchBlockHashByNum`. This is the authoritative test of the directives — stronger than Phase 6's offline curl+jq approximation. Run it BEFORE the first probe so the log window is purely tracker traffic.
+Once booted, the router's chain tracker continuously *executes* the spec's parse directives against the real upstreams: `GET_BLOCKNUM` via `FetchLatestBlockNum` and `GET_BLOCK_BY_NUM` via `FetchBlockHashByNum` (the second only because Step 2 passes `--enable-fork-detection`). This is the authoritative test of the directives — stronger than Phase 6's offline curl+jq approximation. Run it BEFORE the first probe so the log window is purely tracker traffic.
 
 **a. Let the tracker complete a few fetch cycles, then read BOTH sources — the metrics AND the tracker's own log signal.** The tracker runs `GET_BLOCKNUM` and `GET_BLOCK_BY_NUM` every poll; classify each directive from whichever source has evidence, **with a failure from either source winning over a positive from the other** (a positive must never mask a real parse defect):
 
@@ -238,8 +240,8 @@ sleep 30
 # never silently falls through to the log-only path just because of the rename.
 curl -s http://localhost:7779/metrics | grep -E '^(lava_)?(rpc_endpoint_(latest_block|fetch_latest_(fails|success)|fetch_block_(fails|success))|(rpcsmartrouter|smartrouter)_latest_block)'
 # Source 2 — the tracker's hash-read log lines: this is where GET_BLOCK_BY_NUM is actually executed.
-# (The fetch_block_* metric is currently never emitted by the router — RecordBlockFetch is only ever
-#  called with isLatest=true — so for GET_BLOCK_BY_NUM the LOG is the primary positive signal.)
+# (The fetch_block_* metric counts the same block-by-number fetches, one per fetch with its outcome.
+#  It exists only because Step 2 passes --enable-fork-detection; without the flag neither source appears.)
 $DOCKER logs sr_<chain> 2>&1 | grep -cE 'Chain Tracker Updated block hashes|Chain Tracker read a block Hash'
 ```
 
@@ -250,9 +252,9 @@ Classify each directive with **fail-precedence** — check the FAIL condition fi
 | **PARSE_BLOCKNUM** | the `*_latest_block` gauge (`smartrouter_latest_block`, or legacy `lava_rpcsmartrouter_latest_block`) is `0`/absent, **or** a `PARSE_SIG` line (step b) names the `GET_BLOCKNUM` path | that `*_latest_block` gauge > 0 (metric) **or** a `Chain Tracker Updated block hashes` line (log) | **NOT_EXERCISED** — tracker never ran; usually a boot problem, investigate |
 | **PARSE_BLOCK_BY_NUM** | `fetch_block_fails` > 0 with `..._success` == 0 (metric), **or** a `PARSE_SIG` line (step b) names `ParseBlockHashFromReplyAndDecode` / `expected parsed hashes length` (log) | `fetch_block_success` > 0 (metric) **or** ≥1 `Chain Tracker Updated block hashes` / `read a block Hash …` line (log — tracker read & stored by-number hashes) | **NOT_EXERCISED** |
 
-The metric-OR-log design is deliberate and self-healing: the `fetch_block_*` metric is dead in the current router, so `PARSE_BLOCK_BY_NUM: OK` comes from the **log**; if the router later wires the metric it simply becomes a second positive source, no doc change. A few `fetch_latest_fails` alongside a healthy `latest_block` is transient endpoint noise, not a directive defect — the rules above decide, the logs explain.
+The metric-OR-log design is deliberate: with `--enable-fork-detection` the router counts each block-by-number fetch in `rpc_endpoint_fetch_block_{success,fails}` and logs each hash it reads, so `PARSE_BLOCK_BY_NUM` has two sources, and an older image that lacks the metric still classifies from the log. A few `fetch_latest_fails` alongside a healthy `latest_block` is transient endpoint noise, not a directive defect — the rules above decide, the logs explain.
 
-**Slot-based chains (Solana, Ethereum Beacon) — missed-slot 404s are NOT a directive defect.** On chains whose block-number is a slot with gaps, `GET_BLOCK_BY_NUM` (`getBlock(%d)` / `/eth/v1/beacon/headers/%d`) returns 404/"not found" whenever the tracker walks onto an EMPTY slot (~1% of slots). With a SINGLE upstream, the tracker's retries on that empty slot can drive the one provider's availability below the routing threshold and yield "No pairings available" — a deployment/upstream-count artifact, NOT a `PARSE_BLOCK_BY_NUM` defect. Classify PARSE from the rules above: if the tracker read ANY by-number hash before the empty slot (a `Chain Tracker Updated block hashes` / `read a block Hash` line with the `parser_arg` pointing at the block hash/root, not the echoed slot), PARSE_BLOCK_BY_NUM is **OK** — report the availability degradation as a `SINGLE_UPSTREAM` note, not a spec FAIL. A genuine PARSE_BLOCK_BY_NUM FAIL is a `ParseBlockHashFromReplyAndDecode` / `expected parsed hashes length` signature that fires on NON-empty slots too. If you were given ≥2 upstreams, degradation should not occur; if only 1 was available, say so. Do NOT recommend rewriting the `%d` template to `finalized`/`latest` — that breaks the per-slot walk (see spec-builder "slot-based chains").
+**Slot-based chains (Solana, Ethereum Beacon) — missed-slot 404s are NOT a directive defect.** On chains whose block-number is a slot with gaps, `GET_BLOCK_BY_NUM` (`getBlock(%d)` / `/eth/v1/beacon/headers/%d`) returns 404/"not found" whenever the tracker walks onto an EMPTY slot (~1% of slots), and Solana answers -32004 "Block not available for slot" for a slot at the tip the node has not finished; both log `failed ParseBlockHashFromReplyAndDecode` next to `blockParsing - rpcInput is error`. With a SINGLE upstream, the tracker's retries on that empty slot can drive the one provider's availability below the routing threshold and yield "No pairings available" — a deployment/upstream-count artifact, NOT a `PARSE_BLOCK_BY_NUM` defect. Classify PARSE from the rules above: if the tracker read ANY by-number hash before the empty slot (a `Chain Tracker Updated block hashes` / `read a block Hash` line with the `parser_arg` pointing at the block hash/root, not the echoed slot), PARSE_BLOCK_BY_NUM is **OK** — report the availability degradation as a `SINGLE_UPSTREAM` note, not a spec FAIL. A genuine PARSE_BLOCK_BY_NUM FAIL is a `ParseBlockHashFromReplyAndDecode` / `expected parsed hashes length` signature that fires on NON-empty slots too. If you were given ≥2 upstreams, degradation should not occur; if only 1 was available, say so. Do NOT recommend rewriting the `%d` template to `finalized`/`latest` — that breaks the per-slot walk (see spec-builder "slot-based chains").
 
 **b. Grep the boot-window log for parse-failure signatures.** These come from `endpoint_chain_fetcher.go` and `parser.go` and most are **DEBUG level**, so the Step 4.5 warn/error scan never sees them (this is why the router runs with `--log-level debug`):
 
@@ -266,21 +268,45 @@ Interpretation: `blockParsing - rpcInput is error` means the upstream returned a
 **c. Scan the boot window for verification outcomes.** Every spec verification (`chain-id`, `pruning`, etc.) executes per provider at startup. `pruning` is how `GET_EARLIEST_BLOCK` gets exercised — the chain tracker never calls it — and a verification that fails on *some* providers does NOT fail the boot; the router just excludes them and serves with the rest, so without this scan the defect passes silently:
 
 ```bash
-# Positive signal: one success line per (verification, provider) that ran
+# Positive signal: one success line per check and provider that ran. The router keeps one
+# check per verification, interface, internal path and add-on/extension key, so count by all
+# four: TON's /v2 and /v3 can carry a verification of one name, and ETH1's base `pruning`
+# and its trace add-on's `pruning` share a path.
 $DOCKER logs sr_<chain> 2>&1 | grep -F '[+] verified successfully' \
-  | grep -oE '"verification":"[a-z0-9_-]+"' | sort | uniq -c
+  | jq -rR 'fromjson? | "\(.verification // "?")\t\(.apiInterface // "")\tinternal_path=\(.internalPath // "")\t\(.verificationKey // "")"' | sort | uniq -c
 
 # Failures + exclusions
 $DOCKER logs sr_<chain> 2>&1 | grep -E '\[-\] verify|failed verification on provider startup|invalid Verification on provider startup|some static providers failed verification|Bad verification definition' | head -20
 ```
 
-Classify each verification name that appears in the spec (`jq -r '.proposal.specs[].api_collections[]?.verifications[]?.name' <chain>.json | sort -u`):
+Classify each check: every verification value of the spec, and of its imported parents in `$SPECS_DIR` (verifications inherit, as Step 1c-i notes), keyed the way the router logs it. For the spec's own file: `jq -r '.proposal.specs[].api_collections[]? | .collection_data as $c | .verifications[]? | .name as $n | .values[]? | "\($n)\t\($c.api_interface)\tinternal_path=\($c.internal_path // "")\t{Extension:\(.extension // "") Addon:\($c.add_on // "")}"' <chain>.json | sort -u`. A check gated on an add-on or extension runs only on an upstream that declares it. The report's verification table keeps one row per check, and a Phase 9 or 11 finding that a verification "never ran" cites that row, not the spec text: the router sends a verification's `function_template`, so its `api_name` alone does not show what ran:
 
 - Succeeds on every provider → **OK**.
 - Fails on EVERY provider (but the router still boots because another collection/interface passed) → **VERIFY: FAIL** — the directive or `expected_value` is wrong (e.g. a broken `GET_EARLIEST_BLOCK` template/`parser_arg`, or a wrong chain-id `expected_value`). Spec defect.
 - Fails on SOME providers → **VERIFY: PARTIAL** — usually an upstream capability issue (e.g. a pruned node failing `pruning`'s `latest_distance`), not a spec defect. Record which upstream was excluded; remaining probes only exercise the survivors.
 - `Bad verification definition` → **VERIFY: FAIL** — the verification references a `function_tag` that has no matching entry in `parse_directives`. Always a spec defect.
 - Appears in neither success nor failure lines → **NOT_EXERCISED**. After Step 1c this should only happen when no upstream supports the gating addon/extension (i.e. the pair is `NOT_TESTABLE`) — cross-check against the Step 1c matrix; if a supporting upstream IS configured and the verification still never ran, flag it as a finding.
+
+**d. Measure what the tracker's calls cost.** The tracker sends `GET_BLOCKNUM` to every upstream every `average_block_time / 2`, whether or not anyone sends traffic, and `GET_BLOCK_BY_NUM` for new blocks when fork detection is on. A directive can parse correctly and still pull megabytes per call: stellar-rpc's `getLatestLedger` returns the whole ledger since v25 (1.5 to 2.6 MB on mainnet), and a `getLedgers` template with its limit in the wrong place returned up to 50 ledgers. Nothing fails, so (a) to (c) pass it. Send each template through the router three times, per interface the router listens on, and record the largest reply size. A reply that carries the block's own data changes size with every block (`getLatestLedger` measured 0.86 MB once and 1.9 MB a minute later), so one send can read an OVER chain as fine:
+
+```bash
+# the spec's own directive; when <chain>.json has none, take it from the parent it imports in $SPECS_DIR
+jq -r '[.. | objects | select(.collection_data?.add_on == "" and .collection_data?.api_interface == "<IFACE>")
+        | .parse_directives[]? | select(.function_tag == "GET_BLOCKNUM" or .function_tag == "GET_BLOCK_BY_NUM")
+        | [.function_tag, .function_template] | @tsv] | .[]' <chain>.json
+# JSON-RPC: POST the template to the interface's listener. REST: GET the template path from it.
+# In GET_BLOCK_BY_NUM, the placeholder takes the router's latest block (the gauge from (a)) minus 1, 2
+# and 3 for the three sends, in the placeholder's own format: %d decimal, %x hex ("0x%x" -> "0x1965196").
+# A decimal number in a hex placeholder asks for another block or none, and its small reply reads as cheap.
+for i in 1 2 3; do
+  curl -s -o /dev/null -w '%{size_download}\n' -X POST -H 'content-type: application/json' --data '<template>' http://localhost:<PORT>
+done | sort -n | tail -1
+for i in 1 2 3; do
+  curl -s -o /dev/null -w '%{size_download}\n' "http://localhost:<PORT><template path>"
+done | sort -n | tail -1
+```
+
+A reply over 1 MiB (1048576 bytes) is **OVER**: at the tracker's rate it is gigabytes a day per upstream. The tracker still reads the height from it, which is why nothing else flags it: smart-router's 1 MiB cap (`maxJSONRPCResponseSizeForBlockExtraction`) applies to replies to client requests, not to the tracker's own poll. OVER is a finding for the review, never a FAIL and never an automatic fix. The fix is a cheaper method that returns the same value, shown equal on every upstream (phase1b-update.md, "Drift checks"). Other interfaces (gRPC, Tendermint URI): skip and say so.
 
 If **PARSE_BLOCKNUM: FAIL** → this is a spec defect of the highest order (the router cannot track the chain). Record it prominently; still continue to Step 4 so the report is complete, but the overall run must surface `PARSE: FAIL` to the orchestrator. A **VERIFY: FAIL** likewise must surface to the orchestrator (see the return format).
 
@@ -405,10 +431,12 @@ Upstreams probed: <URL_1>, <URL_2>, <URL_3>
 | GET_BLOCKNUM (router latest_block) | <OK/FAIL> | smartrouter_latest_block=<value> (or legacy lava_rpcsmartrouter_latest_block) |
 | GET_BLOCK_BY_NUM (log hash-reads ∥ fetch_block counters) | <OK/FAIL/NOT_EXERCISED> | hash_read_lines=<n>; metric success=<n> fails=<n> |
 | Parse-signature log lines | <none / excerpt> | <up to 5 lines> |
+| GET_BLOCKNUM reply size, per interface (d) | <OK/OVER/skipped> | <largest of 3 sends, bytes>; the tracker sends it every <average_block_time / 2> per upstream |
+| GET_BLOCK_BY_NUM reply size, per interface (d) | <OK/OVER/skipped> | <largest of 3 sends, bytes> at blocks <n-1>..<n-3> |
 
-| Verification | Verdict | Providers OK/failed | Notes |
-|---|---|---|---|
-| <name, one row per spec verification> | <OK/FAIL/PARTIAL/NOT_EXERCISED> | <n>/<n> | <excluded upstream / failure excerpt> |
+| Verification | Interface | Internal path | Add-on/extension key | Verdict | Providers OK/failed | Notes |
+|---|---|---|---|---|---|---|
+| <name, one row per check> | <api_interface> | <internal_path, or `""` for none> | <`{Extension:… Addon:…}` as the router logs it> | <OK/FAIL/PARTIAL/NOT_EXERCISED> | <n>/<n> | <excluded upstream / failure excerpt> |
 
 ## Addon & extension coverage (Step 1c + probes)
 
@@ -440,9 +468,9 @@ Non-benign warn/error/fatal/panic lines logged during probing (Step 4.5). Empty 
 
 TESTNET_VERIFY: <OK/FAIL/PARTIAL/SKIPPED (+ skip reason)>
 
-| Verification | Verdict | Providers OK/failed | Notes |
-|---|---|---|---|
-| <name> | <OK/FAIL/PARTIAL/NOT_EXERCISED> | <n>/<n> | <testnet expected_value checked / failure excerpt> |
+| Verification | Interface | Internal path | Add-on/extension key | Verdict | Providers OK/failed | Notes |
+|---|---|---|---|---|---|---|
+| <name> | <api_interface> | <internal_path, or `""` for none> | <`{Extension:… Addon:…}`> | <OK/FAIL/PARTIAL/NOT_EXERCISED> | <n>/<n> | <testnet expected_value checked / failure excerpt> |
 
 ## Empirical block time (Step 8)
 
@@ -510,6 +538,7 @@ Return a short summary:
 7. `TESTNET_VERIFY: OK | FAIL | PARTIAL | SKIPPED` — the Step 7 verdict. On FAIL/PARTIAL name the verification(s) and include the failure excerpt; on SKIPPED include the reason.
 8. `BLOCK_TIME: mainnet=<ms|skipped> testnet=<ms|skipped>` — the Step 8 measurements, plus any `BLOCK_TIME_MISMATCH (<network>)` flag with the spec-vs-empirical values.
 9. Teardown status (containers removed / leftover containers — both `sr_<chain>` and `sr_<chain>_testnet`).
+10. `DIRECTIVE_SIZE: <interface> GET_BLOCKNUM=<bytes> GET_BLOCK_BY_NUM=<bytes>` — the Step 3.5 (d) sizes (the largest of three sends each), one line per interface, with `OVER` after any reply over 1 MiB. A finding for the review, not a FAIL.
 
 If the router could not boot, return `SMOKE: BOOT_FAILED` plus the relevant `$DOCKER logs` excerpt instead.
 

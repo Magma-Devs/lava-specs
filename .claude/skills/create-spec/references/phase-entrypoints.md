@@ -115,7 +115,10 @@ while you have NOT yet reached `END_PHASE`; once the current phase equals
 ## Entry: Phase 8 (smart-router boot + probe)
 
 Reconstruct context, then run Phase 8 of `SKILL.md` against `MAINNET_URLS` /
-`TESTNET_URLS` (probing http+ws). Post `docs/<chain>/METHOD_PROBE_REPORT.md` as a PR
+`TESTNET_URLS` (probing http+ws). The testnet inputs follow the committed file, not
+the body: pass `<TESTNET_INDEX>` only for a testnet entry `<chain>.json` ships, and
+on a mainnet-only file ignore `TESTNET_URLS` (its `TESTNET_VERIFY: SKIPPED` is the
+expected result). Post `docs/<chain>/METHOD_PROBE_REPORT.md` as a PR
 comment. If `END_PHASE` is 8, STOP here. Otherwise continue to Phase 9.
 
 ## Entry: Phase 9 (parallel reviewers)

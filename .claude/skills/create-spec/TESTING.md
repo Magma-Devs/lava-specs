@@ -8,7 +8,7 @@ Every check the `create-spec` pipeline performs, what it inspects, how it decide
 > - `.claude/skills/create-spec/scripts/check_*.sh`, `compare_*.sh` (deterministic checks)
 > - `.claude/skills/review-spec/SKILL.md` (the Phase 9 / 11 reviewer workflow)
 >
-> **Derived from `main` at `119f1bb`.** One exception postdates that pin: the portability fixes to `compare_spec_methods.sh` and `test_run_stats.sh` recorded in Appendix B, described as they now stand. If the skill has moved on further, re-derive rather than trusting this file — its predecessor, `references/phase4-testing-and-validation.md`, went stale exactly this way.
+> **Derived from `main` at `119f1bb`.** Two exceptions postdate that pin, both described as they now stand: the portability fixes to `compare_spec_methods.sh` and `test_run_stats.sh` recorded in Appendix B, and update mode's drift checks (MAG-5904): `compare_spec_methods.sh --drift`, `check_update_diff.sh`'s `disabled-add-evidence`, and Phase 8's Step 3.5 (d). If the skill has moved on further, re-derive rather than trusting this file — its predecessor, `references/phase4-testing-and-validation.md`, went stale exactly this way.
 >
 > **Looking for the QA-facing version?** [`QA_GUIDE.md`](../../../QA_GUIDE.md) at the repo root covers where to find a given spec's test evidence, how to read the verdicts, and what to test by hand. This file is the mechanics underneath it.
 >
@@ -38,11 +38,12 @@ Phases 1–5 (pre-flight, input gathering, research fan-out, synthesis, inherita
 
 ### CI-level guards (outside the 12 phases)
 
-Three guards run as `spec_pipeline.yml` steps rather than skill phases. All three **fail closed**: when a guard cannot read what it needs (`gh pr view`, a fetch of `main`, an unparseable spec), the step errors rather than reporting a clean pass.
+These guards run as `spec_pipeline.yml` steps rather than skill phases. Each one **fails closed**: when a guard cannot read what it needs (`gh pr view`, a fetch of `main`, an unparseable spec), the step errors rather than reporting a clean pass.
 
 | Guard | Script | What it catches |
 |---|---|---|
 | **Reject removed spec fields** | `check_unused_fields.sh` | Any of the 15 fields deleted from the smart-router model (smart-router#218): the nine governance fields, `proposal.title`/`description`, top-level `deposit`, `extra_compute_units`, `category.local`, `category.subscription`. Strict by default (exit 1, printing each offender's exact JSON path); `--warn` reports but exits 0, for deliberately exercising a legacy fixture. Fails closed on unparseable JSON, so a corrupt spec cannot read as clean |
+| **No API deleted by the fix pass** | `check_apis_kept.sh --fix-pass` (main's copy) | An API the PR's head declares that the Phase-10 fix pass deleted, moved or renamed, keyed by spec index, the whole `collection_data` tuple and name, in any mode, as update mode keys it: a changed verb, `add_on` or `internal_path` takes the API out of its collection, and the row says where it went. A dropped `imports` or `inheritance_apis` entry loses APIs too, and fails the same way. A deleted spec file loses all of them. An API the PR's own commits removed is already gone at HEAD, so it is never judged: a real removal is a human edit. Phase 10a runs the same check in the run, against the pre-fix snapshot, and reverts what it finds, so this step only meets what slipped past it. A refusal posts its own PR comment |
 | **Preservation** (add-testnet PRs) | `check_preservation.sh` | Semantic drift in any *pre-existing* spec entry. Compares `jq -S` canonical form, so it is immune to whitespace and key order but catches every value change, field add/remove, and array reorder |
 | **Collection addition** (add-collection PRs) | `check_add_collection_pr.sh` (`classify` before the agent, `enforce` after the fix pass) | A fix pass that changes anything but collections that are (a) keyed by a CollectionData 4-tuple the PR's first commit added, (b) not on main under that index, and (c) under an index the first commit targeted or one that imports it, transitively. So: a spec-level field, a collection on main (the jsonrpc beside a new rest, or a rest collection already served), a collection with any other key, even of the added interface (on an addon PR, a second addon; it would rewrite what the index inherits), any other spec. An importer may gain its own collection with an added key, but only a disabled stub or a verifications-only override, with no `apis`, `inheritance_apis`, `parse_directives`, `headers` or `extensions`: how PR #145 stubbed REST on DOGE and overrode BCH's chain-id. Only what this run would push is judged: changes already committed are warned about, never refused |
 
@@ -135,6 +136,8 @@ Diffs the spec against the ground-truth method list `/tmp/<chain>_methods.txt` w
 - `PRESENT` — in both
 - `MISSING` — in the ground truth, absent from the spec and all imports → **FAIL**, unless justified as `deprecated`, `admin-only`, `platform-specific`, or `empirically absent (-32601 against the chain's public RPC)`
 - `EXTRA IN SPEC` — informational only; chains legitimately add methods beyond what research discovered
+
+`--drift` (update mode's drift checks, `phase1b-update.md` D2) diffs what the spec *serves* against the release-pinned list `/tmp/<chain_index_lower>_source_methods.txt`. A REST api is keyed by its collection's HTTP method and its path with every `{placeholder}` written as `{}` (`POST /context/seed`), so a path the node serves as POST but the spec lists as GET shows as MISSING plus EXTRA. It reads each index expanded the way the router builds it (`served_apis.jq`, which matched smart-router's own expansion row for row over the whole catalog, 52,423 apis in 310 indexes): an api is served when it, its collection and its spec are enabled (`"enabled"` left out is false). So a child's disabled override hides its parent's method, a child's empty collection with `"enabled": false` switches off what a parent serves in it (DOGE over BTC's REST), and `inheritance_apis` copies a disabled template collection's apis into the enabled ones (SOLANA, STRK, AVAX). A wanted key the spec disables is MISSING with `disabled-in:<index>`, and a fourth section, `DISABLED IN SPEC`, lists the rest. Without the flag the output is unchanged.
 
 Missing or empty methods file → immediate FAIL ("api-docs-researcher did not produce ground truth").
 
@@ -323,7 +326,7 @@ Outputs a **keyed candidate list** (`{network, interface, kind, addon_name, url,
 
 ## Phase 8 — Smart-router boot + multi-node method probe
 
-The heart of the pipeline's live testing. Boots the candidate spec inside `ghcr.io/magma-devs/smart-router:main` with `--use-static-spec` and relays to the chain's public RPC upstreams. **No lava node, no gov proposal, no provider/consumer `screen` sessions** — a boot is seconds to a minute.
+The heart of the pipeline's live testing. Boots the candidate spec inside `ghcr.io/magma-devs/smart-router:main` with `--use-static-spec` and `--enable-fork-detection`, and relays to the chain's public RPC upstreams. **No lava node, no gov proposal, no provider/consumer `screen` sessions** — a boot is seconds to a minute.
 
 Delegated entirely to one subagent. The orchestrator does not run docker, write the config, or probe — and explicitly must not debug boot failures by reading smart-router source, which is called out as "the single most expensive mistake in this phase" (`SKILL.md:440`).
 
@@ -363,13 +366,15 @@ The authoritative test of the parse directives — stronger than Phase 6's offli
 | `PARSE_BLOCKNUM` | the `*_latest_block` gauge is `0`/absent, **or** a `PARSE_SIG` line names the `GET_BLOCKNUM` path | gauge > 0 (metric) **or** a `Chain Tracker Updated block hashes` line (log) | `NOT_EXERCISED` |
 | `PARSE_BLOCK_BY_NUM` | `fetch_block_fails > 0` with `success == 0`, **or** a `ParseBlockHashFromReplyAndDecode` / `expected parsed hashes length` line | `fetch_block_success > 0` (metric) **or** ≥1 tracker hash-read line (log) | `NOT_EXERCISED` |
 
-The metric-OR-log design is deliberate: `fetch_block_*` is currently **never emitted** by the router (`RecordBlockFetch` is only ever called with `isLatest=true`), so `PARSE_BLOCK_BY_NUM: OK` comes from the log today and would simply gain a second source if the router later wires the metric.
+`GET_BLOCK_BY_NUM` runs at all only because Phase 8 boots the router with `--enable-fork-detection`. smart-router has kept block-hash polling off by default since v1.4.0. Without the flag this check can only say `NOT_EXERCISED`, as runs between that release and this change did.
+
+The metric-OR-log design is deliberate: with `--enable-fork-detection` the router counts each block-by-number fetch in `rpc_endpoint_fetch_block_{success,fails}` and logs each hash it reads, so `PARSE_BLOCK_BY_NUM` has two sources on `:main`; an older image has only the log (`:latest`, v1.7.6 on 2026-12-14, logs the hash reads but has no such counter). Without the flag neither appears, which is why runs before it read `NOT_EXERCISED`. Phase 10b boots with the flag too, so its re-check of the directive compares like with like.
 
 Metric names are matched **prefix-agnostically** — smart-router v1.0.4 (PR #138) dropped the `lava_` prefix, renaming `lava_rpcsmartrouter_latest_block` → `smartrouter_latest_block` and `lava_rpc_endpoint_*` → `rpc_endpoint_*`. The grep's `(lava_)?` and `(rpcsmartrouter|smartrouter)` alternations match both so the check never silently falls through to the log-only path because of the rename.
 
 A few `fetch_latest_fails` alongside a healthy `latest_block` is transient endpoint noise, not a defect.
 
-**Slot-based chains (Solana, Beacon):** `GET_BLOCK_BY_NUM` returns 404/not-found whenever the tracker walks onto an empty slot (~1% of slots). With a *single* upstream, retries there can drive that provider below the routing threshold and produce "No pairings available" — a deployment artifact, **not** a directive defect. If the tracker read *any* by-number hash before the empty slot, `PARSE_BLOCK_BY_NUM` is **OK** and the degradation is reported as a `SINGLE_UPSTREAM` note. A genuine FAIL fires on non-empty slots too. Do **not** rewrite the `%d` template to `finalized`/`latest` — that breaks the per-slot walk.
+**Slot-based chains (Solana, Beacon):** `GET_BLOCK_BY_NUM` returns 404/not-found whenever the tracker walks onto an empty slot (~1% of slots), and Solana answers -32004 "Block not available for slot" for a slot at the tip the node has not finished. With a *single* upstream, retries there can drive that provider below the routing threshold and produce "No pairings available" — a deployment artifact, **not** a directive defect. If the tracker read *any* by-number hash before the empty slot, `PARSE_BLOCK_BY_NUM` is **OK** and the degradation is reported as a `SINGLE_UPSTREAM` note. A genuine FAIL fires on non-empty slots too. Do **not** rewrite the `%d` template to `finalized`/`latest` — that breaks the per-slot walk.
 
 **(b) Parse-signature log grep.** These come from `endpoint_chain_fetcher.go` / `parser.go` and are mostly **DEBUG level**, which is why the router is booted with `--log-level debug` — the Step 4.5 warn/error scan can never see them:
 
@@ -392,6 +397,8 @@ Interpretation matters: `blockParsing - rpcInput is error` means the *upstream* 
 | Fails on **some** providers | **PARTIAL** | No — upstream capability (e.g. a pruned node failing `pruning`'s `latest_distance`). Record which upstream was excluded; later probes only exercise the survivors |
 | `Bad verification definition` | **FAIL** | Yes, always — the verification references a `function_tag` with no matching `parse_directives` entry |
 | Appears in neither success nor failure lines | **NOT_EXERCISED** | Only legitimate when no upstream supports the gating addon — cross-check the Step 1c matrix |
+
+**(d) What the tracker's calls cost.** The tracker sends `GET_BLOCKNUM` to every upstream every `average_block_time / 2`, traffic or not, and `GET_BLOCK_BY_NUM` for new blocks when fork detection is on. A directive can parse correctly and still pull megabytes a call (stellar-rpc's `getLatestLedger`, 1.5 to 2.6 MB on mainnet since v25). Each template is sent three times through the router and the largest reply size recorded, since a reply that carries the block's own data changes size with every block (`getLatestLedger`: 0.86 MB once, 1.9 MB a minute later). `GET_BLOCK_BY_NUM` takes recent blocks in its placeholder's own format (`%d` decimal, `%x` hex). Over 1 MiB is `OVER`: at the poll rate that is gigabytes a day per upstream. The tracker still reads a height from such a reply (smart-router's 1 MiB `maxJSONRPCResponseSizeForBlockExtraction` cap is for replies to client requests), so nothing else flags it. `OVER` is a review finding, never a FAIL and never an automatic fix. JSON-RPC and REST only.
 
 `PARSE_BLOCKNUM: FAIL` is "a spec defect of the highest order" — the router cannot track the chain. The run still continues to Step 4 so the report is complete, but `PARSE: FAIL` must surface.
 
@@ -441,7 +448,7 @@ Boot + Step 3.5 only — **no method probe**. Separate container on ports `3460:
 
 This exists because the testnet entry thin-inherits mainnet, and its overrides — above all the testnet `chain-id` `expected_value`, often set by convention rather than live-verified — are exercised by **nothing else in the pipeline**. Skipped only when no testnet index or node URL was supplied, or when the spec has subscriptions and no testnet ws URL exists (don't boot a doomed config).
 
-`TESTNET_VERIFY: FAIL` is a spec defect of the same severity as a mainnet `VERIFY: FAIL` → CRITICAL into Phases 9 and 10. `SKIPPED` means the testnet entry shipped with no live verification at all — surfaced prominently in the PR body and Phase 12 checklist.
+`TESTNET_VERIFY: FAIL` is a spec defect of the same severity as a mainnet `VERIFY: FAIL` → CRITICAL into Phases 9 and 10. `SKIPPED` on a file that ships a testnet entry means that entry shipped with no live verification at all — surfaced prominently in the PR body and Phase 12 checklist. On a mainnet-only file (a chain with no public testnet) there is no testnet entry to verify, and `SKIPPED` is the expected result, not a finding.
 
 ### Step 8 — Empirical block time
 
@@ -456,7 +463,7 @@ The subagent does not edit the spec; the orchestrator decides the fix.
 
 ### What Phase 8 returns
 
-`PARSE:` · `VERIFY:` · `ADDONS: <n> tested-ok / <n> failed / <n> not-testable` + table · `PASS/FAIL/SKIP/WARN/TIMEOUT/LOG_WARN` counts · FAIL/TIMEOUT method names · `TESTNET_VERIFY:` · `BLOCK_TIME:` · teardown status · path to `docs/<chain>/METHOD_PROBE_REPORT.md`. The full report is **not** echoed back — the orchestrator reads it from disk if it needs detail.
+`PARSE:` · `VERIFY:` · `ADDONS: <n> tested-ok / <n> failed / <n> not-testable` + table · `PASS/FAIL/SKIP/WARN/TIMEOUT/LOG_WARN` counts · FAIL/TIMEOUT method names · `TESTNET_VERIFY:` · `BLOCK_TIME:` · teardown status · `DIRECTIVE_SIZE:` per interface (`OVER` above 1 MiB) · path to `docs/<chain>/METHOD_PROBE_REPORT.md`. The full report is **not** echoed back — the orchestrator reads it from disk if it needs detail.
 
 ---
 
@@ -513,7 +520,7 @@ Re-boots the router against the **fixed** spec and re-probes a deterministic min
 
 The prompt explicitly forbids reasoning about whether the Phase 10 change was "purely a CU update" or "small enough to skip re-booting" — **always re-boot and re-probe**.
 
-**Step 1.5** repeats Phase 8 Step 3.5 in full (parse directives + verification scan) against the fixed spec.
+**Step 1.5** repeats Phase 8 Step 3.5 in full (parse directives + verification scan) against the fixed spec. It boots with `--enable-fork-detection` as Phase 8 does (`:latest` has the flag), so a fix that breaks `GET_BLOCK_BY_NUM` shows as a regression rather than `NOT_EXERCISED`.
 
 **Step 2 — the fixed 7-item probe set**, in order:
 
@@ -572,8 +579,8 @@ Phase 12 prints a checklist annotated `✓` verified / `~` partial / `☐` user-
 | Network params match the formulas | Phase 6 gate 3 + Phase 4 calc table |
 | Parse directives executed by a live router | Phase 8 Step 3.5; re-checked at Phase 10b |
 | Verifications pass on live nodes | Phase 6 chain-id curl + Phase 8 boot-window scan |
-| Chain IDs verified for mainnet **and** testnet | Phase 6 dual curl + Phase 8 Steps 3.5 and 7 |
-| Mainnet + testnet entries complete, testnet inherits correctly | Phase 7 write + Phase 11 reviewer |
+| Chain IDs verified for mainnet, and for the testnet when one ships | Phase 4 testnet decision + Phase 6 curl + Phase 8 Steps 3.5 and 7 |
+| Mainnet entry complete; the testnet entry, when the chain has a public testnet, inherits correctly | Phase 7 write + Phase 11 reviewer |
 
 ### Partially verified
 
@@ -643,7 +650,7 @@ done
 
 ### Suite status
 
-All 20 pass, verified 2026-10-14 on darwin under both BSD awk (`version 20200816`) and GNU Awk 5.4.0.
+All 20 pass, verified 2026-10-14 on darwin under both BSD awk (`version 20200816`) and GNU Awk 5.4.0. `test_check_apis_kept.sh` came later; it passes under bash 3.2 and 5 (2026-12-07).
 
 | Test | Covers |
 |---|---|
@@ -658,14 +665,15 @@ All 20 pass, verified 2026-10-14 on darwin under both BSD awk (`version 20200816
 | `test_check_archive_value.sh` | `check_archive_value.sh` |
 | `test_check_directive_presence.sh` | `check_directive_presence.sh` |
 | `test_check_unused_fields.sh` | `check_unused_fields.sh` |
+| `test_check_apis_kept.sh` | `check_apis_kept.sh` (both modes; the `--fix-pass` cases run in a throwaway git repo) |
 | `test_check_preservation.sh` | `check_preservation.sh` |
-| `test_compare_spec_methods.sh` | `compare_spec_methods.sh` |
+| `test_compare_spec_methods.sh` | `compare_spec_methods.sh` + `served_apis.jq`, both modes (`--drift`: HTTP method + path keys, the expanded spec: disabled overrides and collections, `inheritance_apis`, two parents) |
 | `test_compare_spec_directives.sh` | `compare_spec_directives.sh` |
 | `test_run_stats.sh` | `run_stats.sh` |
 | `test_check_disabled_count.sh` | `check_disabled_count.sh` |
 | `test_check_internal_paths.sh` | `check_internal_paths.sh` |
 | `test_check_collection_addition.sh` | `check_collection_addition.sh` |
-| `test_check_update_diff.sh` | `check_update_diff.sh` |
+| `test_check_update_diff.sh` | `check_update_diff.sh`, incl. `disabled-add-evidence` (an api added disabled, or with no `enabled`, needs a URL) |
 | `test_check_chain_identity.sh` | `check_chain_identity.sh` + `chain_identity.jq` (expansion pinned to a router-generated golden) |
 
 ### Fixed: two macOS portability defects (2026-08-04)

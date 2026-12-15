@@ -17,8 +17,8 @@
 # a prompt instruction is not sufficient and this checks the artifact instead.
 #
 # Deliberately OFFLINE: no endpoint, no probing, no rate limits. It does not
-# judge whether a disable is *justified* — that needs a live probe and is a
-# separate guard (MAG-3343). It only enforces that the file and the body agree.
+# judge whether a disable is *justified* — that needs a live probe, and no
+# guard does that yet. It only enforces that the file and the body agree.
 #
 # The claim comes from one of three places, in precedence order:
 #
