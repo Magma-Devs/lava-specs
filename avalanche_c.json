@@ -5,10 +5,10 @@
                 "index": "AVALANCHEC",
                 "name": "Avalanche C-Chain Mainnet",
                 "enabled": true,
-                "block_distance_for_finalized_data": 4,
+                "block_distance_for_finalized_data": 20,
                 "blocks_in_finalization_proof": 3,
-                "average_block_time": 2000,
-                "allowed_block_lag_for_qos_sync": 5,
+                "average_block_time": 900,
+                "allowed_block_lag_for_qos_sync": 12,
                 "imports": [
                     "ETH1"
                 ],
@@ -57,7 +57,38 @@
                             "type": "POST",
                             "add_on": "debug"
                         },
-                        "apis": [],
+                        "apis": [
+                            {
+                                "name": "debug_getBadBlocks",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_storageRangeAt",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
                         "headers": [],
                         "inheritance_apis": [
                             {
@@ -163,7 +194,7 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
@@ -253,7 +284,7 @@
                                     "parser_func": "PARSE_BY_ARG"
                                 },
                                 "compute_units": 20,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -314,6 +345,36 @@
                                 },
                                 "compute_units": 10,
                                 "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_accounts",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_coinbase",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
@@ -445,7 +506,7 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -486,7 +547,29 @@
                         "headers": [],
                         "inheritance_apis": [],
                         "parse_directives": [],
-                        "verifications": []
+                        "verifications": [
+                            {
+                                "name": "chain-id",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"avax.getUTXOs\",\"params\":{\"addresses\":[\"C-avax1llllllllllllllllllllllllllllllll2svee2\"],\"sourceChain\":\"X\",\"limit\":1,\"encoding\":\"hex\"},\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0",
+                                            "endIndex",
+                                            "address"
+                                        ],
+                                        "parser_func": "PARSE_CANONICAL"
+                                    },
+                                    "api_name": "avax.getUTXOs"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "C-avax1llllllllllllllllllllllllllllllll2svee2"
+                                    }
+                                ]
+                            }
+                        ]
                     },
                     {
                         "enabled": true,
@@ -506,7 +589,7 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
@@ -521,7 +604,7 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
@@ -536,7 +619,7 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
@@ -551,7 +634,7 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
@@ -566,7 +649,7 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
@@ -587,10 +670,10 @@
                 "imports": [
                     "AVALANCHEC"
                 ],
-                "block_distance_for_finalized_data": 4,
+                "block_distance_for_finalized_data": 20,
                 "blocks_in_finalization_proof": 3,
-                "average_block_time": 2000,
-                "allowed_block_lag_for_qos_sync": 5,
+                "average_block_time": 1500,
+                "allowed_block_lag_for_qos_sync": 7,
                 "api_collections": [
                     {
                         "enabled": true,
@@ -610,6 +693,42 @@
                                 "values": [
                                     {
                                         "expected_value": "0xa869"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "/C/avax",
+                            "type": "POST",
+                            "add_on": ""
+                        },
+                        "apis": [],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "chain-id",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"avax.getUTXOs\",\"params\":{\"addresses\":[\"C-fuji1llllllllllllllllllllllllllllllllxzgx44\"],\"sourceChain\":\"X\",\"limit\":1,\"encoding\":\"hex\"},\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0",
+                                            "endIndex",
+                                            "address"
+                                        ],
+                                        "parser_func": "PARSE_CANONICAL"
+                                    },
+                                    "api_name": "avax.getUTXOs"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "C-fuji1llllllllllllllllllllllllllllllllxzgx44"
                                     }
                                 ]
                             }
