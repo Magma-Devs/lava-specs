@@ -53,8 +53,12 @@ while IFS=$'\t' read -r idx abt bdff bifp ablqs; do
     PASS+=("average_block_time|$idx|$abt")
   fi
 
+  # 0 marks the chain head itself as final: the tip goes into the 1-hour finalized cache
+  # and a 1-block reorg is served for an hour. Never valid (SPEC_GUIDE step 2.1).
   if [[ -z "$bdff" || "$bdff" == "null" ]]; then
     FAIL+=("block_distance_for_finalized_data|$idx|missing")
+  elif [[ "$bdff" == "0" ]]; then
+    FAIL+=("block_distance_for_finalized_data|$idx|is 0 — head treated as final")
   else
     PASS+=("block_distance_for_finalized_data|$idx|$bdff")
   fi

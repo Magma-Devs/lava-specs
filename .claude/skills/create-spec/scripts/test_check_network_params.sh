@@ -32,4 +32,15 @@ FAIL_ROWS=$(echo "$OUT" | awk '/^=== FAIL/{f=1;next} /^=== /{f=0} f && NF' | wc 
 [ "$FAIL_ROWS" -eq 0 ] || fail "instant: FAIL rows=$FAIL_ROWS, want 0 (bifp=1 must be legal)"
 echo "instant: OK"
 
+# Case 4: block_distance_for_finalized_data=0 — never valid (head treated as final).
+set +e
+OUT=$("$SCRIPT" "$DIR/fixtures/network_params_zero_distance.json")
+RC=$?
+set -e
+[ "$RC" -eq 1 ] || fail "zero-distance: exit code=$RC, want 1"
+echo "$OUT" | grep -q "^block_distance_for_finalized_data|ZEROCHAIN|is 0" || fail "zero-distance: no FAIL row for distance 0"
+FAIL_ROWS=$(echo "$OUT" | awk '/^=== FAIL/{f=1;next} /^=== /{f=0} f && NF' | wc -l)
+[ "$FAIL_ROWS" -eq 1 ] || fail "zero-distance: FAIL rows=$FAIL_ROWS, want 1"
+echo "zero-distance: OK"
+
 echo "ALL TESTS PASSED"

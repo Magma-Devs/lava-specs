@@ -17,10 +17,16 @@
    - Use median or mean value
    - Examples: Ethereum=13000, Polygon=2000, StarkNet=30000
 
-2. **`block_distance_for_finalized_data`**
-   - Probabilistic finality (PoW/PoS): 6-12 blocks (e.g., Ethereum=8)
-   - Fast finality (BFT): 1-3 blocks (e.g., Polygon=1)
-   - Instant finality: 1 block
+2. **`block_distance_for_finalized_data`** — derived **per chain** from that chain's own consensus behaviour. There is no default by consensus family (PoW / PoS / BFT): chains in the same family finalize at very different depths, so a family range is never a valid source.
+   - **Operator finality list first.** The operator's per-chain finality values are committed in `docs/operator-finality-list.csv` (`index,depth,source,note`, one row per spec index). Look the index up there before anything else. If its row has a `depth`, that is a **block depth** that goes into `block_distance_for_finalized_data` as-is — do not divide it by the block time again, do not re-derive it from a measurement, and do not let an update/recompute pass overwrite it. Record the row's `source` as the source: `operator-list` is a fixed depth from the operator's list; `published-confirmations` is the confirmation count the operator publishes for the chain, used where the list gives a `finalized`/`safe` block tag instead of a depth (`(mainnet row)` / `(mainnet count)` marks a testnet that took its mainnet's value); `derived-window` is a tag row with no published count, derived as `ceil(window_s / block_time_s)` from the window in `note`. A row with an empty `depth` (`source` `none`) means the operator gave only a block tag: derive the value as for any other chain. An index with no row is not on the list. Only re-derive when `average_block_time` itself changes and the row was given as a time window rather than a depth (then `ceil(window_s / block_time_s)` against the new block time, as POLYGON/POLYGONA were).
+   - Otherwise the formula is `ceil(finality_window_seconds / (average_block_time / 1000))` — the window is how long this chain takes before a block can no longer be replaced. Where the window comes from, in order of preference:
+     1. The chain exposes a `finalized` (or `safe`) block tag → measure `latest − finalized` on the live network several times and size the window to cover the observed maximum, not the median.
+     2. The chain documents its own finality rule (BFT commit, checkpoint/epoch finality, L1 settlement for rollups) → use that time, plus margin for documented stalls.
+     3. Probabilistic finality with no rule (longest-chain PoW, etc.) → the chain's deepest observed reorg, plus margin.
+   - Rollups: the window follows L1 settlement, not L2 block production — at 1–2 s L2 blocks that is thousands of blocks.
+   - `0` is never valid: it marks the chain head itself as final (`check_network_params.sh` rejects it).
+   - Upper bound: in smart-router the value only selects the 1-hour finalized cache tier vs the short temp tier, so a depth whose window is far beyond 1 hour just disables the long tier for that chain. Flag anything above `ceil(3600 / block_time_s)` for a stated reason (an operator-list row is a sufficient reason).
+   - Record the source (operator list, measurement, doc, reorg) in the PR so the value can be checked.
 
 3. **`blocks_in_finalization_proof`** — finality-typed (NOT a single formula; see SKILL.md)
    - `1` — fast/instant finality: BFT, Tendermint/Cosmos, Solana, instant-settlement L2s (e.g. Akash=1, Algorand=1)
@@ -60,11 +66,13 @@
 ```json
 {
   "average_block_time": 2000,
-  "block_distance_for_finalized_data": 1,
+  "block_distance_for_finalized_data": 450,
   "blocks_in_finalization_proof": 3,
   "allowed_block_lag_for_qos_sync": 5
 }
 ```
+(`block_distance_for_finalized_data` here is a 900 s finality window at 2 s blocks — an example, not a default; derive it per chain as above.)
+
 
 ## Step 2.3: Chain Verification
 **Objective**: Configure chain identity verification
