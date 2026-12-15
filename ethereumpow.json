@@ -11,7 +11,7 @@
                 "block_distance_for_finalized_data": 8,
                 "blocks_in_finalization_proof": 3,
                 "average_block_time": 13000,
-                "allowed_block_lag_for_qos_sync": 2,
+                "allowed_block_lag_for_qos_sync": 1,
                 "api_collections": [
                     {
                         "enabled": true,
@@ -114,13 +114,33 @@
                             },
                             {
                                 "name": "eth_getBlockReceipts",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
                                 "compute_units": 1,
-                                "enabled": false
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
                             },
                             {
                                 "name": "eth_protocolVersion",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
                                 "compute_units": 1,
-                                "enabled": false
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
                             }
                         ],
                         "headers": [],
@@ -269,18 +289,48 @@
                             },
                             {
                                 "name": "debug_getRawBlock",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
                                 "compute_units": 1,
-                                "enabled": false
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
                             },
                             {
                                 "name": "debug_getRawHeader",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
                                 "compute_units": 1,
-                                "enabled": false
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
                             },
                             {
                                 "name": "debug_getRawTransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
                                 "compute_units": 1,
-                                "enabled": false
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
                             }
                         ],
                         "headers": [],
@@ -346,7 +396,7 @@
                 "block_distance_for_finalized_data": 8,
                 "blocks_in_finalization_proof": 3,
                 "average_block_time": 13000,
-                "allowed_block_lag_for_qos_sync": 2,
+                "allowed_block_lag_for_qos_sync": 1,
                 "api_collections": [
                     {
                         "enabled": true,

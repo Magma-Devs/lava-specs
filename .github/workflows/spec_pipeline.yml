@@ -24,9 +24,11 @@ on:
     # Specs live flat at the repo root as <chain>.json — only PRs touching one
     # are spec PRs. Skill/CI/docs PRs must not auto-start the pipeline; they
     # can still be run manually via a /rerun-* comment (path filters don't
-    # apply to issue_comment).
+    # apply to issue_comment). compatibility.json is the one root JSON that is
+    # not a spec.
     paths:
       - "*.json"
+      - "!compatibility.json"
   issue_comment:
     types: [created]
 
@@ -246,11 +248,65 @@ jobs:
           echo "count=${n:-0}" >> "$GITHUB_OUTPUT"
           echo "baseline: ${n:-0} existing report comment(s) for Phase ${END}"
 
+      # Pin the Claude Code CLI. claude-code-action@v1 otherwise installs the
+      # newest CLI on every run, and from 2.1.281 an Agent call that leaves
+      # run_in_background unset starts in the background. The skills dispatch
+      # researchers/validators that way, so the orchestrator ends its turn with
+      # agents still pending and the job exits "success" with no spec
+      # (create_spec runs 36295082608 Etherlink, 36296043796 Conflux eSpace).
+      # 2.1.278 is the last version seen running every subagent in the
+      # foreground. Bump deliberately, after checking subagent_stats in a
+      # test run's transcript.
+      - name: Install pinned Claude Code CLI
+        if: steps.cmd.outputs.IS_COMMAND == 'true'
+        id: claude_cli
+        env:
+          CLAUDE_CODE_VERSION: "2.1.278"
+        run: |
+          set -euo pipefail
+          npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+          bin="$(command -v claude)"
+          "$bin" --version
+          echo "path=$bin" >> "$GITHUB_OUTPUT"
+
+      # The add-collection guard's first half, BEFORE the agent: classify the PR
+      # and record the head the agent starts from (check_add_collection_pr.sh
+      # holds the rule and why). When the PR is an add-collection PR its
+      # PROMPT_RULE goes into the prompt below, so the fixer is told the rule
+      # rather than meeting it as a refused commit after a full 8 -> 11 run. The
+      # script is read from main, never from the checkout: a spec branch cut
+      # before it landed has none, and nothing the agent writes reaches the copy
+      # that runs.
+      - name: Classify the PR for the add-collection guard
+        id: addcoll
+        if: steps.cmd.outputs.IS_COMMAND == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.BOT_PAT }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.pr.outputs.number }}
+          HEAD_REF_NAME: ${{ steps.pr.outputs.head }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin main || { echo "::error::could not fetch origin/main — cannot classify the PR for the add-collection guard."; exit 1; }
+          G="$RUNNER_TEMP/addcoll-classify"; mkdir -p "$G"
+          for s in check_add_collection_pr.sh check_collection_addition.sh; do
+            git show "origin/main:.claude/skills/create-spec/scripts/$s" > "$G/$s" 2>/dev/null || true
+          done
+          if [ ! -s "$G/check_add_collection_pr.sh" ]; then
+            echo "::notice::check_add_collection_pr.sh is not on main — add-collection guard off."
+            echo "ENFORCE=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The title marks an update-mode PR, whose first commit can look like an addition.
+          PR_TITLE="$(gh pr view "$PR" --repo "$REPO" --json title --jq .title 2>/dev/null || true)"
+          BASE_REF=origin/main PR_TITLE="$PR_TITLE" bash "$G/check_add_collection_pr.sh" classify >> "$GITHUB_OUTPUT"
+
       - name: Run pipeline phases
         id: run
         if: steps.cmd.outputs.IS_COMMAND == 'true'
         uses: anthropics/claude-code-action@v1
         with:
+          path_to_claude_code_executable: ${{ steps.claude_cli.outputs.path }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.BOT_PAT }}
           show_full_output: false
@@ -309,6 +365,16 @@ jobs:
               IFF it carries a FUNCTION_TAG_SUBSCRIBE parse directive, never
               category.subscription. A CI guard fails this run if the fixed spec
               carries any of these fields.
+            - The Phase-10 fix pass must NEVER delete, move or rename an API, nor
+              drop an imports or inheritance_apis entry. A changed verb, add_on or
+              internal_path moves an API out of its collection, which counts as
+              deleting it. A real deletion, move or rename is a human edit in the
+              PR. An API that a vendor's OpenAPI document or method list omits is
+              not evidence that the node lacks it, and a 200 for it through the
+              router in Phase 8 or 10b outranks any document. Phase 10a checks
+              the fixer for this, and a CI guard fails this run if an API the spec
+              declared before the fix pass is missing from its collection after it.
+            ${{ steps.addcoll.outputs.PROMPT_RULE }}
             - Do NOT run git yourself. The Phase-10 fix pass edits the spec in the
               working tree and LEAVES it there (uncommitted) — a workflow step after
               this run commits and pushes that edit to the PR branch. The branch is
@@ -324,6 +390,19 @@ jobs:
       # truncation has been undiagnosable from outside.
       - name: Redact secrets from transcript
         if: always()
+        env:
+          # The keyed node URLs a /rerun-* comment may reference as use=NAME.
+          # They are secrets with no recognisable shape — they are just URLs —
+          # so a pattern cannot catch them; only their literal values can.
+          # Scrubbed HERE rather than at each consumer because this step edits
+          # $execution_file in place and everything downstream reads that one
+          # file: the uploaded artifact AND the truncation comment. On a public
+          # repo the artifact is the larger exposure (anyone with the run URL can
+          # download it) and it was never scrubbed for these.
+          PAID_RPC_1: ${{ secrets.PAID_RPC_1 }}
+          PAID_RPC_2: ${{ secrets.PAID_RPC_2 }}
+          PAID_RPC_3: ${{ secrets.PAID_RPC_3 }}
+          PAID_WS_1:  ${{ secrets.PAID_WS_1 }}
         run: |
           f="${{ steps.run.outputs.execution_file }}"
           [ -f "$f" ] || { echo "no transcript to redact"; exit 0; }
@@ -331,6 +410,24 @@ jobs:
             s/sk-ant-[a-z0-9]+-[A-Za-z0-9_-]+/sk-ant-REDACTED/g;
             s/gh[posru]_[A-Za-z0-9]{20,}/ghx_REDACTED/g;
             s/eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/JWT_REDACTED/g;
+          ' "$f"
+          # Literal replacement via index(), never a regex: these values are URLs
+          # full of regex metacharacters, and a value that failed to compile as a
+          # pattern would silently scrub nothing.
+          PAID_RPC_1="$PAID_RPC_1" PAID_RPC_2="$PAID_RPC_2" \
+          PAID_RPC_3="$PAID_RPC_3" PAID_WS_1="$PAID_WS_1" \
+          perl -i -pe '
+            BEGIN {
+              @S = grep { defined $_ && length $_ >= 8 }
+                   @ENV{qw(PAID_RPC_1 PAID_RPC_2 PAID_RPC_3 PAID_WS_1)};
+            }
+            for my $s (@S) {
+              my $i = 0;
+              while (($i = index($_, $s, $i)) >= 0) {
+                substr($_, $i, length($s)) = "PAID_NODE_URL_REDACTED";
+                $i += length("PAID_NODE_URL_REDACTED");
+              }
+            }
           ' "$f"
           echo "redaction pass complete"
 
@@ -394,6 +491,101 @@ jobs:
           fi
           echo "Guarding removed fields in: ${present[*]}"
           bash .claude/skills/create-spec/scripts/check_unused_fields.sh "${present[@]}"
+
+      # API-deletion guard (MAG-5390). Runs AFTER the Phase-10 fix pass and BEFORE the
+      # commit, beside the removed-fields guard above. The fix pass may edit an API but
+      # never delete one, in any mode: on #173 it deleted TON's GET /v2 /shards because
+      # toncenter's OpenAPI document lists only /getShards, while the node still served it.
+      # A real removal is a human edit in the PR. Every root JSON the fix pass modified or
+      # deleted must still declare each API its HEAD copy declares (HEAD is the PR's head),
+      # keyed by spec index, collection_data and name, so a move or a rename counts as a
+      # deletion, as in update mode. Each imports and inheritance_apis entry must stay too.
+      # An API the PR's own commits removed is already gone at HEAD, so this guard never
+      # judges it. Phase 10a runs the same check inside the run, against the pre-fix
+      # snapshot, and reverts what it finds; this step is the backstop before the commit.
+      - name: Guard — no API deleted by the fix pass
+        id: apis_guard
+        if: steps.cmd.outputs.IS_COMMAND == 'true'
+        run: |
+          set -euo pipefail
+          # The guard and the identity it keys by (spec_leaves.jq) come from main, never
+          # the PR branch: a branch made before this guard existed has no copy, and main's
+          # copy is the one that judges a fix pass.
+          git fetch --quiet origin main || { echo "::error::could not fetch origin/main — cannot verify that the fix pass kept every API."; exit 1; }
+          G="$(mktemp -d)"
+          for s in check_apis_kept.sh spec_leaves.jq; do
+            git show "FETCH_HEAD:.claude/skills/create-spec/scripts/$s" > "$G/$s" \
+              || { echo "::error::$s is not on main — cannot verify that the fix pass kept every API."; exit 1; }
+          done
+          rc=0
+          bash "$G/check_apis_kept.sh" --fix-pass || rc=$?
+          rm -rf "$G"
+          case "$rc" in
+            0) ;;
+            1) echo "REFUSED=true" >> "$GITHUB_OUTPUT"
+               echo "::error::the fix pass deleted, moved or renamed an API, or dropped an imports or inheritance_apis entry (each one is annotated above). Refusing to commit."
+               exit 1 ;;
+            *) echo "::error::could not check the fix pass's APIs (exit $rc): a HEAD or working-tree spec is not valid JSON, or git failed. Refusing to commit."
+               exit 1 ;;
+          esac
+
+      # Errors-section guard (MAG-4898). A spec's `errors` section holds the error rows
+      # smart-router reads, each with evidence and approvals the fix pass can't reproduce (a
+      # pinned node-software source, product's approval of a write verdict). Runs AFTER the
+      # Phase-10 fix pass and BEFORE the commit, beside the guards above. Every root JSON the
+      # fix pass changed must keep each spec's `errors` section exactly as the PR's head has
+      # it, and a root JSON the fix pass created may carry none. So a row only ever reaches a
+      # branch through its author's own commit, never through the fix pass. compatibility.json,
+      # which names the first router that reads each `errors` schema_version, is held the same
+      # way: the fix pass may not change or create it. HEAD is the PR's head: the fix pass
+      # edits the working tree only, and the commit step is still to come.
+      - name: Guard — errors sections unchanged by the fix pass
+        if: steps.cmd.outputs.IS_COMMAND == 'true'
+        run: |
+          set -euo pipefail
+          # The guard script comes from main, never the PR branch: a branch made before this
+          # guard existed has no copy, and main's copy is the one that judges a fix pass. The
+          # script reads no other file.
+          git fetch --quiet origin main || { echo "::error::could not fetch origin/main — cannot verify errors sections."; exit 1; }
+          G="$(mktemp)"
+          git show FETCH_HEAD:.claude/skills/create-spec/scripts/check_errors_section.sh > "$G" \
+            || { echo "::error::check_errors_section.sh is not on main — cannot verify errors sections."; exit 1; }
+          head_copy="$(mktemp)"
+          rc=0
+          # judge <script exit> <file> <what exit 1 means>. Exit 2 is a copy the script could
+          # not read as JSON, which says nothing about the errors section.
+          judge() {
+            case "$1" in
+              0) ;;
+              1) echo "::error file=$2::$3. Refusing to commit."; rc=1 ;;
+              *) echo "::error file=$2::could not check its errors sections: HEAD's or the working tree's copy is not valid JSON (exit $1). Refusing to commit."; rc=1 ;;
+            esac
+          }
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            if [ "$f" = compatibility.json ]; then
+              echo "::error file=$f::the fix pass changed compatibility.json, which only its author's own commit may change. Refusing to commit."
+              rc=1
+              continue
+            fi
+            if git cat-file -e "HEAD:$f" 2>/dev/null; then
+              git show "HEAD:$f" > "$head_copy"
+              if [ ! -f "$f" ]; then
+                if jq -e '[.proposal.specs[]? | has("errors")] | any' "$head_copy" >/dev/null; then
+                  echo "::error file=$f::the fix pass deleted a spec file that carries an errors section. Refusing to commit."
+                  rc=1
+                fi
+                continue
+              fi
+              r=0; bash "$G" preserve "$head_copy" "$f" || r=$?
+              judge "$r" "$f" "the fix pass changed an errors section"
+            elif [ -f "$f" ]; then
+              r=0; bash "$G" none "$f" || r=$?
+              judge "$r" "$f" "the fix pass created a spec file with an errors section"
+            fi
+          done < <(git diff --name-only HEAD -- ':(glob)*.json'; git ls-files --others --exclude-standard -- ':(glob)*.json')
+          rm -f "$head_copy" "$G"
+          exit $rc
 
       # Add-testnet preservation guard. Runs AFTER the Phase-10 fix pass and
       # BEFORE the commit, beside the removed-fields guard above. create_spec.yml
@@ -482,6 +674,47 @@ jobs:
           fi
           echo "Preservation OK — only '$NEW_INDEX' in '$TARGET' changed; no other catalog file touched."
 
+      # The add-collection guard's second half: AFTER the Phase-10 fix pass,
+      # BEFORE the commit. It judges exactly what the commit step would push —
+      # every commit since the head the classify step recorded, the working tree,
+      # untracked root JSON — and refuses it when the fix pass changed anything
+      # outside the rule. Changes already committed are reported, not refused.
+      # Neither this nor the add-testnet guard above substitutes for the other:
+      # an add-collection PR adds no spec index and DOES modify a pre-existing
+      # spec. Without it the fixer could rewrite collections the PR never touched:
+      # the Phase-9 reviewers read the whole spec, so on a chain that gains REST
+      # beside jsonrpc they can flag jsonrpc gaps (MAG-3906, Hedera).
+      - name: Guard — collection addition (add-collection PRs)
+        id: addcoll_guard
+        if: steps.cmd.outputs.IS_COMMAND == 'true'
+        env:
+          ENFORCE: ${{ steps.addcoll.outputs.ENFORCE }}
+          REASON: ${{ steps.addcoll.outputs.REASON }}
+          BASE: ${{ steps.addcoll.outputs.BASE }}
+          START: ${{ steps.addcoll.outputs.START }}
+          TARGETS: ${{ steps.addcoll.outputs.TARGETS }}
+          ALLOWED_INDEXES: ${{ steps.addcoll.outputs.ALLOWED_INDEXES }}
+          ADDED_KEYS: ${{ steps.addcoll.outputs.ADDED_KEYS }}
+        run: |
+          set -euo pipefail
+          if [ "${ENFORCE:-}" != "true" ]; then
+            echo "::notice::add-collection guard N/A for this PR: ${REASON:-see the classify step}."
+            exit 0
+          fi
+          # From main again, not the classify step's copy: the agent ran in between.
+          git fetch --quiet origin main || { echo "::error::could not fetch origin/main — cannot run the add-collection guard."; exit 1; }
+          G="$RUNNER_TEMP/addcoll-enforce"; mkdir -p "$G"
+          for s in check_add_collection_pr.sh check_collection_addition.sh; do
+            git show "origin/main:.claude/skills/create-spec/scripts/$s" > "$G/$s"
+          done
+          # Exit 1 is a refusal, and "Report failure to PR" gives it its own comment.
+          # Any other failure (a fetch above, input the script cannot use) is not a
+          # refusal, and a rerun may clear it, so it gets the usual comment.
+          rc=0
+          bash "$G/check_add_collection_pr.sh" enforce || rc=$?
+          if [ "$rc" -eq 1 ]; then echo "REFUSED=true" >> "$GITHUB_OUTPUT"; fi
+          exit "$rc"
+
       # Persist the Phase-10 fix pass. The skill never runs git itself (SKILL.md:
       # "User handles all git manually") and the prompt forbids the agent from
       # committing — so the fix lives only in the runner's working tree. Without
@@ -501,8 +734,10 @@ jobs:
           set -euo pipefail
           git config user.name  "lava-spec-bot"
           git config user.email "lava-spec-bot@users.noreply.github.com"
-          # ':(glob)*.json' matches only root-level spec files (* does not cross /),
-          # so skill/docs JSON under .claude/ is never swept in.
+          # ':(glob)*.json' matches only root-level JSON (* does not cross /), so
+          # skill/docs JSON under .claude/ is never swept in. That is the specs and
+          # compatibility.json, which the errors-section guard above keeps the fix
+          # pass from changing.
           if git diff --quiet -- ':(glob)*.json'; then
             echo "No spec changes to commit."
             exit 0
@@ -536,6 +771,12 @@ jobs:
           END: ${{ steps.cmd.outputs.END_PHASE }}
           BEFORE: ${{ steps.baseline.outputs.count }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # For the belt-and-braces scrub below. Actions masking covers logs, not
+          # a body posted through the API with `gh pr comment`.
+          PAID_RPC_1: ${{ secrets.PAID_RPC_1 }}
+          PAID_RPC_2: ${{ secrets.PAID_RPC_2 }}
+          PAID_RPC_3: ${{ secrets.PAID_RPC_3 }}
+          PAID_WS_1:  ${{ secrets.PAID_WS_1 }}
         run: |
           set -euo pipefail
           after=$(gh pr view "$PR" --repo "$REPO" --json comments \
@@ -547,7 +788,52 @@ jobs:
             exit 0
           fi
           echo "::error::Run span ${START}->${END} ended before Phase ${END}: no new phase report was posted (count still ${before}). The action exited cleanly but the pipeline did not finish."
-          gh pr comment "$PR" --repo "$REPO" --body "$(printf '⚠️ **Pipeline run truncated** — the span was Phase %s → %s, but no Phase %s report was posted. The workflow step exited cleanly, so this is *not* a crash; the agent stopped early.\n\nThe agent transcript is attached to the [run](%s) as `spec-pipeline-transcript-pr%s-run%s` — that is the record needed to diagnose it.' "$START" "$END" "$END" "$RUN_URL" "$PR" "${GITHUB_RUN_ID}")" || true
+
+          # Pull the agent's LAST message out of the transcript and put it in the
+          # comment. "The agent stopped early" is true of every truncation and
+          # diagnoses none of them; the final message usually names the reason
+          # outright. On PR #152 it read "Standing by for Phase 8 to complete." —
+          # which is the whole diagnosis (the orchestrator was waiting on a
+          # subagent that had already returned, MAG-3810) and it cost two runs and
+          # an artifact download to find. Surface it in the thread instead.
+          tail_msg=""
+          tf="${{ steps.run.outputs.execution_file }}"
+          X=".github/scripts/transcript_tail.py"
+          if [ ! -f "$tf" ]; then
+            # Distinguish this from "extraction failed": they call for different
+            # next steps, and a single vague fallback made a wrong assumption
+            # about the script's availability invisible.
+            tail_msg="_(no transcript was produced for this run)_"
+          else
+            # `Checkout PR branch` checks out the SPEC branch, so this script is
+            # absent from every spec branch cut before it landed — including the
+            # PR this was written for. A /rerun-* comment runs the workflow from
+            # the default branch, so the step exists while the file does not.
+            # Fall back to reading it out of the default branch (the checkout
+            # uses fetch-depth: 0, so origin/<default> is present).
+            if [ -f "$X" ]; then
+              tail_msg="$(python3 "$X" "$tf" 2>/dev/null || true)"
+            else
+              tail_msg="$(git show "origin/${{ github.event.repository.default_branch }}:$X" 2>/dev/null \
+                          | python3 - "$tf" 2>/dev/null || true)"
+            fi
+            [ -n "$tail_msg" ] || tail_msg="_(transcript present, but its closing message could not be extracted)_"
+          fi
+
+          # Belt and braces. The transcript was scrubbed in place by "Redact
+          # secrets from transcript", which is where these are actually handled;
+          # this repeats it so a future edit that reorders or skips that step
+          # cannot turn this into a leak. `if` rather than `[ -n "$s" ] && ...`
+          # on purpose: under `set -e` a trailing false test as the loop's last
+          # command kills the step before the comment is ever posted, and an
+          # unset PAID_WS_1 is entirely normal.
+          for s in "$PAID_RPC_1" "$PAID_RPC_2" "$PAID_RPC_3" "$PAID_WS_1"; do
+            if [ -n "$s" ]; then tail_msg="${tail_msg//"$s"/PAID_NODE_URL_REDACTED}"; fi
+          done
+
+          body="$(printf '⚠️ **Pipeline run truncated** — the span was Phase %s → %s, but no Phase %s report was posted. The workflow step exited cleanly, so this is *not* a crash; the agent stopped early.\n\n%s\n\nThe agent transcript is attached to the [run](%s) as `spec-pipeline-transcript-pr%s-run%s`.\n\nIf the message above is a wait or standby line, the agent was waiting on a subagent that had already returned (MAG-3810). **Rebase this branch onto `main` before retrying** — the retry command below reproduces the hang on a branch that predates the fix.' \
+            "$START" "$END" "$END" "$tail_msg" "$RUN_URL" "$PR" "${GITHUB_RUN_ID}")"
+          gh pr comment "$PR" --repo "$REPO" --body "$body" || true
           exit 1
 
       - name: Report failure to PR
@@ -558,8 +844,26 @@ jobs:
           PR: ${{ steps.pr.outputs.number }}
           START: ${{ steps.cmd.outputs.START_PHASE }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GUARD_REFUSED: ${{ steps.addcoll_guard.outputs.REFUSED }}
+          APIS_REFUSED: ${{ steps.apis_guard.outputs.REFUSED }}
         run: |
           set -euo pipefail
+          # A refusal by the API-deletion guard gets its own comment too: the generic one
+          # below would only say the run failed and suggest the same rerun, while the PR
+          # still shows Phase 10's "fix applied". A failure to run the check is not a refusal.
+          if [ "${APIS_REFUSED:-}" = "true" ]; then
+            # shellcheck disable=SC2016  # the backticks are markdown, not expansions
+            gh pr comment "$PR" --repo "$REPO" --body "$(printf '**Spec pipeline: the API guard refused the Phase-10 fix pass** (started at Phase %s). The fix pass deleted, moved or renamed an API (or dropped an `imports` or `inheritance_apis` entry), so nothing was committed, and any Phase-10 or Phase-11 comment above that describes a fix as applied does **not** reflect the branch. The [run log](%s) names each one, and where a moved API went.\n\nThe fix pass never deletes, moves or renames an API: a changed verb, `add_on` or `internal_path` takes an API out of its collection, and a vendor'"'"'s OpenAPI document or method list that omits one is not evidence that the node lacks it. If the change is right, make it by hand in a commit of its own (a committed change is not judged again), then rerun.' "$START" "$RUN_URL")"
+            exit 0
+          fi
+          # A refusal by the add-collection guard is not a flake: a rerun repeats the
+          # same fix pass and meets the same refusal, so it gets its own comment. The
+          # guard step failing for another reason (a fetch, say) is not a refusal.
+          if [ "${GUARD_REFUSED:-}" = "true" ]; then
+            # shellcheck disable=SC2016  # the backticks are markdown, not expansions
+            gh pr comment "$PR" --repo "$REPO" --body "$(printf '**Spec pipeline: the add-collection guard refused the Phase-10 fix pass** (started at Phase %s). The fix pass changed something outside the collections this PR added, so nothing was committed, and any Phase-10 or Phase-11 comment above that describes a fix as applied does **not** reflect the branch. See the [run log](%s) for each refused change.\n\nA plain `/rerun-*` repeats the same fix and the same refusal. If a refused change is one the PR really needs, commit it by hand (a committed change is not judged again), then rerun. Otherwise leave it for a separate PR.' "$START" "$RUN_URL")"
+            exit 0
+          fi
           # Suggest the command whose span matches the phase that was running.
           case "$START" in
             8)  cmd='/rerun-probe   (optionally `/rerun-probe mainnet=https://your-node/rpc`, or `mainnet=use=PAID_RPC_1` for a stored secret node)' ;;

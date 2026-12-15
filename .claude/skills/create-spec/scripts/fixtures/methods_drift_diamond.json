@@ -1,0 +1,21 @@
+{
+    "proposal": {
+        "title": "compare_spec_methods --drift fixture (two parents)",
+        "description": "Read only by test_compare_spec_methods.sh. Its own jsonrpc collection inherits from DRIFTALT, which disables m_read, before DRIFTPARENT, which serves it: the enabled entry wins.",
+        "specs": [
+            {
+                "index": "DRIFTDIAMOND",
+                "name": "drift diamond",
+                "enabled": true,
+                "imports": ["DRIFTALT", "DRIFTPARENT"],
+                "api_collections": [
+                    {
+                        "enabled": true,
+                        "collection_data": {"api_interface": "jsonrpc", "internal_path": "", "type": "POST", "add_on": ""},
+                        "apis": [{"name": "m_own", "enabled": true}]
+                    }
+                ]
+            }
+        ]
+    }
+}

@@ -33,7 +33,7 @@ on:
         required: true
         type: string
       chain_testnet_index:
-        description: "Uppercase testnet spec index (e.g. IOTAT). Required for new_chain and add_testnet; ignored by update."
+        description: "Uppercase testnet spec index (e.g. IOTAT). Required for add_testnet. For new_chain, leave it empty when the chain has no public testnet: the spec then ships its mainnet entry only. Ignored by update and add_collection."
         required: false
         type: string
         default: ""
@@ -52,6 +52,11 @@ on:
           - add_testnet
           - update
           - add_collection
+      drift:
+        description: "Update mode only: also run the drift checks (phase1b-update.md, \"Drift checks\"). Pins the release each network runs, diffs the spec against that release's own method list (added and dropped methods, GET vs POST, inherited methods the node does not serve) and measures the router's block-number calls."
+        required: false
+        type: boolean
+        default: false
       add_testnet:
         description: "DEPRECATED — use `mode: add_testnet`. Kept so existing saved dispatches keep working; when true it overrides `mode`."
         required: false
@@ -149,14 +154,17 @@ jobs:
           echo "Pre-flight OK."
 
       # `add_testnet: true` predates the `mode` selector, so it wins when set.
-      # Every later step reads steps.mode.outputs.mode and never the raw inputs.
+      # Every later step reads steps.mode.outputs.mode, and the normalized
+      # mainnet_index / testnet_index outputs, never the raw inputs.
       - name: Resolve mode
         id: mode
         env:
           MODE_IN: ${{ inputs.mode }}
+          DRIFT: ${{ inputs.drift }}
           ADD_TESTNET: ${{ inputs.add_testnet }}
           ADD_COLLECTION: ${{ inputs.add_collection }}
           COLLECTION_INDEXES: ${{ inputs.collection_indexes }}
+          MAINNET_INDEX_IN: ${{ github.event.inputs.chain_mainnet_index }}
           TESTNET_INDEX: ${{ github.event.inputs.chain_testnet_index }}
         run: |
           set -euo pipefail
@@ -182,32 +190,57 @@ jobs:
             new_chain|add_testnet|update|add_collection) ;;
             *) echo "::error::unknown mode '$mode'"; exit 1 ;;
           esac
+          # Drift checks feed update mode's change plan (phase1b-update.md, "Drift
+          # checks"); no other mode has one, so refuse the pair before the run starts.
+          if [ "${DRIFT:-false}" = "true" ] && [ "$mode" != "update" ]; then
+            echo "::error::drift: true runs with mode: update only (got mode '$mode')."
+            exit 1
+          fi
           # Without the index list the addition guard cannot tell an intended
           # addition from a stray one, so it is required rather than defaulted.
           if [ "$mode" = "add_collection" ] && [ -z "${COLLECTION_INDEXES:-}" ]; then
             echo "::error::mode add_collection requires collection_indexes (e.g. 'BTC,BTCT')."
             exit 1
           fi
-          # The testnet index is meaningless in update mode, so the input is
-          # optional at the form level and validated per-mode here instead.
-          case "$mode" in
-            new_chain|add_testnet)
-              if [ -z "${TESTNET_INDEX:-}" ]; then
-                echo "::error::mode '$mode' requires chain_testnet_index."
-                exit 1
-              fi ;;
-          esac
-          echo "mode=$mode" >> "$GITHUB_OUTPUT"
-          # Modes that amend a file already on main share a lot of wiring.
-          if [ "$mode" = "new_chain" ]; then echo "existing=false" >> "$GITHUB_OUTPUT";
-          else echo "existing=true" >> "$GITHUB_OUTPUT"; fi
+          # The index inputs say uppercase, but a dispatch typed `iota` reached the
+          # PR body's index rows as is, and check_spec_indexes.sh cannot read a
+          # lowercase index. Normalize once; later steps read these outputs, never
+          # the raw inputs. Every index in the catalog is [A-Z0-9].
+          mainnet_index=$(printf '%s' "$MAINNET_INDEX_IN" | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]')
+          testnet_index=$(printf '%s' "${TESTNET_INDEX:-}" | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]')
+          # update and add_collection ignore the testnet index, so a value left in
+          # it must not fail their run.
+          case "$mode" in update|add_collection) testnet_index="" ;; esac
+          for idx in "$mainnet_index" "$testnet_index"; do
+            if [ -n "$idx" ] && ! printf '%s' "$idx" | LC_ALL=C grep -qE '^[A-Z0-9]+$'; then
+              echo "::error::spec index '$idx' must be letters and digits only (e.g. IOTA, IOTAT)."
+              exit 1
+            fi
+          done
+          # Only add_testnet needs the index: it is the entry that mode adds. A
+          # new chain with no public testnet ships its mainnet entry alone, so
+          # new_chain takes an empty index (MAG-3343: a required index made the
+          # run emit a disabled placeholder testnet that then had to be deleted
+          # by hand, leaving the PR body describing an entry the file lacked).
+          if [ "$mode" = "add_testnet" ] && [ -z "$testnet_index" ]; then
+            echo "::error::mode '$mode' requires chain_testnet_index."
+            exit 1
+          fi
+          {
+            echo "mode=$mode"
+            echo "drift=${DRIFT:-false}"
+            echo "mainnet_index=$mainnet_index"
+            echo "testnet_index=$testnet_index"
+            # Modes that amend a file already on main share a lot of wiring.
+            if [ "$mode" = "new_chain" ]; then echo "existing=false"; else echo "existing=true"; fi
+          } >> "$GITHUB_OUTPUT"
           echo "Effective mode: $mode"
 
       - name: Compute branch name
         id: branch
         env:
           CHAIN_NAME: ${{ github.event.inputs.chain_name }}
-          CHAIN_MAINNET_INDEX: ${{ github.event.inputs.chain_mainnet_index }}
+          CHAIN_MAINNET_INDEX: ${{ steps.mode.outputs.mainnet_index }}
         run: |
           chain_lower="$(printf '%s' "$CHAIN_NAME" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-')"
           if [ -z "$chain_lower" ]; then
@@ -248,7 +281,7 @@ jobs:
       - name: Resolve spec file
         id: spec
         env:
-          IDX: ${{ github.event.inputs.chain_mainnet_index }}
+          IDX: ${{ steps.mode.outputs.mainnet_index }}
           INDEX_LOWER: ${{ steps.branch.outputs.index_lower }}
           EXISTING: ${{ steps.mode.outputs.existing }}
         run: |
@@ -283,10 +316,31 @@ jobs:
         with:
           node-version: "22"
 
+      # Pin the Claude Code CLI. claude-code-action@v1 otherwise installs the
+      # newest CLI on every run, and from 2.1.281 an Agent call that leaves
+      # run_in_background unset starts in the background. The skills dispatch
+      # researchers/validators that way, so the orchestrator ends its turn with
+      # agents still pending and the job exits "success" with no spec
+      # (create_spec runs 36295082608 Etherlink, 36296043796 Conflux eSpace).
+      # 2.1.278 is the last version seen running every subagent in the
+      # foreground. Bump deliberately, after checking subagent_stats in a
+      # test run's transcript.
+      - name: Install pinned Claude Code CLI
+        id: claude_cli
+        env:
+          CLAUDE_CODE_VERSION: "2.1.278"
+        run: |
+          set -euo pipefail
+          npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+          bin="$(command -v claude)"
+          "$bin" --version
+          echo "path=$bin" >> "$GITHUB_OUTPUT"
+
       - name: Run create-spec
         id: run
         uses: anthropics/claude-code-action@v1
         with:
+          path_to_claude_code_executable: ${{ steps.claude_cli.outputs.path }}
           # Subscription auth (Pro/Max). Generate locally with `claude setup-token`
           # and store as the CLAUDE_CODE_OAUTH_TOKEN secret. NOTE: a full run is
           # ~1h30m on opus with ~20 subagents — heavy against subscription quotas;
@@ -315,8 +369,8 @@ jobs:
 
             Inputs (do NOT ask me for these — use exactly these values):
             - Chain name: ${{ github.event.inputs.chain_name }}
-            - Mainnet spec index: ${{ github.event.inputs.chain_mainnet_index }}
-            - Testnet spec index: ${{ github.event.inputs.chain_testnet_index }}
+            - Mainnet spec index: ${{ steps.mode.outputs.mainnet_index }}
+            - Testnet spec index: ${{ steps.mode.outputs.testnet_index || '(none given)' }}
             - Additional data (docs URLs, node URLs, inheritance hints): ${{ github.event.inputs.additional_data }}
 
             ═══ IF MODE IS UPDATE — follow ONLY this block; IGNORE the others ═══
@@ -330,21 +384,34 @@ jobs:
               boot/probe/review phases after the PR opens.
             - B2 runs the FULL Phase 3 research fan-out, blind to the current spec. Do not tell
               the research agents what the spec already contains; the diff is mechanical and
-              happens at B3.
+              happens at B3. The two exceptions are the reference's: upstream-spec-scout gets
+              the spec's imports, and error-rows-researcher gets the spec file.
+            - Drift checks: ${{ steps.mode.outputs.drift == 'true' && 'ON. Also run phase1b-update.md "Drift checks" D1 to D4. Dispatch node-source-researcher with B2, blind to the spec like the others. At B3, diff its source-methods file with compare_spec_methods.sh --drift and triage every row as D2 says. Measure the GET_BLOCKNUM and GET_BLOCK_BY_NUM replies as D3 says. Add D4''s two sections to pr_body.md.' || 'off. Skip phase1b-update.md "Drift checks".' }}
             - The change plan MUST be written to `/tmp/update_plan.tsv` — a CI step re-runs the
               guard against that exact path and fails the run (no PR) if it is missing or does
               not match the file you ship.
             - Additions are open-ended. Corrections are limited to the field table in the
               reference and each needs a source in the EVIDENCE column. Removals and renames are
               not expressible: report them instead.
+            - Error rows (the reference's "Error rows"):
+              - Every change comes from the error-rows researcher's candidates, in
+                /tmp/${{ steps.branch.outputs.index_lower }}_error_rows.json. Pass any error-row
+                change the inputs above name to it as <requested>.
+              - Copy each row or shape as researched. Its ADD gives the research's placement in
+                FIELD and its own pinned source as EVIDENCE. A section added whole is
+                "schema_version": 1, the version the router reads.
+              - Never remove a row, and never add or change a write verdict, write_rows,
+                inherit or a disabled row: report those instead.
+              - Production examples are R&D's, in the ticket. Never put one in this repository.
             - There is NO human available. At every STOP-and-ask gate, auto-decide with the
               conservative default, and record the decision for the PR body.
             - Before finishing you MUST run and PASS, on ${{ steps.spec.outputs.spec }}:
                 jq empty ${{ steps.spec.outputs.spec }}
                 bash .claude/skills/create-spec/scripts/check_unused_fields.sh ${{ steps.spec.outputs.spec }}
                 git show HEAD:${{ steps.spec.outputs.spec }} > /tmp/spec_base.json
-                bash .claude/skills/create-spec/scripts/check_update_diff.sh /tmp/spec_base.json ${{ steps.spec.outputs.spec }} /tmp/update_plan.tsv
-              Fix the file or the plan until it passes.
+                bash .claude/skills/create-spec/scripts/check_update_diff.sh --research /tmp/${{ steps.branch.outputs.index_lower }}_error_rows.json /tmp/spec_base.json ${{ steps.spec.outputs.spec }} /tmp/update_plan.tsv
+              Fix the file or the plan until it passes. If the error-rows researcher wrote no file,
+              run the guard without --research; the plan then changes no error rows.
             - Do NOT run git. Write pr_body.md at the repo root using the update-mode template in
               phase1b-update.md ("The PR"), filling the ENDPOINTS block with the RPC URLs you
               probed so the pipeline can boot the router.
@@ -364,12 +431,12 @@ jobs:
             - Before finishing you MUST run and PASS both guards on ${{ steps.spec.outputs.spec }}:
                 bash .claude/skills/create-spec/scripts/check_unused_fields.sh ${{ steps.spec.outputs.spec }}
                 git show HEAD:${{ steps.spec.outputs.spec }} > /tmp/base_spec.json
-                bash .claude/skills/create-spec/scripts/check_preservation.sh /tmp/base_spec.json ${{ steps.spec.outputs.spec }} "${{ github.event.inputs.chain_testnet_index }}"
+                bash .claude/skills/create-spec/scripts/check_preservation.sh /tmp/base_spec.json ${{ steps.spec.outputs.spec }} "${{ steps.mode.outputs.testnet_index }}"
               Fix the testnet block until BOTH pass. (A CI step re-runs the preservation guard and
               fails the run — no PR — if any existing spec drifted.)
             - Do NOT run git. Do NOT run Phase 8+ (spec_pipeline.yml probes after the PR opens).
             - Write pr_body.md at the repo root from the template below, but title it
-              "## Add testnet: ${{ github.event.inputs.chain_testnet_index }} on ${{ github.event.inputs.chain_name }}",
+              "## Add testnet: ${{ steps.mode.outputs.testnet_index }} on ${{ github.event.inputs.chain_name }}",
               and fill the ENDPOINTS block with the TESTNET url(s) ONLY — leave `mainnet:` blank so
               the pipeline probes only the new testnet.
             STOP once both guards pass and pr_body.md is written.
@@ -410,7 +477,7 @@ jobs:
 
             Execution rules for this unattended CI run:
             - The spec MUST use the canonical envelope EXACTLY:
-              { "proposal": { "specs": [ <mainnet entry>, <testnet entry> ] } }
+              { "proposal": { "specs": [ <mainnet entry>, <testnet entry, only if the chain has one> ] } }
               — nothing else at the top level. Do NOT emit any of the 15 fields
               smart-router removed in #218: spec-level governance
               (min_stake_provider, providers_types, contributor,
@@ -422,6 +489,18 @@ jobs:
               subscription IFF it carries a FUNCTION_TAG_SUBSCRIBE parse directive
               (never category.subscription). A CI guard fails this run — no PR is
               opened — if the spec carries any of these fields.
+            - Testnet entry: decide it BEFORE spec-builder runs (SKILL.md Phase 4, "Testnet
+              decision"); after the file is written no phase adds or removes an entry. With no
+              testnet spec index above, ship the mainnet entry alone and fill the Testnet index
+              row below with `none (no testnet index given)`. With one, probe the testnet's
+              chain-id on every testnet RPC you have (Additional data first, then research),
+              retrying each 429, 5xx, timeout or connection error, and emit the entry only when
+              a URL answers. A probe error is never evidence that the chain has no public testnet,
+              so an index given here that ships no entry is the FIRST auto-decision, prefixed
+              `BLOCKING —`: the index, each URL tried and what it returned, and whether the
+              chain's docs say it has no public testnet (URL) or it was only unreachable. Its
+              Testnet index row reads `none (<index> requested; <why>)`. Never emit a disabled or
+              placeholder testnet entry; 18 chains on main ship their mainnet entry alone.
             - Run ONLY Phases 1 through 7 (research → network params → synthesis →
               static validation → write <chain>.json → jq validation). STOP after
               Phase 7 produces a jq-valid <chain>.json. Do NOT run Phase 8 or later
@@ -435,6 +514,12 @@ jobs:
             - Track every auto-decision you make and the sources you relied on
               (docs URLs, RPC node URLs probed, upstream parent spec, other refs).
             - Do NOT perform any git operations. The workflow handles commit/push/PR.
+            - Error rows: Phase 3 dispatches the error-rows researcher too. A new chain's spec
+              gets no errors section: it has no traffic yet, and every row needs a production
+              example before it ships. A regeneration of a file on main carries each spec's
+              section over verbatim. When the researcher's decision is `rows`, write
+              error_rows_comment.md at the repo root as SKILL.md's Phase 7 says. The workflow
+              posts it as a PR comment.
 
             When the pipeline is complete, write a file `pr_body.md` at the repo
             root with EXACTLY this structure, filled in:
@@ -448,10 +533,13 @@ jobs:
             | Field | Value |
             |-------|-------|
             | Chain name | ${{ github.event.inputs.chain_name }} |
-            | Mainnet index | ${{ github.event.inputs.chain_mainnet_index }} |
-            | Testnet index | ${{ github.event.inputs.chain_testnet_index }} |
+            | Mainnet index | ${{ steps.mode.outputs.mainnet_index }} |
+            | Testnet index | <the testnet index <chain>.json ships, or `none (<why>)` when it ships the mainnet entry alone> |
             | Spec file | <chain>.json |
 
+            <!-- spec_guards.yml checks both index rows against the file (check_spec_indexes.sh):
+                 every index they name must be in <chain>.json, and a Testnet row of none means
+                 the file holds the mainnet entry alone. Keep them true if the file changes. -->
             <!-- Machine-readable; .claude/skills/create-spec/scripts/check_disabled_count.sh
                  compares this against the file's actual `enabled: false` set. Count DISTINCT
                  method names, and count them from the file you are shipping — not from what
@@ -468,14 +556,17 @@ jobs:
             <!-- ENDPOINTS — machine-readable; spec_pipeline.yml resolve_endpoints.sh parses this. -->
             <!-- ENDPOINTS
             mainnet: <comma-separated mainnet RPC URLs you probed, no spaces inside a URL>
-            testnet: <comma-separated testnet RPC URLs, or leave blank if none>
+            testnet: <comma-separated testnet RPC URLs; blank when <chain>.json ships no testnet entry>
             -->
             - **Upstream parent spec:** <parent spec imported, if any>
+            - **Error rows:** <`<n> researched; see the "Error rows" comment.`, or `none (<the
+              researcher's decision line>)`>
 
             ### Calculations table
             <the Phase-4 network-params calculations table>
 
             ### ⚠️ Auto-decisions made (review these)
+            <first, any `BLOCKING —` decision (a testnet index given above that ships no entry)>
             <every STOP gate you auto-resolved and the default you chose>
 
             ### Supporting evidence (INLINE — do NOT reference file paths)
@@ -517,7 +608,7 @@ jobs:
           # Add-testnet mode: the file pre-exists, so also confirm the testnet
           # index was actually appended (otherwise the run is a silent no-op).
           if [ "${{ steps.mode.outputs.mode }}" = "add_testnet" ]; then
-            tnet="${{ github.event.inputs.chain_testnet_index }}"
+            tnet="${{ steps.mode.outputs.testnet_index }}"
             if ! jq -e --arg i "$tnet" '.proposal.specs[] | select(.index==$i)' "$spec" >/dev/null 2>&1; then
               echo "add-testnet mode: testnet index '$tnet' was not added to $spec" >&2
               exit 1
@@ -536,6 +627,28 @@ jobs:
           set -euo pipefail
           bash .claude/skills/create-spec/scripts/check_unused_fields.sh "${{ steps.verify.outputs.spec }}"
 
+      # Errors-section safety net (MAG-4898), every mode but update. The file the agent wrote
+      # keeps each spec's `errors` section exactly as the branch point has it, and a new chain's
+      # file carries none: its researched rows go to a PR comment until it has traffic, and a
+      # chain's family rows reach it through imports, never as a copy. The add-testnet and add-collection guards below also
+      # fail a changed section; this one also covers a new chain and a regeneration (base /
+      # adapt / scratch), which have no other guard. Update mode may change the rows its plan
+      # declares, so its declared-diff guard below checks the section against the plan
+      # instead. Base = the file at the branch point, as above.
+      - name: Guard — errors sections (every mode but update)
+        if: ${{ steps.mode.outputs.mode != 'update' }}
+        env:
+          SPEC: ${{ steps.verify.outputs.spec }}
+        run: |
+          set -euo pipefail
+          G=.claude/skills/create-spec/scripts/check_errors_section.sh
+          if git cat-file -e HEAD:"$SPEC" 2>/dev/null; then
+            git show HEAD:"$SPEC" > /tmp/errors_base_spec.json
+            bash "$G" preserve /tmp/errors_base_spec.json "$SPEC"
+          else
+            bash "$G" none "$SPEC"
+          fi
+
       # Add-testnet safety net: fail the run BEFORE commit/PR if the append drifted
       # the mainnet or any pre-existing spec. The removed-fields guard above only
       # catches removed field NAMES; this catches semantic drift (changed values,
@@ -546,7 +659,7 @@ jobs:
         if: ${{ steps.mode.outputs.mode == 'add_testnet' }}
         env:
           SPEC: ${{ steps.verify.outputs.spec }}
-          TESTNET_INDEX: ${{ github.event.inputs.chain_testnet_index }}
+          TESTNET_INDEX: ${{ steps.mode.outputs.testnet_index }}
         run: |
           set -euo pipefail
           git show HEAD:"$SPEC" > /tmp/base_spec.json
@@ -561,6 +674,7 @@ jobs:
         if: ${{ steps.mode.outputs.mode == 'update' }}
         env:
           SPEC: ${{ steps.verify.outputs.spec }}
+          INDEX_LOWER: ${{ steps.branch.outputs.index_lower }}
         run: |
           set -euo pipefail
           if [ ! -s /tmp/update_plan.tsv ]; then
@@ -571,8 +685,18 @@ jobs:
           cat /tmp/update_plan.tsv
           echo "-------------------"
           git show HEAD:"$SPEC" > /tmp/spec_base.json
+          # The copy check (MAG-4898): every error row or shape the agent added is the one
+          # the error-rows researcher wrote. A plan that changes error rows with no research
+          # file has nothing to check them against, so it fails.
+          research=()
+          if [ -s "/tmp/${INDEX_LOWER}_error_rows.json" ]; then
+            research=(--research "/tmp/${INDEX_LOWER}_error_rows.json")
+          elif grep -q '|X:errors' /tmp/update_plan.tsv; then
+            echo "::error::the plan changes error rows, but /tmp/${INDEX_LOWER}_error_rows.json (the error-rows researcher's file) is missing."
+            exit 1
+          fi
           bash .claude/skills/create-spec/scripts/check_update_diff.sh \
-            /tmp/spec_base.json "$SPEC" /tmp/update_plan.tsv
+            ${research[@]+"${research[@]}"} /tmp/spec_base.json "$SPEC" /tmp/update_plan.tsv
 
       # Add-collection safety net, the analogue of the preservation guard above and
       # NOT interchangeable with it: an add-collection run adds no spec index and DOES
@@ -597,7 +721,7 @@ jobs:
       - name: Commit and push spec
         env:
           CHAIN_NAME: ${{ github.event.inputs.chain_name }}
-          TESTNET_INDEX: ${{ github.event.inputs.chain_testnet_index }}
+          TESTNET_INDEX: ${{ steps.mode.outputs.testnet_index }}
           MODE: ${{ steps.mode.outputs.mode }}
         run: |
           git config user.name "github-actions[bot]"
@@ -637,7 +761,10 @@ jobs:
           path: |
             ${{ steps.run.outputs.execution_file }}
             pr_body.md
+            error_rows_comment.md
             /tmp/update_plan.tsv
+            /tmp/${{ steps.branch.outputs.index_lower }}_error_rows.json
+            /tmp/${{ steps.branch.outputs.index_lower }}_error_rows.md
           if-no-files-found: warn
           retention-days: 5
 
@@ -650,7 +777,7 @@ jobs:
           GH_TOKEN: ${{ secrets.BOT_PAT }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           CHAIN: ${{ github.event.inputs.chain_name }}
-          TESTNET_INDEX: ${{ github.event.inputs.chain_testnet_index }}
+          TESTNET_INDEX: ${{ steps.mode.outputs.testnet_index }}
           MODE: ${{ steps.mode.outputs.mode }}
         run: |
           branch="${{ steps.branch.outputs.name }}"
@@ -689,8 +816,21 @@ jobs:
             add_collection) title="feat(spec): add api_collections to ${chain} spec" ;;
             *)           title="feat(spec): add ${chain} chain spec" ;;
           esac
-          gh pr create \
+          pr_url=$(gh pr create \
             --base main \
             --head "$branch" \
             --title "$title" \
-            --body-file pr_body.md
+            --body-file pr_body.md)
+          echo "$pr_url"
+
+          # A new chain's researched error rows (MAG-4898): not in the spec until the chain has
+          # traffic, so they reach the PR as a comment. A comment is capped like a body.
+          if [ -s error_rows_comment.md ]; then
+            if [ "$(wc -c < error_rows_comment.md)" -gt "$MAX" ]; then
+              head -c "$MAX" error_rows_comment.md > error_rows_comment.trunc.md
+              printf '\n\n> **⚠️ Truncated** at %s chars. The whole file is in the run transcript artifact: %s\n' "$MAX" "$RUN_URL" >> error_rows_comment.trunc.md
+              mv error_rows_comment.trunc.md error_rows_comment.md
+            fi
+            gh pr comment "$pr_url" --body-file error_rows_comment.md \
+              || echo "::warning::could not post the error rows comment; error_rows_comment.md is in the run transcript artifact."
+          fi

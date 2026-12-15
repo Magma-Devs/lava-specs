@@ -46,7 +46,7 @@
                   "parser_func": "DEFAULT"
                 },
                 "compute_units": 10,
-                "enabled": true,
+                "enabled": false,
                 "category": {
                   "deterministic": true,
                   "stateful": 0
@@ -61,10 +61,25 @@
                   "parser_func": "EMPTY"
                 },
                 "compute_units": 10,
-                "enabled": true,
+                "enabled": false,
                 "category": {
                   "deterministic": false,
                   "stateful": 0
+                }
+              },
+              {
+                "name": "eth_sendBundle",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": false,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 1
                 }
               },
               {
@@ -125,6 +140,55 @@
                 "category": {
                   "deterministic": false,
                   "stateful": 0
+                }
+              },
+              {
+                "name": "eth_estimateTotalFee",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 100,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "eth_sendRawTransactionWithPreconf",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 100,
+                "timeout_ms": 10000,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 1,
+                  "hanging_api": true
+                }
+              },
+              {
+                "name": "eth_sendRawTransactionSync",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 100,
+                "timeout_ms": 30000,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 1,
+                  "hanging_api": true
                 }
               }
             ],
