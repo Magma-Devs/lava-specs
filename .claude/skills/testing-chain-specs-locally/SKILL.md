@@ -68,7 +68,7 @@ DNS lookups are NOT node traffic — `getent hosts <candidates>` is allowed and 
    - **cosmos:** one listener and one provider block per interface — rest, grpc, tendermintrpc.
    - **gRPC:** a node url carries its scheme: `grpcs://host:443`, or `grpc://host:port` with `grpc-config: {allow-insecure: true}`. A bare `host:port` passes boot verification, then every relay fails with `invalid gRPC URL scheme`. A node that serves no gRPC reflection needs a FileDescriptorSet: `grpc-config: {descriptor-source: file, descriptor-set-path: <set.binpb>}` (`hybrid` reads the set first, then the node's reflection). `buf build` on the chain's proto module writes one.
    - **rest-only gateway APIs** (STACKS, MULTIVERSX): rest legs only.
-   - **GraphQL-over-rest** (MINA): end the node url in `graphql?` (step 2's rest url note, below).
+   - **GraphQL** (MINA, SUI, ARWEAVE): `api-interface: "graphql"` on the listener and the provider block. The node url is the GraphQL endpoint itself, e.g. `https://<host>/graphql`, with no suffix: the router names each request by the root field in its body and POSTs the body to that url. FUELNETWORK is the exception: its spec models its GraphQL endpoint as one rest api, `/v1/graphql`, so it is configured as rest.
 
    Skeleton:
 
@@ -111,7 +111,7 @@ DNS lookups are NOT node traffic — `getent hosts <candidates>` is allowed and 
 
    An interface with NO public upstream on EITHER net — e.g. Sidecar-style rest collections on Polkadot-family chains, where the public `*-rpc.polkadot.io` hosts are raw jsonrpc (`GET /blocks/head` → 405) — gets NO endpoints/provider blocks in the config: pointing its endpoint at the wrong-protocol node just hard-fails the chain-id verification and fatals the whole boot (one dead net/endpoint fatals the process — step 3). Report the interface ⚠️ untestable citing the pipeline's probe evidence; "needs any standard <server> deployment" is the PR recommendation (KUSAMAASSETHUB, POLKADOT: no public Substrate API Sidecar exists).
 
-   rest upstream URLs are built by raw concatenation `<node-url><relay-path>`: directive traffic appends the bare `api_name` with **no separator**; client relays append `/<name>` and re-anchor any query string at the end. For GraphQL-over-rest chains (one `/graphql` endpoint, operation-per-api spec) end the node url in `graphql?` so appended names land in the query string, which GraphQL servers ignore.
+   rest upstream URLs are built by raw concatenation `<node-url><relay-path>`: directive traffic appends the bare `api_name` with **no separator**; client relays append `/<name>` and re-anchor any query string at the end. GraphQL chains are not rest: see step 2's GraphQL shape.
 3. **Boot.**
    ```bash
    cd "$(git rev-parse --show-toplevel)"
