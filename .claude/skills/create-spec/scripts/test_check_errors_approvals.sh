@@ -107,6 +107,29 @@ has2 rnd CANTO "plain_text"; has2 write_safety CANTO "plain_text"
 echo "$NEEDS" | grep -q '^product|' && fail "plain_text: unexpected product ($NEEDS)"
 echo "a plain_text change needs R&D and write-safety: OK"
 
+# Declaring plain_text, [] included, opts the chain and its importers in (smart-router PRD revision
+# 16), so presence counts as a change: absent and [] are not the same.
+cat2 "$T/b2" "$PARENT"
+cat2 "$T/h2" 'PARENT||{"schema_version":1,"plain_text":[],"rows":[{"id":"parent.row","interface":"jsonrpc","code":-32000,"error":"CHAIN_STATE_PRUNED","source":"s"}]}'
+needs2
+has2 rnd PARENT "plain_text [] declared"; has2 write_safety PARENT "plain_text [] declared"
+echo "$NEEDS" | grep -q '^rnd|PARENT||plain_text \[\] is declared: ' || fail "plain_text [] declared: wrong line ($NEEDS)"
+echo "$NEEDS" | grep -q '^product|' && fail "plain_text [] declared: unexpected product ($NEEDS)"
+cat2 "$T/b2" 'CANTO||{"schema_version":1,"plain_text":["GET /status"]}'
+cat2 "$T/h2" 'CANTO||{"schema_version":1}'
+needs2
+has2 rnd CANTO "plain_text removed"; has2 write_safety CANTO "plain_text removed"
+echo "$NEEDS" | grep -q '^rnd|CANTO||plain_text \["GET /status"\] is removed: ' || fail "plain_text removed: wrong line ($NEEDS)"
+cat2 "$T/b2" 'CANTO||{"schema_version":1,"plain_text":[]}'
+cat2 "$T/h2" 'CANTO||{"schema_version":1,"plain_text":[]}'
+needs2
+[ -z "$NEEDS" ] || fail "plain_text [] kept: $NEEDS"
+cat2 "$T/b2" 'CANTO||{"schema_version":1}'
+cat2 "$T/h2" 'CANTO||{"schema_version":1,"rows":[]}'
+needs2
+[ -z "$NEEDS" ] || fail "plain_text absent on both sides: $NEEDS"
+echo "declaring plain_text, [] included, or removing it needs R&D and write-safety; keeping it needs nothing: OK"
+
 cat2 "$T/b2" "$PARENT" 'KID||'
 cat2 "$T/h2" "$PARENT" 'KID|PARENT|'
 needs2

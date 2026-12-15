@@ -1,0 +1,31 @@
+{
+    "proposal": {
+        "title": "compare_spec_methods --drift fixture (child)",
+        "description": "Read only by test_compare_spec_methods.sh. Overrides DRIFTPARENT's m_send as disabled, and serves /seed as POST only.",
+        "specs": [
+            {
+                "index": "DRIFTCHILD",
+                "name": "drift child",
+                "enabled": true,
+                "imports": ["DRIFTPARENT"],
+                "api_collections": [
+                    {
+                        "enabled": true,
+                        "collection_data": {"api_interface": "jsonrpc", "internal_path": "", "type": "POST", "add_on": ""},
+                        "apis": [{"name": "m_send", "enabled": false}]
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {"api_interface": "rest", "internal_path": "", "type": "GET", "add_on": ""},
+                        "apis": [{"name": "/seed", "enabled": false}, {"name": "/old", "enabled": true}]
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {"api_interface": "rest", "internal_path": "", "type": "POST", "add_on": ""},
+                        "apis": [{"name": "/seed", "enabled": true}]
+                    }
+                ]
+            }
+        ]
+    }
+}
