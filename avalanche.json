@@ -289,6 +289,21 @@
                                 }
                             },
                             {
+                                "name": "avax.getUTXOs",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
                                 "name": "avax.import",
                                 "block_parsing": {
                                     "parser_arg": [
@@ -337,7 +352,30 @@
                         ],
                         "headers": [],
                         "inheritance_apis": [],
-                        "parse_directives": []
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "chain-id",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"avax.getUTXOs\",\"params\":{\"addresses\":[\"C-avax1llllllllllllllllllllllllllllllll2svee2\"],\"sourceChain\":\"X\",\"limit\":1,\"encoding\":\"hex\"},\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0",
+                                            "endIndex",
+                                            "address"
+                                        ],
+                                        "parser_func": "PARSE_CANONICAL"
+                                    },
+                                    "api_name": "avax.getUTXOs"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "C-avax1llllllllllllllllllllllllllllllll2svee2"
+                                    }
+                                ]
+                            }
+                        ]
                     },
                     {
                         "enabled": true,
@@ -840,6 +878,42 @@
                                 "values": [
                                     {
                                         "expected_value": "0xa869"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "/C/avax",
+                            "type": "POST",
+                            "add_on": ""
+                        },
+                        "apis": [],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "chain-id",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"avax.getUTXOs\",\"params\":{\"addresses\":[\"C-fuji1llllllllllllllllllllllllllllllllxzgx44\"],\"sourceChain\":\"X\",\"limit\":1,\"encoding\":\"hex\"},\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0",
+                                            "endIndex",
+                                            "address"
+                                        ],
+                                        "parser_func": "PARSE_CANONICAL"
+                                    },
+                                    "api_name": "avax.getUTXOs"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "C-fuji1llllllllllllllllllllllllllllllllxzgx44"
                                     }
                                 ]
                             }
