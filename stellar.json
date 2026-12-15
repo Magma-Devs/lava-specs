@@ -1049,19 +1049,19 @@
                         "parse_directives": [
                             {
                                 "function_tag": "GET_BLOCKNUM",
-                                "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getLatestLedger\", \"params\": null, \"id\":1}",
+                                "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getFeeStats\", \"params\": null, \"id\":1}",
                                 "result_parsing": {
                                     "parser_arg": [
                                         "0",
-                                        "sequence"
+                                        "latestLedger"
                                     ],
                                     "parser_func": "PARSE_CANONICAL"
                                 },
-                                "api_name": "getLatestLedger"
+                                "api_name": "getFeeStats"
                             },
                             {
                                 "function_tag": "GET_BLOCK_BY_NUM",
-                                "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getLedgers\",\"params\":{\"startLedger\":%d,\"limit\":1},\"id\":1}",
+                                "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getLedgers\",\"params\":{\"startLedger\":%d,\"pagination\":{\"limit\":1}},\"id\":1}",
                                 "result_parsing": {
                                     "parser_arg": [
                                         "0",
