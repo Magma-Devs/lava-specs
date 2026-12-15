@@ -12,6 +12,21 @@
                 "imports": [
                     "ETH1"
                 ],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "evm.invalid_sender",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "invalid sender",
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "source": "https://github.com/flare-foundation/go-flare/blob/v1.15.1/avalanchego/graft/coreth/core/txpool/validation.go#L118-L119"
+                        }
+                    ]
+                },
                 "api_collections": [
                     {
                         "enabled": false,
@@ -343,7 +358,7 @@
                                 "name": "eth_getBadBlocks",
                                 "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
                                 "compute_units": 10,
-                                "enabled": true,
+                                "enabled": false,
                                 "category": {"deterministic": false, "stateful": 0}
                             },
                             {
@@ -393,7 +408,77 @@
                             {"name": "eth_getWork",         "enabled": false, "compute_units": 1, "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"}, "category": {"deterministic": false, "stateful": 0}},
                             {"name": "eth_compileLLL",      "enabled": false, "compute_units": 1, "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"}, "category": {"deterministic": false, "stateful": 0}},
                             {"name": "eth_getCompilers",    "enabled": false, "compute_units": 1, "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"}, "category": {"deterministic": false, "stateful": 0}},
-                            {"name": "eth_protocolVersion", "enabled": false, "compute_units": 1, "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"}, "category": {"deterministic": false, "stateful": 0}}
+                            {"name": "eth_protocolVersion", "enabled": false, "compute_units": 1, "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"}, "category": {"deterministic": false, "stateful": 0}},
+                            {
+                                "name": "eth_getRawTransactionByHash",
+                                "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {"deterministic": true, "stateful": 0}
+                            },
+                            {
+                                "name": "eth_getRawTransactionByBlockHashAndIndex",
+                                "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {"deterministic": true, "stateful": 0}
+                            },
+                            {
+                                "name": "eth_getRawTransactionByBlockNumberAndIndex",
+                                "block_parsing": {"parser_arg": ["0"], "parser_func": "PARSE_BY_ARG"},
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {"deterministic": true, "stateful": 0}
+                            },
+                            {
+                                "name": "eth_pendingTransactions",
+                                "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {"deterministic": false, "stateful": 0}
+                            },
+                            {
+                                "name": "eth_resend",
+                                "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {"deterministic": false, "stateful": 1}
+                            },
+                            {
+                                "name": "eth_blobBaseFee",
+                                "block_parsing": {"parser_arg": ["latest"], "parser_func": "DEFAULT"},
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {"deterministic": true, "stateful": 0}
+                            },
+                            {
+                                "name": "eth_capabilities",
+                                "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"},
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {"deterministic": false, "stateful": 0}
+                            },
+                            {
+                                "name": "eth_config",
+                                "block_parsing": {"parser_arg": [""], "parser_func": "EMPTY"},
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {"deterministic": true, "stateful": 0}
+                            },
+                            {
+                                "name": "eth_getStorageValues",
+                                "block_parsing": {"parser_arg": ["1"], "parser_func": "PARSE_BY_ARG"},
+                                "compute_units": 20,
+                                "enabled": false,
+                                "category": {"deterministic": true, "stateful": 0}
+                            },
+                            {
+                                "name": "eth_simulateV1",
+                                "block_parsing": {"parser_arg": ["1"], "parser_func": "PARSE_BY_ARG"},
+                                "compute_units": 100,
+                                "enabled": false,
+                                "category": {"deterministic": true, "stateful": 0}
+                            }
                         ],
                         "headers": [],
                         "inheritance_apis": [],
