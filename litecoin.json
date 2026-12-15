@@ -9,7 +9,7 @@
                     "BTC"
                 ],
                 "block_distance_for_finalized_data": 13,
-                "blocks_in_finalization_proof": 1,
+                "blocks_in_finalization_proof": 3,
                 "average_block_time": 150000,
                 "allowed_block_lag_for_qos_sync": 1,
                 "api_collections": [
@@ -27,10 +27,42 @@
                         "parse_directives": [],
                         "verifications": [
                             {
-                                "name": "chain-id",
+                                "name": "pruning",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getblock\",\"params\":[\"80ca095ed10b02e53d769eb6eaf92cd04e9e0759e5be4a8477b42911ba49c78f\"],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0",
+                                            "hash"
+                                        ],
+                                        "parser_func": "PARSE_CANONICAL"
+                                    },
+                                    "api_name": "getblock"
+                                },
                                 "values": [
                                     {
-                                        "expected_value": "main"
+                                        "extension": "archive",
+                                        "expected_value": "80ca095ed10b02e53d769eb6eaf92cd04e9e0759e5be4a8477b42911ba49c78f"
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "chain-id",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getblockhash\",\"params\":[0],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0"
+                                        ],
+                                        "parser_func": "PARSE_BY_ARG"
+                                    },
+                                    "api_name": "getblockhash"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2"
                                     }
                                 ]
                             }
@@ -85,9 +117,9 @@
                     "LTC"
                 ],
                 "block_distance_for_finalized_data": 13,
-                "blocks_in_finalization_proof": 1,
-                "average_block_time": 2000,
-                "allowed_block_lag_for_qos_sync": 5,
+                "blocks_in_finalization_proof": 3,
+                "average_block_time": 150000,
+                "allowed_block_lag_for_qos_sync": 1,
                 "api_collections": [
                     {
                         "enabled": true,
@@ -103,10 +135,31 @@
                         "parse_directives": [],
                         "verifications": [
                             {
+                                "name": "pruning",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getblock\",\"params\":[\"dc19bf491bf601e2a05fd37372f6dc1a51feba5f0f35cf944d39334e79790f5b\"],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0",
+                                            "hash"
+                                        ],
+                                        "parser_func": "PARSE_CANONICAL"
+                                    },
+                                    "api_name": "getblock"
+                                },
+                                "values": [
+                                    {
+                                        "extension": "archive",
+                                        "expected_value": "dc19bf491bf601e2a05fd37372f6dc1a51feba5f0f35cf944d39334e79790f5b"
+                                    }
+                                ]
+                            },
+                            {
                                 "name": "chain-id",
                                 "values": [
                                     {
-                                        "expected_value": "test"
+                                        "expected_value": "4966625a4b2851d9fdee139e56211a0d88575f59ed816ff5e6a63deb4e3e29a0"
                                     }
                                 ]
                             }

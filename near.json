@@ -7,8 +7,48 @@
                 "enabled": true,
                 "block_distance_for_finalized_data": 3,
                 "blocks_in_finalization_proof": 3,
-                "average_block_time": 1200,
-                "allowed_block_lag_for_qos_sync": 8,
+                "average_block_time": 600,
+                "allowed_block_lag_for_qos_sync": 17,
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "near.unknown_block",
+                            "interface": "jsonrpc",
+                            "contains": "UNKNOWN_BLOCK",
+                            "error": "CHAIN_NEAR_UNKNOWN_BLOCK",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/near/nearcore/blob/2.3.0/chain/jsonrpc-primitives/src/types/blocks.rs",
+                            "note": "Not produced yet, or garbage-collected on this node: another node may hold it."
+                        },
+                        {
+                            "id": "near.unknown_chunk",
+                            "interface": "jsonrpc",
+                            "contains": "UNKNOWN_CHUNK",
+                            "error": "CHAIN_NEAR_UNKNOWN_CHUNK",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/near/nearcore/blob/2.3.0/chain/jsonrpc-primitives/src/types/chunks.rs"
+                        },
+                        {
+                            "id": "near.invalid_shard_id",
+                            "interface": "jsonrpc",
+                            "contains": "INVALID_SHARD_ID",
+                            "error": "CHAIN_NEAR_INVALID_SHARD_ID",
+                            "class": "C2",
+                            "source": "https://github.com/near/nearcore/blob/2.3.0/chain/jsonrpc-primitives/src/types/chunks.rs"
+                        },
+                        {
+                            "id": "near.not_synced_yet",
+                            "interface": "jsonrpc",
+                            "contains": "NOT_SYNCED_YET",
+                            "error": "CHAIN_NEAR_NOT_SYNCED_YET",
+                            "class": "C5",
+                            "source": "https://github.com/near/nearcore/blob/2.3.0/chain/jsonrpc-primitives/src/types/blocks.rs"
+                        }
+                    ]
+                },
                 "api_collections": [
                     {
                         "enabled": true,
@@ -381,18 +421,26 @@
                                 "name": "next_light_client_block",
                                 "block_parsing": {
                                     "parser_arg": [
-                                        "0",
-                                        "block_id"
+                                        "latest"
                                     ],
-                                    "parser_func": "PARSE_CANONICAL",
-                                    "default_value": "latest"
+                                    "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 20,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.last_block_hash",
+                                        "parse_type": "BLOCK_HASH"
+                                    },
+                                    {
+                                        "parse_path": ".params.[0]",
+                                        "parse_type": "BLOCK_HASH"
+                                    }
+                                ]
                             }
                         ],
                         "headers": [],
@@ -677,8 +725,8 @@
                 ],
                 "block_distance_for_finalized_data": 3,
                 "blocks_in_finalization_proof": 3,
-                "average_block_time": 1200,
-                "allowed_block_lag_for_qos_sync": 8,
+                "average_block_time": 600,
+                "allowed_block_lag_for_qos_sync": 17,
                 "api_collections": [
                     {
                         "enabled": true,
@@ -702,7 +750,7 @@
                                 ]
                             },
                             {
-                                "name": "pruning-archive",
+                                "name": "pruning-archive-10000000",
                                 "parse_directive": {
                                     "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"block\",\"params\":{\"block_id\":42376888},\"id\":1}",
                                     "function_tag": "VERIFICATION",

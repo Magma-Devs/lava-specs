@@ -246,6 +246,9 @@ the provider chose to serve it.
 | mining | `miner_start`, `miner_stop`, `miner_setEtherbase` | redirects rewards, or halts block production |
 | keys | the whole `personal_*` namespace | accounts and signing **on the provider's node** |
 | regtest mining | `generate`, `generatetoaddress`, `setgenerate` | fabricates blocks; harmless on regtest, which is not what a mainnet spec serves |
+| Substrate node-local | `author_insertKey`, `author_rotateKeys`, `author_rotateKeysWithOwner`, `author_hasKey`, `author_hasSessionKeys`, `author_removeExtrinsic`, `offchain_localStorageGet`, `offchain_localStorageSet`, `offchain_localStorageClear`, `system_addLogFilter`, `system_resetLogFilter`, `system_addReservedPeer`, `system_removeReservedPeer` | the provider node's keystore, its transaction pool (`author_removeExtrinsic` evicts an extrinsic another consumer submitted), its offchain storage, its log filter and its reserved peers |
+
+**On a Substrate spec, declare all 13 with `enabled: false`; don't leave them out** (MAG-4266). The router refuses a method its spec declares disabled, but relays an undeclared one to a provider as an ordinary read, and a node run with `--rpc-methods unsafe` executes it. Copy `polkadot.json`'s entries. The gate below catches one that is enabled; only declaring it catches one that is missing.
 
 **Worked example — measured, not argued.** `bch.json` served BCHN's
 `parkblock` / `unparkblock` / `finalizeblock` from `BCH`'s base collection,

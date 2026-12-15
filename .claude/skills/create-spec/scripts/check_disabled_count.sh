@@ -2,7 +2,7 @@
 # check_disabled_count.sh — the file's `enabled: false` set must match what the
 # PR body claims about it.
 #
-# Three specs in the Kraken batch shipped a body and a file that disagreed about
+# Three specs in one batch shipped a body and a file that disagreed about
 # disabling, and nothing compared them:
 #
 #   PR #125 (lit.json)  body said 12, file disabled 15
@@ -17,8 +17,8 @@
 # a prompt instruction is not sufficient and this checks the artifact instead.
 #
 # Deliberately OFFLINE: no endpoint, no probing, no rate limits. It does not
-# judge whether a disable is *justified* — that needs a live probe and is a
-# separate guard (MAG-3343). It only enforces that the file and the body agree.
+# judge whether a disable is *justified* — that needs a live probe, and no
+# guard does that yet. It only enforces that the file and the body agree.
 #
 # The claim comes from one of three places, in precedence order:
 #

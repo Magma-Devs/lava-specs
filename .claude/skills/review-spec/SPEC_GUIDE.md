@@ -264,7 +264,7 @@ Excluded (deprecated): /addresses/{address}/txs, /assets/{asset}/txs
 - [ ] Follow naming conventions:
   - Mainnet: `CHAINNAME` (e.g., `ETH1`, `POLYGON`, `STRK`)
   - Testnet: `CHAINNAMET` or `CHAINNAMES` (e.g., `SEP1`, `POLYGONA`, `STRKS`)
-- [ ] Document both mainnet and testnet indices
+- [ ] Document the mainnet index, and the testnet index when the chain has a public testnet
 
 **Example**:
 ```
@@ -1647,7 +1647,7 @@ lavad tx pairing stake-provider \
 
 **Proposal Guidelines**:
 - The proposal envelope is exactly `{ "proposal": { "specs": [ ... ] } }` — no `title`, `description`, or top-level `deposit` (all removed from the model; flag them if present)
-- Include both mainnet and testnet specs in one proposal
+- Include the testnet spec in the same proposal when the chain has a public testnet; a chain without one ships its mainnet spec alone (never a disabled placeholder)
 - Testnet should inherit from mainnet (use `imports`)
 - Only override what's different in testnet (typically just verifications)
 
@@ -1657,7 +1657,8 @@ lavad tx pairing stake-provider \
 **Save Location**:
 ```bash
 # All specs live flat at the repo root, one file per chain. A single
-# <chain>.json holds both the mainnet and testnet entries under proposal.specs[].
+# <chain>.json holds the mainnet entry, plus a testnet entry when the chain
+# has a public testnet, under proposal.specs[].
 chainname.json
 ```
 

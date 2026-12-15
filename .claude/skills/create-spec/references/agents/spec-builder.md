@@ -7,7 +7,7 @@ This is the one correctness-critical role in the skill; run it on the top model 
 ## Inputs (substituted by orchestrator before dispatch)
 
 - `<chain>` — lowercased chain name (filename stem, e.g. `iota`)
-- `<INDEX>` / `<TESTNET_INDEX>` — UPPERCASE mainnet/testnet spec indices
+- `<INDEX>` / `<TESTNET_INDEX>` — UPPERCASE mainnet/testnet spec indices. `<TESTNET_INDEX>` comes only when the orchestrator's Phase 4 testnet decision found a public testnet that answered the live chain-id probe; it then also passes `<testnet_chain_id>`, the value that probe returned
 - `<research_brief_path>` — path to the consolidated research brief the orchestrator wrote in Phase 3 (method union with per-method source tags, network params, inheritance/template hints, plugin/addon list)
 - `/tmp/<chain_index_lower>_methods.txt` — api-docs-researcher method list; `/tmp/<chain_index_lower>_directives.txt` — upstream-spec-scout directives (present only when a template was found)
 - **Resolved decisions** (the orchestrator already settled these in Phase 2–3; do NOT re-ask): `<average_block_time_ms>` (already tie-broken against docs/empirical), archive include/omit on mainnet, archive include/omit on testnet, archive `rule.block`, pruning verification `expected_value`
@@ -42,6 +42,7 @@ Build this table (it is part of your return value):
 ## Step 2 — Synthesis rules (apply ALL — they are correctness gates, not guidance)
 
 - **NEVER extract spec content from git history.** Do NOT run `git show <commit>:specs/...`, `git log -p`, `git restore --source=...`, or any command to retrieve a spec that previously existed in this repo but is no longer in the working tree. Two reasons: (1) **Evaluation bias** — the "gold" spec scored against is frequently the recently-deleted file one or two commits back; recovering it makes the comparison circular. (2) **Staleness** — a deleted spec was deleted because it was wrong; recovering it bakes the defects back in. If the brief notes "X previously existed in git history", treat it as a name-level note only. Build from current docs + sibling-spec templates in the working tree (e.g. `sui.json` for IOTA).
+- **NEVER write or copy an `errors` section.** A spec's `errors` section holds the error rows smart-router reads, each with evidence and approvals research can't reproduce. A new chain gets none: Phase 3's error-rows researcher proposes rows, but they go to the PR, not the file, until the chain has traffic (every row needs a production example, PRD §4.4). A chain's family rows reach it through `imports`. Never read the researcher's files. So a template's or sibling's section is never copied, not even as a starting point. Regenerating a file on main (base / adapt / scratch) carries each spec's `errors` section over verbatim, untouched, and keeps every spec that carries one.
 - **REJECT all "trim", "scope", "exclude", or "narrow" recommendations** from the research brief. The full discovered method list is the input. Apply only the explicit-omission rule below — never an agent's opinion.
 - **Method-set input = UNION of api-docs-researcher AND upstream-spec-scout (A).** The synthesis input is the union of (1) every method the researcher discovered and (2) every method the scout found in any existing spec/template. If the scout found a method the researcher didn't, **INCLUDE IT** — existing-spec evidence beats fresh web search. The only valid reason to omit a scout-found method is **positive documentary evidence of absence** (official docs explicitly mark it removed/unsupported, or the chain's node-client source does not implement it — with a URL). A probe/curl error against the public node — `-32601`, HTTP `501`/`404`/`5xx`, timeout, anything — is NEVER sufficient on its own (free-tier/gateway artifact; see the Step 5 disable rule); keep the method and put it on the watch-list. "Researcher didn't find it" is NOT a valid omission reason either.
 - **All methods from chain docs MUST appear in the spec.** Include every method in the union. The only acceptable omission reasons are documented in the chain's API reference itself: explicitly deprecated, explicitly internal/admin-only, or explicitly platform-specific (e.g. GraphQL-only on a JSON-RPC spec).
@@ -123,6 +124,8 @@ Write the single file `<chain>.json` (lowercase, matching the mainnet index lowe
 }
 ```
 
+Emit the testnet entry only when the orchestrator passed a `<TESTNET_INDEX>`, with `<testnet_chain_id>` as its chain-id `expected_value`. With none, `specs` holds the mainnet entry alone — no public testnet answered — and you must NOT write a disabled (`enabled: false`) placeholder testnet entry in its place: 18 chains on `main` ship their mainnet entry alone. Nothing after you adds or removes an entry, so do not second-guess the orchestrator's decision either way.
+
 Apply the resolved archive decisions passed in: include/omit the `archive` extension on mainnet and on testnet per the inputs, use the given `rule.block`, and set the `pruning` verification `expected_value` to the given value.
 
 ## Step 5 — Inheritance audit (CONDITIONAL)
@@ -151,6 +154,8 @@ curl -s -X POST -H "Content-Type: application/json" \
 2. The chain's node-client *source/docs* show it is not implemented (cite source URL — a code/doc finding, never a live status code).
 
 Probe error but no positive-evidence source → retain inheritance, put the method on the watch-list. Probe returns anything other than an error → method exists; retain inheritance.
+
+A document that simply omits the method is not evidence of absence either: a vendor's OpenAPI document or method list that does not list it proves nothing, and a 200 for it through the router outranks any document (MAG-5390: toncenter's OpenAPI lists only `/getShards`, while the node serves `/shards` too).
 
 **Justification ledger (enforced).** For EVERY method/addon/collection set to `enabled: false`, emit a row in the **Disabled-API Justifications** ledger you RETURN to the orchestrator — do NOT write a file under `docs/` (it is gitignored and never persists to the branch, so the orchestrator records the ledger as a PR comment instead):
 
@@ -181,6 +186,8 @@ Then run the reintroduction guard — the spec MUST contain none of the 15 field
 ```bash
 bash .claude/skills/create-spec/scripts/check_unused_fields.sh <chain>.json
 ```
+
+Then the errors-section guard (SKILL.md Phase 6): `check_errors_section.sh none <chain>.json` for a new chain, or `check_errors_section.sh preserve <main copy> <chain>.json` when regenerating a file on main.
 
 A clean spec prints `RESULT: PASS (no removed fields)` and exits 0. On a non-zero exit it prints one `REMOVED_FIELD | <file> | <json-path>` line per offender — delete every reported field and re-run until it passes. Do NOT return `SPEC: WRITTEN` until BOTH jq exits 0 AND the guard passes.
 

@@ -8,7 +8,7 @@ Every check the `create-spec` pipeline performs, what it inspects, how it decide
 > - `.claude/skills/create-spec/scripts/check_*.sh`, `compare_*.sh` (deterministic checks)
 > - `.claude/skills/review-spec/SKILL.md` (the Phase 9 / 11 reviewer workflow)
 >
-> **Derived from `main` at `119f1bb`.** One exception postdates that pin: the portability fixes to `compare_spec_methods.sh` and `test_run_stats.sh` recorded in Appendix B, described as they now stand. If the skill has moved on further, re-derive rather than trusting this file — its predecessor, `references/phase4-testing-and-validation.md`, went stale exactly this way.
+> **Derived from `main` at `119f1bb`.** Two exceptions postdate that pin, both described as they now stand: the portability fixes to `compare_spec_methods.sh` and `test_run_stats.sh` recorded in Appendix B, and update mode's drift checks (MAG-5904): `compare_spec_methods.sh --drift`, `check_update_diff.sh`'s `disabled-add-evidence`, and Phase 8's Step 3.5 (d). If the skill has moved on further, re-derive rather than trusting this file — its predecessor, `references/phase4-testing-and-validation.md`, went stale exactly this way.
 >
 > **Looking for the QA-facing version?** [`QA_GUIDE.md`](../../../QA_GUIDE.md) at the repo root covers where to find a given spec's test evidence, how to read the verdicts, and what to test by hand. This file is the mechanics underneath it.
 >
@@ -38,16 +38,18 @@ Phases 1–5 (pre-flight, input gathering, research fan-out, synthesis, inherita
 
 ### CI-level guards (outside the 12 phases)
 
-Two guards run as `spec_pipeline.yml` steps rather than skill phases. Both **fail closed** — if `gh pr view` cannot list the PR's files, the step errors rather than reporting a clean pass.
+These guards run as `spec_pipeline.yml` steps rather than skill phases. Each one **fails closed**: when a guard cannot read what it needs (`gh pr view`, a fetch of `main`, an unparseable spec), the step errors rather than reporting a clean pass.
 
 | Guard | Script | What it catches |
 |---|---|---|
 | **Reject removed spec fields** | `check_unused_fields.sh` | Any of the 15 fields deleted from the smart-router model (smart-router#218): the nine governance fields, `proposal.title`/`description`, top-level `deposit`, `extra_compute_units`, `category.local`, `category.subscription`. Strict by default (exit 1, printing each offender's exact JSON path); `--warn` reports but exits 0, for deliberately exercising a legacy fixture. Fails closed on unparseable JSON, so a corrupt spec cannot read as clean |
+| **No API deleted by the fix pass** | `check_apis_kept.sh --fix-pass` (main's copy) | An API the PR's head declares that the Phase-10 fix pass deleted, moved or renamed, keyed by spec index, the whole `collection_data` tuple and name, in any mode, as update mode keys it: a changed verb, `add_on` or `internal_path` takes the API out of its collection, and the row says where it went. A dropped `imports` or `inheritance_apis` entry loses APIs too, and fails the same way. A deleted spec file loses all of them. An API the PR's own commits removed is already gone at HEAD, so it is never judged: a real removal is a human edit. Phase 10a runs the same check in the run, against the pre-fix snapshot, and reverts what it finds, so this step only meets what slipped past it. A refusal posts its own PR comment |
 | **Preservation** (add-testnet PRs) | `check_preservation.sh` | Semantic drift in any *pre-existing* spec entry. Compares `jq -S` canonical form, so it is immune to whitespace and key order but catches every value change, field add/remove, and array reorder |
+| **Collection addition** (add-collection PRs) | `check_add_collection_pr.sh` (`classify` before the agent, `enforce` after the fix pass) | A fix pass that changes anything but collections that are (a) keyed by a CollectionData 4-tuple the PR's first commit added, (b) not on main under that index, and (c) under an index the first commit targeted or one that imports it, transitively. So: a spec-level field, a collection on main (the jsonrpc beside a new rest, or a rest collection already served), a collection with any other key, even of the added interface (on an addon PR, a second addon; it would rewrite what the index inherits), any other spec. An importer may gain its own collection with an added key, but only a disabled stub or a verifications-only override, with no `apis`, `inheritance_apis`, `parse_directives`, `headers` or `extensions`: how PR #145 stubbed REST on DOGE and overrode BCH's chain-id. Only what this run would push is judged: changes already committed are warned about, never refused |
 
-The second exists because the first is not enough: `check_unused_fields.sh` only sees removed field *names*. PR #80 regenerated a mainnet whose `average_block_time` drifted 200 → 35 and whose parser arg changed `block_height` → `block_hash` — both passed the removed-field guard cleanly.
+The second exists because the first is not enough: `check_unused_fields.sh` only sees removed field *names*. PR #80 regenerated a mainnet whose `average_block_time` drifted 200 → 35 and whose parser arg changed `block_height` → `block_hash` — both passed the removed-field guard cleanly. The third is the second's counterpart for add-collection PRs, which add no spec index and so read as N/A to the preservation guard. It is classified from the PR's first commit (an update-mode branch or title is N/A), and the classify step's rule goes into the run's prompt, which SKILL.md forwards verbatim into the Phase-10 fixer's prompt, so the fixer knows the bounds before it edits. A refusal posts its own failure comment: a plain `/rerun-*` repeats the same fix and the same refusal.
 
-⚠️ **The preservation guard self-skips.** If `check_preservation.sh` is not on the PR branch, the step logs `::notice:: … skipping` and exits 0. In a CI log a skip is easy to mistake for a pass.
+⚠️ **The preservation guard self-skips** when `check_preservation.sh` is not on the PR branch, and **the collection-addition guard is N/A** for any PR that is not an add-collection PR. Both log a `::notice::` and exit 0, and in a CI log either is easy to mistake for a pass. The collection-addition guard's notice says which it did: `ENFORCING …` or `N/A — <reason>`.
 
 ---
 
@@ -89,7 +91,7 @@ Checked inline at the top of Phase 6 with a single `jq` producing three booleans
 
 ### Inline pre-flight (orchestrator, before dispatching the gates)
 
-Four of these surface again as gate failures. **The last two are covered by no validator at all** and are the pipeline's known static blind spots:
+Most of these surface again as gate failures. The two chain-id rows are the pipeline's known static blind spot: no gate checks their *values*, only Phase 8's live verification does:
 
 | Check | Mechanism | Covered by a gate? |
 |---|---|---|
@@ -97,8 +99,8 @@ Four of these surface again as gate failures. **The last two are covered by no v
 | `name` and `enabled` present at spec-entry level | manual | partly (chain-metadata) |
 | Mainnet `chain-id` `expected_value` from a **live curl**, not a docs decimal | `curl` the mainnet RPC, capture the hex verbatim | value correctness only at Phase 8 |
 | Testnet `chain-id` `expected_value` from a live curl | `curl` the testnet RPC | value correctness only at Phase 8 Step 7 |
-| **Every `hanging_api: true` has an explicit `timeout_ms`** | `jq` selecting `hanging_api == true and timeout_ms == null`; output must be empty | **NO — hand-check only** (`SKILL.md:263`) |
-| **`category.stateful` set only on broadcast / state-modifying methods** | spot-check against chain docs; read methods must be `stateful: 0` or unset | **NO — no validator enforces direction** (`SKILL.md:264`) |
+| **Every `hanging_api: true` has an explicit `timeout_ms`** | `jq` selecting `hanging_api == true and timeout_ms == null`; output must be empty | Yes — `check_hanging_api.sh` rule 2 (`method-schema` gate) |
+| **`category.stateful` set only on broadcast / state-modifying methods** | spot-check against chain docs; read methods must be `stateful: 0` or unset | Yes, against a curated list — `check_stateful.sh` (`method-schema` gate) |
 
 Note on the two chain-id rows: Phase 6 *obtains* the values by curling each network directly. Phase 8 is where the resulting spec verification is *executed through the router* — Step 3.5(c) for mainnet, Step 7 for testnet. Different operations, easily conflated.
 
@@ -106,7 +108,7 @@ Then the archive triplet check (above), then the gates.
 
 ### The 9 gates
 
-Dispatched in a single message, all foreground, no isolation. "9 gates" is a count of subagents, not of checks — parse-directive runs 3 layers, pruning runs 2 scripts, cu-semantic runs 2 layers.
+Dispatched in a single message, all foreground, no isolation. "9 gates" is a count of subagents, not of checks — parse-directive runs 3 layers, pruning runs 2 scripts, method-schema runs 3 scripts, cu-semantic runs 2 layers.
 
 | # | Gate | Model | Backing check | Verdict |
 |---|---|---|---|---|
@@ -118,7 +120,7 @@ Dispatched in a single message, all foreground, no isolation. "9 gates" is a cou
 | 6 | `cu-semantic` | sonnet | Layer 0 mechanical + Layer 1 advisory | PASS / FAIL (Layer 0 only) |
 | 7 | `pruning` | haiku | `check_pruning.sh` + `check_archive_value.sh` | PASS / FAIL |
 | 8 | `enabled` | haiku | watch-list diff | **always PASS** |
-| 9 | `method-schema` | haiku | `check_method_schema.sh` | PASS / FAIL |
+| 9 | `method-schema` | haiku | `check_method_schema.sh` + `check_hanging_api.sh` + `check_stateful.sh` | PASS / FAIL + ADVISORY |
 | 10 | `node-admin-rpcs` | haiku | `check_node_admin_rpcs.sh` | PASS / FAIL |
 
 Every validator prompt ends with "Do NOT modify the candidate spec" — gates observe, the fixer edits.
@@ -134,6 +136,8 @@ Diffs the spec against the ground-truth method list `/tmp/<chain>_methods.txt` w
 - `PRESENT` — in both
 - `MISSING` — in the ground truth, absent from the spec and all imports → **FAIL**, unless justified as `deprecated`, `admin-only`, `platform-specific`, or `empirically absent (-32601 against the chain's public RPC)`
 - `EXTRA IN SPEC` — informational only; chains legitimately add methods beyond what research discovered
+
+`--drift` (update mode's drift checks, `phase1b-update.md` D2) diffs what the spec *serves* against the release-pinned list `/tmp/<chain_index_lower>_source_methods.txt`. A REST api is keyed by its collection's HTTP method and its path with every `{placeholder}` written as `{}` (`POST /context/seed`), so a path the node serves as POST but the spec lists as GET shows as MISSING plus EXTRA. It reads each index expanded the way the router builds it (`served_apis.jq`, which matched smart-router's own expansion row for row over the whole catalog, 52,423 apis in 310 indexes): an api is served when it, its collection and its spec are enabled (`"enabled"` left out is false). So a child's disabled override hides its parent's method, a child's empty collection with `"enabled": false` switches off what a parent serves in it (DOGE over BTC's REST), and `inheritance_apis` copies a disabled template collection's apis into the enabled ones (SOLANA, STRK, AVAX). A wanted key the spec disables is MISSING with `disabled-in:<index>`, and a fourth section, `DISABLED IN SPEC`, lists the rest. Without the flag the output is unchanged.
 
 Missing or empty methods file → immediate FAIL ("api-docs-researcher did not produce ground truth").
 
@@ -172,7 +176,14 @@ The `blocks_in_finalization_proof` rule is a set, not a formula, on purpose: the
 
 #### 4. `verifications` — `check_verifications.sh`
 
-Per `verifications[]` entry: `name` present; `values[]` non-empty; `severity` (which lives on `values[]`, not on the verification) in `{Warning, Fail, Stop}` or absent → defaults to `Fail`.
+Per `verifications[]` entry: `name` present; `values[]` non-empty.
+
+`severity` lives on `values[]`, not on the verification, and is checked on every value. It says what the check's failure costs (MAG-3950): `Fail` takes the url out, `PartialFail` switches off only the add-on or extension the check covers, `Warning` nothing.
+- **Accepted:** `Warning`, `Fail`, `PartialFail`, or absent. Absent takes the default for where the check sits: `Fail` for a basic check (a collection with no `add_on`, a value with no `extension`), `PartialFail` for an add-on or extension check. The PASS row says which.
+- **FAIL:**
+  - `PartialFail` on a basic check: there is no smaller part to switch off, and the router reads it as `Fail`;
+  - any other name, `Stop` included (the router never knew it).
+- **INFO:** an explicit `Fail` on an add-on or extension check. It makes the add-on mandatory: on a router with MAG-3950 its failure takes the url out, not only the add-on. That's legitimate when the add-on is the reason the provider is configured.
 
 Cross-reference: every verification's `parse_directive.function_tag` (other than the literal `VERIFICATION`) must exist in its own collection's `parse_directives[]`. Not found → **FAIL**.
 
@@ -212,19 +223,63 @@ Lists methods that are still `enabled: true` despite research having *explicitly
 
 `RESULT` is **always PASS**. Watch-list rows do **not** feed the fixer — they are printed to the user and carried into Phase 8 as a probe watch-list. See invariant 1.
 
-#### 9. `method-schema` — `check_method_schema.sh`
+#### 9. `method-schema` — `check_method_schema.sh` + `check_hanging_api.sh` + `check_stateful.sh`
 
-Per API: `enabled`, `compute_units`, `block_parsing`, `category` all present; when `block_parsing` exists, `parser_func` and `parser_arg` present and **every `parser_arg` element a string**. Plus: no duplicate API names within a collection.
+**`check_method_schema.sh`** — per API: `enabled`, `compute_units`, `block_parsing`, `category` all present; when `block_parsing` exists, `parser_func` and `parser_arg` present and **every `parser_arg` element a string**. Plus: no duplicate API names within a collection.
+
+**`check_hanging_api.sh`** — the three `category.hanging_api` rules. All three come from the window `GetRelayTimeout` returns (smart-router `protocol/chainlib/common.go:600`). It bounds a caller's `lava-relay-timeout` override with `common.BoundCallerRelayTimeout`; the spec's own inputs are read by `routerRelayTimeout` (`common.go:613`):
+
+```go
+func routerRelayTimeout(chainMessage, averageBlockTime) time.Duration {
+    extraRelayTimeout := 0
+    if IsHangingApi(chainMessage) { extraRelayTimeout = averageBlockTime * 2 }
+    relayTimeAddition := common.GetTimePerCu(GetComputeUnits(chainMessage))
+    if chainMessage.GetApi().TimeoutMs > 0 {
+        relayTimeAddition = time.Millisecond * time.Duration(chainMessage.GetApi().TimeoutMs)
+    }
+    return extraRelayTimeout + relayTimeAddition
+}
+```
+
+1. **`hanging_api` on a `SUBSCRIBE`-tagged API → FAIL.** The subscription path never reads it. `consumer_websocket_manager.go:525` branches on the SUBSCRIBE function tag straight into `StartSubscription`; every `GetRelayTimeout` call site is on the unary path and no subscription manager references it. A subscription's lifetime is its socket's — the WS manager's only timeouts are two hardcoded 10s constants for *unsubscribe* teardown. So over WebSocket, where a subscription is served, `hanging_api`, `compute_units` and `timeout_ms` are dead inputs on a SUBSCRIBE-tagged API. (A SUBSCRIBE call sent over HTTP takes the unary path like any other, but cannot deliver a subscription there.) SUBSCRIBE names are collected **inheritance-aware** (candidate + transitive parents through `imports`), because an L2 importing ETH1 has an empty `parse_directives` array of its own.
+
+2. **`hanging_api: true` with no `timeout_ms` → FAIL.** Automates the rule stated in SKILL.md's Phase 6 pre-flight checklist and `agents/spec-builder.md:59`, which those docs previously flagged as having no validator coverage.
+
+3. **`timeout_ms` below `max(1s, CU × 100ms)` → FAIL.** The 1s is `MinimumTimePerRelayDelay`'s default; a deployment that raises it with `--min-relay-timeout` raises the real budget too, so the check stays conservative there. `timeout_ms` **replaces** the CU term rather than adding to it, so a value under the CU-implied floor *shortens* the relay window relative to setting nothing at all — the opposite of why anyone sets the field. The window decides when the router tries another provider; the attempt budget is separate (`GetTimeoutForProcessing`, 6× `DefaultTimeout` for a hanging API). Caught live on Acala: at CU 1000 the implied base is 100 000 ms, and a reflexive `timeout_ms: 30000` would have cut the window from 124s to 54s (MAG-3389).
+
+Rule 1 short-circuits — a subscription is never judged on its timeout, since neither field is read.
+
+**`check_stateful.sh`** — direction check for `category.stateful`. The flag is a routing instruction, not a label: it maps to `CONSISTENCY_SELECT_ALL_PROVIDERS`, and the router acts on it in four places (`rpcsmartrouter_server.go:1384`, `:4112`, `:4921`, `:6008`) — the call is fanned out to **every** provider and excluded from cross-validation (`ValidateNoStatefulPolicies`, `cross_validation_policy.go:572`, wired at `cross_validation_boot.go:107-119`) and the recovery probe (`recovery_probe.go:112-133`). Both directions fail silently:
+
+| Mistake | Consequence |
+|---|---|
+| `stateful: 0` on a write | the broadcast reaches one provider; no redundancy where it matters most |
+| `stateful: 1` on a read | every call fanned out to all providers, billed accordingly, cross-validation lost |
+
+Unlike `hanging_api` this cannot be settled from the router source — *"does this method change chain state"* is chain knowledge. Nor by vote: before MAG-3389's fixes `author_submitAndWatchExtrinsic` split **10 specs at `0` against 11 at `1`**, `kusama.json` and `polkadot.json` on opposite sides, so a majority rule yielded no answer exactly where one was needed. (All 21 now declare `1`.) Hence three layers of decreasing confidence:
+
+1. **Curated write list → FAIL.** Methods that unambiguously broadcast. Curated rather than voted, so it still fires when the whole catalogue agrees and is wrong.
+2. **Curated read list → FAIL.** Simulation and codec helpers that change nothing. `eth_fillTransaction` is on it by name — SPEC_GUIDE.md and phase3.2 both call it the classic trap, a `*_fill*`/`*_prepare*` helper whose argument shape looks like a transaction.
+3. **Cross-spec consensus → INFO, never FAIL.** Fires when ≥ 90% of the *other* specs declaring a name disagree with the candidate, and at least 4 declare it. Advisory because 24 of 5,539 distinct method names in the catalogue genuinely disagree.
+
+REST entries are keyed `"TYPE /path"` where the verb disambiguates: `GET /cosmos/tx/v1beta1/txs` is a query, `POST` to the same path is BroadcastTx. The verb resolves a name collision — it does **not** classify. Treating POST as "is a write" is precisely the bug that put four read endpoints on the write path in `cosmossdk.json`.
+
+**These two scripts also run again in Phase 10a**, after the fixer. Gate 9 fires in Phase 6, *before* any fix is applied, so a defect the fixer introduces would otherwise ship unguarded — and the fixer is the step most likely to introduce exactly these, since it applies field-level instructions without surrounding context. `check_hanging_api.sh` rule 3 is the clearest case: told only *"a hanging API needs a `timeout_ms`"*, the natural response is a flat `30000`, which on a CU-1000 method shortens the window rather than lengthening it.
+
+Calibration of `check_stateful.sh` over the 140-spec catalogue when it was written: **29 FAIL rows in 16 specs, 11 INFO rows** — every FAIL a genuine defect (the 10 specs with the watch pair at `0`, `babylon`/`kava`/`sei` on `decode/amino`, `monad`/`optimism` on `eth_sendTransaction`, and `cosmossdk`'s four REST reads). Two of the 29 — `monad` and `optimism`'s `eth_sendTransaction` — are `enabled: false`, so they are latent rather than live; the other 27 are on enabled methods. Re-run over 155 specs on 2026-10-07, after #136 and #141 fixed those 27: **2 FAIL rows** (`monad`, `optimism`), still 11 INFO rows; `check_hanging_api.sh` gives 152 FAIL rows in 28 specs, the cleanup below.
+
+**Scope.** Candidate file only, which is how the pipeline uses it. 152 APIs across ~30 established specs (`ethereum`, `cosmossdk`, `tendermint`, `solana`, `kusama` …) predate rule 2 and would fail if it were run over the whole repo; that is a separate cleanup, tracked in MAG-3401, not this gate's job. The same rows would fail an **update** of one of those specs (and an add-testnet or add-collection run), where the candidate *is* the established file: on main, `zcash.json` and `solana.json` carry one `check_hanging_api.sh` FAIL row each, `starknet.json` six, and `monad.json` and `optimism.json` one `check_stateful.sh` row each. So both scripts take `--base <file>`: a FAIL row the base already fails with identical text moves to `=== INFO ===` as `[pre-existing …]`, and only new or changed rows FAIL. Phase 6 and Phase 10a both pass the file on `origin/main` in those modes, and nothing for a new chain. Phase 10a must not use the pre-fix snapshot instead: it is taken after the Phase-6 fixer, so a Phase-6 defect that survived would be excused as pre-existing. Rows name their collection (interface, REST verb, `internal_path`, `add_on`) and are matched by count, so a method that already fails in one collection does not excuse the same method failing in a collection the run added. All five specs above pass against themselves as base. The base is judged in the candidate's directory, by its own `imports`, so an inherited SUBSCRIBE directive resolves the same way for both.
 
 ### Aggregation, severity routing, and the fixer
 
-The orchestrator parses each subagent's last `RESULT:` line. Three gates emit ADVISORY output alongside it:
+The orchestrator parses each subagent's last `RESULT:` line. Four gates emit ADVISORY output alongside it:
 
 | Gate | Advisory output | Feeds the fixer? |
 |---|---|---|
 | `cu-semantic` | Layer 1 out-of-band CU rows | **Yes**, as suggestions — apply only if clearly correct |
 | `enabled` | WATCH-LIST rows | **No** — never auto-disable |
 | `pruning` | `INFO: retention unknown` | No — treated as PASS, printed to user |
+| `method-schema` | `check_stateful.sh` consensus rows | No — treated as PASS, printed to user; verify against the chain's docs before acting |
 
 **All 9 PASS** → one-line summary, proceed to Phase 7.
 
@@ -271,7 +326,7 @@ Outputs a **keyed candidate list** (`{network, interface, kind, addon_name, url,
 
 ## Phase 8 — Smart-router boot + multi-node method probe
 
-The heart of the pipeline's live testing. Boots the candidate spec inside `ghcr.io/magma-devs/smart-router:main` with `--use-static-spec` and relays to the chain's public RPC upstreams. **No lava node, no gov proposal, no provider/consumer `screen` sessions** — a boot is seconds to a minute.
+The heart of the pipeline's live testing. Boots the candidate spec inside `ghcr.io/magma-devs/smart-router:main` with `--use-static-spec` and `--enable-fork-detection`, and relays to the chain's public RPC upstreams. **No lava node, no gov proposal, no provider/consumer `screen` sessions** — a boot is seconds to a minute.
 
 Delegated entirely to one subagent. The orchestrator does not run docker, write the config, or probe — and explicitly must not debug boot failures by reading smart-router source, which is called out as "the single most expensive mistake in this phase" (`SKILL.md:440`).
 
@@ -286,7 +341,7 @@ Runs **before** boot, hitting each upstream **directly** (the router isn't up ye
 
 Result per pair: `SUPPORTED` / `UNSUPPORTED (code)` / `INCONCLUSIVE (timeout)`.
 
-Only *supported* addons are written into the upstream's `addons:` config list. Adding an unsupported one would make its startup verification (severity `Fail`) exclude that provider from serving **everything**. An addon supported by zero upstreams → `NOT_TESTABLE`, left out of the config, carried to the report with per-upstream evidence.
+Only *supported* addons are written into the upstream's `addons:` config list. Adding an unsupported one tests nothing of it: where the spec checks that add-on with no `severity`, the router switches it off on that url (`PartialFail`); where its only check is `Warning`, or it has none, the router keeps routing it there and its methods fail. A spec `Fail` on that check, or a `standalone-addons` url whose only add-on fails, takes the url out. An addon supported by zero upstreams → `NOT_TESTABLE`, left out of the config, carried to the report with per-upstream evidence.
 
 ### Step 3 — Boot readiness *is* a spec test
 
@@ -311,13 +366,15 @@ The authoritative test of the parse directives — stronger than Phase 6's offli
 | `PARSE_BLOCKNUM` | the `*_latest_block` gauge is `0`/absent, **or** a `PARSE_SIG` line names the `GET_BLOCKNUM` path | gauge > 0 (metric) **or** a `Chain Tracker Updated block hashes` line (log) | `NOT_EXERCISED` |
 | `PARSE_BLOCK_BY_NUM` | `fetch_block_fails > 0` with `success == 0`, **or** a `ParseBlockHashFromReplyAndDecode` / `expected parsed hashes length` line | `fetch_block_success > 0` (metric) **or** ≥1 tracker hash-read line (log) | `NOT_EXERCISED` |
 
-The metric-OR-log design is deliberate: `fetch_block_*` is currently **never emitted** by the router (`RecordBlockFetch` is only ever called with `isLatest=true`), so `PARSE_BLOCK_BY_NUM: OK` comes from the log today and would simply gain a second source if the router later wires the metric.
+`GET_BLOCK_BY_NUM` runs at all only because Phase 8 boots the router with `--enable-fork-detection`. smart-router has kept block-hash polling off by default since v1.4.0. Without the flag this check can only say `NOT_EXERCISED`, as runs between that release and this change did.
+
+The metric-OR-log design is deliberate: with `--enable-fork-detection` the router counts each block-by-number fetch in `rpc_endpoint_fetch_block_{success,fails}` and logs each hash it reads, so `PARSE_BLOCK_BY_NUM` has two sources on `:main`; an older image has only the log (`:latest`, v1.7.6 on 2026-12-14, logs the hash reads but has no such counter). Without the flag neither appears, which is why runs before it read `NOT_EXERCISED`. Phase 10b boots with the flag too, so its re-check of the directive compares like with like.
 
 Metric names are matched **prefix-agnostically** — smart-router v1.0.4 (PR #138) dropped the `lava_` prefix, renaming `lava_rpcsmartrouter_latest_block` → `smartrouter_latest_block` and `lava_rpc_endpoint_*` → `rpc_endpoint_*`. The grep's `(lava_)?` and `(rpcsmartrouter|smartrouter)` alternations match both so the check never silently falls through to the log-only path because of the rename.
 
 A few `fetch_latest_fails` alongside a healthy `latest_block` is transient endpoint noise, not a defect.
 
-**Slot-based chains (Solana, Beacon):** `GET_BLOCK_BY_NUM` returns 404/not-found whenever the tracker walks onto an empty slot (~1% of slots). With a *single* upstream, retries there can drive that provider below the routing threshold and produce "No pairings available" — a deployment artifact, **not** a directive defect. If the tracker read *any* by-number hash before the empty slot, `PARSE_BLOCK_BY_NUM` is **OK** and the degradation is reported as a `SINGLE_UPSTREAM` note. A genuine FAIL fires on non-empty slots too. Do **not** rewrite the `%d` template to `finalized`/`latest` — that breaks the per-slot walk.
+**Slot-based chains (Solana, Beacon):** `GET_BLOCK_BY_NUM` returns 404/not-found whenever the tracker walks onto an empty slot (~1% of slots), and Solana answers -32004 "Block not available for slot" for a slot at the tip the node has not finished. With a *single* upstream, retries there can drive that provider below the routing threshold and produce "No pairings available" — a deployment artifact, **not** a directive defect. If the tracker read *any* by-number hash before the empty slot, `PARSE_BLOCK_BY_NUM` is **OK** and the degradation is reported as a `SINGLE_UPSTREAM` note. A genuine FAIL fires on non-empty slots too. Do **not** rewrite the `%d` template to `finalized`/`latest` — that breaks the per-slot walk.
 
 **(b) Parse-signature log grep.** These come from `endpoint_chain_fetcher.go` / `parser.go` and are mostly **DEBUG level**, which is why the router is booted with `--log-level debug` — the Step 4.5 warn/error scan can never see them:
 
@@ -340,6 +397,8 @@ Interpretation matters: `blockParsing - rpcInput is error` means the *upstream* 
 | Fails on **some** providers | **PARTIAL** | No — upstream capability (e.g. a pruned node failing `pruning`'s `latest_distance`). Record which upstream was excluded; later probes only exercise the survivors |
 | `Bad verification definition` | **FAIL** | Yes, always — the verification references a `function_tag` with no matching `parse_directives` entry |
 | Appears in neither success nor failure lines | **NOT_EXERCISED** | Only legitimate when no upstream supports the gating addon — cross-check the Step 1c matrix |
+
+**(d) What the tracker's calls cost.** The tracker sends `GET_BLOCKNUM` to every upstream every `average_block_time / 2`, traffic or not, and `GET_BLOCK_BY_NUM` for new blocks when fork detection is on. A directive can parse correctly and still pull megabytes a call (stellar-rpc's `getLatestLedger`, 1.5 to 2.6 MB on mainnet since v25). Each template is sent three times through the router and the largest reply size recorded, since a reply that carries the block's own data changes size with every block (`getLatestLedger`: 0.86 MB once, 1.9 MB a minute later). `GET_BLOCK_BY_NUM` takes recent blocks in its placeholder's own format (`%d` decimal, `%x` hex). Over 1 MiB is `OVER`: at the poll rate that is gigabytes a day per upstream. The tracker still reads a height from such a reply (smart-router's 1 MiB `maxJSONRPCResponseSizeForBlockExtraction` cap is for replies to client requests), so nothing else flags it. `OVER` is a review finding, never a FAIL and never an automatic fix. JSON-RPC and REST only.
 
 `PARSE_BLOCKNUM: FAIL` is "a spec defect of the highest order" — the router cannot track the chain. The run still continues to Step 4 so the report is complete, but `PARSE: FAIL` must surface.
 
@@ -389,7 +448,7 @@ Boot + Step 3.5 only — **no method probe**. Separate container on ports `3460:
 
 This exists because the testnet entry thin-inherits mainnet, and its overrides — above all the testnet `chain-id` `expected_value`, often set by convention rather than live-verified — are exercised by **nothing else in the pipeline**. Skipped only when no testnet index or node URL was supplied, or when the spec has subscriptions and no testnet ws URL exists (don't boot a doomed config).
 
-`TESTNET_VERIFY: FAIL` is a spec defect of the same severity as a mainnet `VERIFY: FAIL` → CRITICAL into Phases 9 and 10. `SKIPPED` means the testnet entry shipped with no live verification at all — surfaced prominently in the PR body and Phase 12 checklist.
+`TESTNET_VERIFY: FAIL` is a spec defect of the same severity as a mainnet `VERIFY: FAIL` → CRITICAL into Phases 9 and 10. `SKIPPED` on a file that ships a testnet entry means that entry shipped with no live verification at all — surfaced prominently in the PR body and Phase 12 checklist. On a mainnet-only file (a chain with no public testnet) there is no testnet entry to verify, and `SKIPPED` is the expected result, not a finding.
 
 ### Step 8 — Empirical block time
 
@@ -404,7 +463,7 @@ The subagent does not edit the spec; the orchestrator decides the fix.
 
 ### What Phase 8 returns
 
-`PARSE:` · `VERIFY:` · `ADDONS: <n> tested-ok / <n> failed / <n> not-testable` + table · `PASS/FAIL/SKIP/WARN/TIMEOUT/LOG_WARN` counts · FAIL/TIMEOUT method names · `TESTNET_VERIFY:` · `BLOCK_TIME:` · teardown status · path to `docs/<chain>/METHOD_PROBE_REPORT.md`. The full report is **not** echoed back — the orchestrator reads it from disk if it needs detail.
+`PARSE:` · `VERIFY:` · `ADDONS: <n> tested-ok / <n> failed / <n> not-testable` + table · `PASS/FAIL/SKIP/WARN/TIMEOUT/LOG_WARN` counts · FAIL/TIMEOUT method names · `TESTNET_VERIFY:` · `BLOCK_TIME:` · teardown status · `DIRECTIVE_SIZE:` per interface (`OVER` above 1 MiB) · path to `docs/<chain>/METHOD_PROBE_REPORT.md`. The full report is **not** echoed back — the orchestrator reads it from disk if it needs detail.
 
 ---
 
@@ -414,7 +473,7 @@ Three fresh subagents, each running `/review-spec` on the candidate, `sonnet` by
 
 **No worktree isolation.** `git worktree add` checks out HEAD, and this skill never commits — a reviewer in a worktree would review the previously-committed (stale) spec and emit phantom CRITICALs with line references outside the real file. Anchoring isolation comes from fresh subagent context alone.
 
-Each reviewer first reads `docs/<chain>/METHOD_PROBE_REPORT.md` and folds the probe findings (especially FAIL and WARN) into its review, then runs the 9-phase `/review-spec` audit:
+Each reviewer first reads `docs/<chain>/METHOD_PROBE_REPORT.md` and folds the probe findings (especially FAIL and WARN) into its review, then runs the 10-phase `/review-spec` audit:
 
 | # | `/review-spec` phase | Checks |
 |---|---|---|
@@ -427,6 +486,7 @@ Each reviewer first reads `docs/<chain>/METHOD_PROBE_REPORT.md` and folds the pr
 | 7 | Collection inheritance | child-overrides-parent semantics; **empty `headers: []` / `verifications: []` / `extensions: []` in a child OVERRIDE the parent's values** — a common bug source |
 | 8 | Headers | REST auth headers with `pass_send`; content-type overrides that don't break sibling endpoints |
 | 9 | Live testing | only if a credentials path was passed |
+| 10 | Error rows | on every review: smart-router's `cmd/specvalidate`, run over the repo root plus the candidate (each finding on the candidate or a spec importing it is CRITICAL; a run that couldn't happen is named in the report). Only if the spec or its base on `origin/main` carries an `errors` section: each added or edited row's pinned official source (node software or protocol spec, never a vendor) and a reply per matcher; product's approval for any `write` or `write_rows` change, removals included; no production evidence in public |
 
 Rules corpus: `.claude/skills/review-spec/SPEC_GUIDE.md` (2226 lines), which each reviewer full-reads to a sentinel before starting.
 
@@ -460,7 +520,7 @@ Re-boots the router against the **fixed** spec and re-probes a deterministic min
 
 The prompt explicitly forbids reasoning about whether the Phase 10 change was "purely a CU update" or "small enough to skip re-booting" — **always re-boot and re-probe**.
 
-**Step 1.5** repeats Phase 8 Step 3.5 in full (parse directives + verification scan) against the fixed spec.
+**Step 1.5** repeats Phase 8 Step 3.5 in full (parse directives + verification scan) against the fixed spec. It boots with `--enable-fork-detection` as Phase 8 does (`:latest` has the flag), so a fix that breaks `GET_BLOCK_BY_NUM` shows as a regression rather than `NOT_EXERCISED`.
 
 **Step 2 — the fixed 7-item probe set**, in order:
 
@@ -519,8 +579,8 @@ Phase 12 prints a checklist annotated `✓` verified / `~` partial / `☐` user-
 | Network params match the formulas | Phase 6 gate 3 + Phase 4 calc table |
 | Parse directives executed by a live router | Phase 8 Step 3.5; re-checked at Phase 10b |
 | Verifications pass on live nodes | Phase 6 chain-id curl + Phase 8 boot-window scan |
-| Chain IDs verified for mainnet **and** testnet | Phase 6 dual curl + Phase 8 Steps 3.5 and 7 |
-| Mainnet + testnet entries complete, testnet inherits correctly | Phase 7 write + Phase 11 reviewer |
+| Chain IDs verified for mainnet, and for the testnet when one ships | Phase 4 testnet decision + Phase 6 curl + Phase 8 Steps 3.5 and 7 |
+| Mainnet entry complete; the testnet entry, when the chain has a public testnet, inherits correctly | Phase 7 write + Phase 11 reviewer |
 
 ### Partially verified
 
@@ -586,11 +646,11 @@ for t in .claude/skills/create-spec/scripts/test_*.sh; do
 done
 ```
 
-> **The suite requires bash ≥ 4.** Stock macOS `/bin/bash` is 3.2 and fails 5 of the 12 for reasons that have nothing to do with awk: `declare -A` in `compare_spec_methods.sh`, `compare_spec_directives.sh`, and `check_directive_presence.sh`, and the empty-array `"${arr[@]}"`-under-`set -u` expansion in `check_extensions.sh` and `check_method_schema.sh`. Run under Homebrew bash (or any bash ≥ 4.4) before concluding anything is broken. `check_disabled_count.sh` and `check_node_admin_rpcs.sh` are the exceptions — both are deliberately bash-3.2-clean (rows read through `while read` rather than `mapfile`; baseline membership matched with `grep -Fxq` against a temp file rather than a `declare -A` map), because they are the guards a reviewer runs by hand against a PR rather than inside a phase.
+> **The suite requires bash ≥ 4.** Stock macOS `/bin/bash` is 3.2 and fails 7 of the 20 for reasons that have nothing to do with awk: `declare -A` in `compare_spec_methods.sh`, `compare_spec_directives.sh`, `check_directive_presence.sh`, `check_hanging_api.sh` and `check_stateful.sh`, and the empty-array `"${arr[@]}"`-under-`set -u` expansion in `check_extensions.sh` and `check_method_schema.sh`. Run under Homebrew bash (or any bash ≥ 4.4) before concluding anything is broken. `check_disabled_count.sh`, `check_node_admin_rpcs.sh` and `check_chain_identity.sh` are the exceptions — all three are deliberately bash-3.2-clean (rows read through `while read` rather than `mapfile`; baseline membership matched with `grep -Fxq` against a temp file rather than a `declare -A` map), because they are the guards a reviewer runs by hand against a PR rather than inside a phase.
 
 ### Suite status
 
-All 12 pass, verified 2026-08-04 on darwin under both BSD awk (`version 20200816`) and GNU Awk 5.4.0.
+All 20 pass, verified 2026-10-14 on darwin under both BSD awk (`version 20200816`) and GNU Awk 5.4.0. `test_check_apis_kept.sh` came later; it passes under bash 3.2 and 5 (2026-12-07).
 
 | Test | Covers |
 |---|---|
@@ -598,16 +658,23 @@ All 12 pass, verified 2026-08-04 on darwin under both BSD awk (`version 20200816
 | `test_check_verifications.sh` | `check_verifications.sh` |
 | `test_check_extensions.sh` | `check_extensions.sh` |
 | `test_check_method_schema.sh` | `check_method_schema.sh` |
+| `test_check_hanging_api.sh` | `check_hanging_api.sh` |
+| `test_check_stateful.sh` | `check_stateful.sh` |
 | `test_check_node_admin_rpcs.sh` | `check_node_admin_rpcs.sh` |
 | `test_check_pruning.sh` | `check_pruning.sh` |
 | `test_check_archive_value.sh` | `check_archive_value.sh` |
 | `test_check_directive_presence.sh` | `check_directive_presence.sh` |
 | `test_check_unused_fields.sh` | `check_unused_fields.sh` |
+| `test_check_apis_kept.sh` | `check_apis_kept.sh` (both modes; the `--fix-pass` cases run in a throwaway git repo) |
 | `test_check_preservation.sh` | `check_preservation.sh` |
-| `test_compare_spec_methods.sh` | `compare_spec_methods.sh` |
+| `test_compare_spec_methods.sh` | `compare_spec_methods.sh` + `served_apis.jq`, both modes (`--drift`: HTTP method + path keys, the expanded spec: disabled overrides and collections, `inheritance_apis`, two parents) |
 | `test_compare_spec_directives.sh` | `compare_spec_directives.sh` |
 | `test_run_stats.sh` | `run_stats.sh` |
 | `test_check_disabled_count.sh` | `check_disabled_count.sh` |
+| `test_check_internal_paths.sh` | `check_internal_paths.sh` |
+| `test_check_collection_addition.sh` | `check_collection_addition.sh` |
+| `test_check_update_diff.sh` | `check_update_diff.sh`, incl. `disabled-add-evidence` (an api added disabled, or with no `enabled`, needs a URL) |
+| `test_check_chain_identity.sh` | `check_chain_identity.sh` + `chain_identity.jq` (expansion pinned to a router-generated golden) |
 
 ### Fixed: two macOS portability defects (2026-08-04)
 

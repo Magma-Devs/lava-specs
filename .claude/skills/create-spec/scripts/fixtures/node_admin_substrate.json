@@ -1,0 +1,63 @@
+{
+  "proposal": {
+    "specs": [
+      {
+        "index": "SUBCHAIN",
+        "api_collections": [
+          {
+            "collection_data": {"api_interface": "jsonrpc", "add_on": ""},
+            "apis": [
+              {
+                "name": "author_submitExtrinsic",
+                "enabled": true,
+                "compute_units": 10,
+                "block_parsing": {"parser_func": "EMPTY", "parser_arg": [""]},
+                "category": {"deterministic": false, "stateful": 1}
+              },
+              {
+                "name": "author_insertKey",
+                "enabled": true,
+                "compute_units": 10,
+                "block_parsing": {"parser_func": "EMPTY", "parser_arg": [""]},
+                "category": {"deterministic": false, "stateful": 1}
+              },
+              {
+                "name": "author_removeExtrinsic",
+                "enabled": true,
+                "compute_units": 10,
+                "block_parsing": {"parser_func": "EMPTY", "parser_arg": [""]},
+                "category": {"deterministic": false, "stateful": 0}
+              },
+              {
+                "name": "offchain_localStorageClear",
+                "enabled": false,
+                "compute_units": 10,
+                "block_parsing": {"parser_func": "EMPTY", "parser_arg": [""]},
+                "category": {"deterministic": false, "stateful": 1}
+              },
+              {
+                "name": "system_peers",
+                "enabled": true,
+                "compute_units": 10,
+                "block_parsing": {"parser_func": "EMPTY", "parser_arg": [""]},
+                "category": {"deterministic": false, "stateful": 0}
+              }
+            ]
+          },
+          {
+            "collection_data": {"api_interface": "jsonrpc", "add_on": "unsafe"},
+            "apis": [
+              {
+                "name": "author_rotateKeysWithOwner",
+                "enabled": true,
+                "compute_units": 10,
+                "block_parsing": {"parser_func": "EMPTY", "parser_arg": [""]},
+                "category": {"deterministic": false, "stateful": 1}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
