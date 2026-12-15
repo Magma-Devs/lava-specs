@@ -28,7 +28,7 @@ DNS lookups are NOT node traffic — `getent hosts <candidates>` is allowed and 
    **Family pre-flight** — known family-wide spec defects; check BEFORE boot #1, fix per-chain (never the base spec):
    - **cosmos w/ grpc — NOT a defect:** a chain's grpc collection may inherit COSMOSSDK's `GET_BLOCKNUM`, whose `function_template` is empty. Since router v1.2.0 the tracker sends `{}` for an empty grpc template (smart-router `blockNumRequestBody` in `protocol/endpointstate/endpoint_poller.go`), so the chain boots and tracks on both nets. Don't add a `"{}"` override and don't report its absence; the `"{}"` overrides some Cosmos specs carry send the same request. An empty template still fails boot with `GET_BLOCKNUM missing function template` on any other interface, and `GET_BLOCK_BY_NUM` needs one on every interface. Check (the chain's own directives; the base specs' are filled):
      ```bash
-     jq -c '.proposal.specs[] | .index as $i | .api_collections[] | .collection_data.api_interface as $a
+     jq -c '.proposal.specs[] | .index as $i | .api_collections[]? | .collection_data.api_interface as $a
             | .parse_directives[]? | select((.function_template // "") == "")
             | select(.function_tag=="GET_BLOCK_BY_NUM" or (.function_tag=="GET_BLOCKNUM" and $a!="grpc"))
             | {index: $i, interface: $a, tag: .function_tag}' <chain>.json  # any output = defect
