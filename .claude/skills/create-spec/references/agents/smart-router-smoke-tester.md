@@ -47,8 +47,10 @@ $DOCKER run -d --name sr_<chain> \
   -v "$SPECS_DIR":/smart-router/specs:ro \
   -v /tmp/sr_<chain>.yml:/smart-router/sr.yml:ro \
   "$IMAGE" \
-  sr.yml --use-static-spec specs/ --log-level debug --log-format json
+  sr.yml --use-static-spec specs/ --log-level debug --log-format json --enable-fork-detection
 ```
+
+`--enable-fork-detection` is Phase 8 Step 2's flag, for the same reason: it is the only thing that sends the spec's `GET_BLOCK_BY_NUM`. Without it Step 1.5 can only say `PARSE_BLOCK_BY_NUM: NOT_EXERCISED`, so a Phase 10 fix that breaks that directive would pass this regression check after Phase 8 reported it OK.
 
 Run the readiness check from Phase 8 Step 3 (poll the listener; fail fast on `panic|fatal|failed to load any specs|spec not found for chainId|all static providers failed verification|cannot serve endpoint` — per-provider `failed verification on provider startup` lines are NOT fatal; they are classified in Step 1.5). Re-use the SAME Phase-8 config — if the chain has subscriptions, it must still carry a `ws`/`wss` upstream in every `direct-rpc` block, or the router excludes all providers and refuses to serve.
 
@@ -67,8 +69,8 @@ sleep 30
 # `:latest` image; Phase 8's smart-router-tester runs `:main`, so the prefix-agnostic
 # grep is what keeps both phases' metric reads working regardless of which tag emits which.)
 curl -s http://localhost:7779/metrics | grep -E '^(lava_)?(rpc_endpoint_(latest_block|fetch_latest_(fails|success)|fetch_block_(fails|success))|(rpcsmartrouter|smartrouter)_latest_block)'
-# Source 2 — tracker hash-read log lines (where GET_BLOCK_BY_NUM is actually executed; the fetch_block_*
-# metric is currently never emitted by the router, so this log is GET_BLOCK_BY_NUM's primary positive signal)
+# Source 2 — tracker hash-read log lines (where GET_BLOCK_BY_NUM is actually executed). On :latest this log is
+# the only source: that image predates the hook that counts these fetches in fetch_block_* (v1.7.6 has none).
 $DOCKER logs sr_<chain> 2>&1 | grep -cE 'Chain Tracker Updated block hashes|Chain Tracker read a block Hash'
 
 PARSE_SIG='failed to parse response|failed formatResponseForParsing|failed ParseBlockHashFromReplyAndDecode|failed CraftChainMessage|Failed parsing default value|blockParsing - |expected parsed hashes length|tried decoding a hex response|failed to parse generic parser path|failed to unmarshal result'
@@ -77,7 +79,7 @@ $DOCKER logs sr_<chain> 2>&1 | grep -E "$PARSE_SIG" | head -20
 
 Verdict (same rules as Phase 8 Step 3.5) — **fail-precedence, metric OR log** per directive (a failure from either source beats a positive):
 - **PARSE_BLOCKNUM:** FAIL if the `*_latest_block` gauge (`smartrouter_latest_block`, or legacy `lava_rpcsmartrouter_latest_block`) is 0/absent OR a `GET_BLOCKNUM` `PARSE_SIG` line; else OK if that gauge > 0 OR a `Chain Tracker Updated block hashes` log line; else NOT_EXERCISED.
-- **PARSE_BLOCK_BY_NUM:** FAIL if (`fetch_block_fails` > 0 with `..._success` == 0) OR a `ParseBlockHashFromReplyAndDecode`/`expected parsed hashes length` line; else OK if `fetch_block_success` > 0 OR a `Chain Tracker Updated block hashes`/`read a block Hash` line (the `fetch_block_*` metric is dead in the current router, so the log is the primary signal); else NOT_EXERCISED.
+- **PARSE_BLOCK_BY_NUM:** FAIL if (`fetch_block_fails` > 0 with `..._success` == 0) OR a `ParseBlockHashFromReplyAndDecode`/`expected parsed hashes length` line; else OK if `fetch_block_success` > 0 OR a `Chain Tracker Updated block hashes`/`read a block Hash` line (`fetch_block_*` counts these fetches only on images newer than `:latest` v1.7.6, so here the log is the signal); else NOT_EXERCISED.
 
 Parse-signature lines are the diagnosis (`blockParsing - rpcInput is error` = upstream issue, not directive defect); a failure from either source wins over a positive.
 

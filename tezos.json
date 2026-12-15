@@ -10,6 +10,24 @@
         "average_block_time": 6000,
         "allowed_block_lag_for_qos_sync": 2,
         "imports": [],
+        "errors": {
+          "schema_version": 1,
+          "rows": [
+            {
+              "id": "tezos.invalid_signature",
+              "interface": "rest",
+              "methods": [
+                "POST /injection/operation"
+              ],
+              "scope": "write",
+              "contains": "The operation signature is invalid",
+              "error": "CHAIN_INVALID_SIGNATURE",
+              "write": "refused_it",
+              "source": "https://github.com/tezos/tezos-mirror/blob/39d08eeeb69828966bfa4eba86d7c9aa6bf759a6/src/proto_026_PtUSHuai/lib_protocol/operation_repr.ml#L2063-L2074",
+              "note": "Octez refuses the injection with HTTP 500 and a list of errors. The prevalidator wraps the protocol's refusal in a generic failure of kind temporary, its text 'Error while validating injected operation' followed by the protocol error's own text, so the row reads the body's text (src/lib_shell/prevalidator.ml at the same commit)."
+            }
+          ]
+        },
         "api_collections": [
           {
             "enabled": true,
@@ -955,7 +973,7 @@
                   "parser_func": "DEFAULT"
                 },
                 "compute_units": 20,
-                "enabled": true,
+                "enabled": false,
                 "category": {
                   "deterministic": true,
                   "stateful": 0
@@ -1735,7 +1753,7 @@
                   "parser_func": "DEFAULT"
                 },
                 "compute_units": 20,
-                "enabled": true,
+                "enabled": false,
                 "category": {
                   "deterministic": true,
                   "stateful": 0
@@ -1990,7 +2008,7 @@
                   "parser_func": "DEFAULT"
                 },
                 "compute_units": 10,
-                "enabled": true,
+                "enabled": false,
                 "category": {
                   "deterministic": true,
                   "stateful": 0
@@ -2911,6 +2929,96 @@
                   "deterministic": true,
                   "stateful": 0
                 }
+              },
+              {
+                "name": "/chains/main/blocks/{block_id}/context/dal/past_parameters/{block_level}",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/chains/main/blocks/{block_id}/context/smart_rollups/all/signals",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/chains/main/blocks/{block_id}/context/cache/contracts/all",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/chains/main/blocks/{block_id}/context/cache/contracts/size",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/chains/main/blocks/{block_id}/context/cache/contracts/size_limit",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/chains/main/blocks/{block_id}/context/destination/{destination_id}/index",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
               }
             ]
           },
@@ -3422,6 +3530,51 @@
                   "parser_func": "DEFAULT"
                 },
                 "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/chains/main/blocks/{block_id}/context/seed",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/chains/main/blocks/{block_id}/context/contracts/{contract_id}/storage/normalized",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/chains/main/blocks/{block_id}/context/big_maps/{big_map_id}/{script_expr}/normalized",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
                 "enabled": true,
                 "category": {
                   "deterministic": true,

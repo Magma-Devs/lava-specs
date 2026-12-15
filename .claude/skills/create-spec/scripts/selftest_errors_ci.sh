@@ -15,6 +15,10 @@
 #   - unchanged: check_specvalidate.sh and check_write_lock.sh pass;
 #   - a row that names a chain's own verdict with no class, cloned into a spec with such rows:
 #     check_specvalidate.sh fails with 4.1/class;
+#   - every row source of that spec moved to a fork: check_specvalidate.sh fails on rule
+#     4.4/source, and with --not-newest (a release older than the newest) only notes it. The case
+#     pins the rule's id: a release that renames it fails here, and NEWEST_ONLY in
+#     check_specvalidate.sh takes the new id;
 #   - ETH1's eth_sendRawTransaction at stateful 0: check_write_lock.sh fails on ETH1 and on the
 #     spec that imports it;
 #   - ETH1's eth_sendRawTransaction deleted: check_write_lock.sh fails on ETH1;
@@ -104,6 +108,17 @@ if expect "a row naming its own verdict with no class: the validator fails" 1 \
     bash "$HERE/check_specvalidate.sh" "$BIN/specvalidate" "$T/noclass" "$T/affected.txt" "$T/base"; then
   # The finding names the row the mutation added, whatever the rule's id in this release.
   grep -q "^FAIL|$sidx|[^|]*\.selftest_no_class|" "$T/out" || { echo "SELFTEST FAIL: no finding on the row without a class"; cat "$T/out"; failed=1; }
+fi
+
+mutate fork "$sfile" "(.proposal.specs[] | select(.index == \"$sidx\") | .errors.rows[] | select(.source != null) | .source) |=
+  sub(\"^https://github.com/[^/]+/\"; \"https://github.com/selftest-fork/\")"
+if expect "every row source on a fork: the validator fails on 4.4/source" 1 \
+    bash "$HERE/check_specvalidate.sh" "$BIN/specvalidate" "$T/fork" "$T/affected.txt" "$T/base"; then
+  grep -q "^FAIL|$sidx|[^|]*|4.4/source|" "$T/out" || { echo "SELFTEST FAIL: no 4.4/source finding on a source on a fork"; cat "$T/out"; failed=1; }
+fi
+if expect "the same, as a release older than the newest: the validator only notes it" 0 \
+    bash "$HERE/check_specvalidate.sh" --not-newest "$BIN/specvalidate" "$T/fork" "$T/affected.txt" "$T/base"; then
+  grep -q "^NOTE|$sidx|[^|]*|4.4/source|" "$T/out" || { echo "SELFTEST FAIL: no 4.4/source note"; cat "$T/out"; failed=1; }
 fi
 
 mutate stateful0 "$efile" '(.proposal.specs[] | select(.index == "ETH1") | .api_collections[]?.apis[]? | select(.name == "eth_sendRawTransaction") | .category.stateful) = 0'
