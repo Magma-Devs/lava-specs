@@ -21,7 +21,399 @@
                             "type": "POST",
                             "add_on": ""
                         },
-                        "apis": [],
+                        "apis": [
+                            {
+                                "name": "eth_getRawTransactionByHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getRawTransactionByBlockHashAndIndex",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getRawTransactionByBlockNumberAndIndex",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getFinalizedHeader",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getFinalizedBlock",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_newFinalizedHeaderFilter",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getBlobSidecars",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getBlobSidecarByTxHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getTransactionsByBlockNumber",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getTransactionDataAndReceipt",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getTransactionReceiptsByBlockNumber",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getBlockMevInfo",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_pendingTransactions",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_callMany",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1",
+                                        "blockNumber"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "compute_units": 40,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getCAS20TokenInfoBatch",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "txpool_content",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 5000,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "txpool_contentFrom",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "txpool_status",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "txpool_inspect",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "parlia_getSnapshot",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "parlia_getSnapshotAtHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "parlia_getValidators",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "parlia_getValidatorsAtHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "parlia_getJustifiedNumber",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "parlia_getFinalizedNumber",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_capabilities",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
                         "headers": [],
                         "inheritance_apis": [],
                         "parse_directives": [],
@@ -65,7 +457,53 @@
                             "type": "POST",
                             "add_on": "debug"
                         },
-                        "apis": [],
+                        "apis": [
+                            {
+                                "name": "debug_accountRange",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_getModifiedAccountsByNumber",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_getModifiedAccountsByHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
                         "headers": [],
                         "inheritance_apis": [],
                         "parse_directives": [],
@@ -125,7 +563,257 @@
                             }
                         ]
                     }
-                ]
+                ],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "bsc.blacklisted_sender_or_recipient",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendTransaction"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "sender or to in black list",
+                            "error": "CHAIN_EVM_BLACKLISTED_ADDRESS",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/txpool/legacypool/legacypool.go#L561-L564",
+                            "note": "BSC's hardcoded NanoBlackList (core/types/blacklist.go, the 2021 Nano/IAVL-proof exploit addresses): every pool (legacypool.go L561-564 and L587-591, blobpool.go L1247-1250) refuses a tx whose sender or `to` is one of the three listed addresses, on every BSC node, every version checked (v1.5.19-v1.8.2). Defined by txpool.ErrInBlackList, https://github.com/bnb-chain/bsc/blob/v1.8.2/core/txpool/errors.go#L78-L79."
+                        },
+                        {
+                            "id": "bsc.blacklisted_address_execution",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas"
+                            ],
+                            "code": -32000,
+                            "contains": "block blacklist account",
+                            "error": "CHAIN_EVM_BLACKLISTED_ADDRESS",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/state_transition.go#L564-L569",
+                            "note": "The same NanoBlackList enforced again in TransitionDb (active since the Nano fork) and in EIP-7702 authorization processing (state_transition.go#L746-L747): a call or gas estimate from or to one of the three addresses is refused the same way on every node. A real eth_sendRawTransaction never reaches this path, since the pool rejects it first (the sibling row above)."
+                        },
+                        {
+                            "id": "bsc.finality_validator_num_out_of_range",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_getFinalizedHeader",
+                                "eth_getFinalizedBlock"
+                            ],
+                            "code": -32000,
+                            "regex": "neither within the range \\[1,\\d+\\] nor the range \\[-3,-1\\]",
+                            "error": "CHAIN_EVM_INVALID_FINALITY_PARAM",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/internal/ethapi/api.go#L609",
+                            "note": "BSC's fast-finality API (eth namespace, internal/ethapi/backend.go, BEP-126/131): verifiedValidatorNum must be in [1, len(currentValidators)] or one of -1/-2/-3; any other value is refused identically on every node since it is a bare arithmetic bound, not a per-node difference. The leading '%d neither...' text also carries the caller's own out-of-range number, so only the 'neither within the range...' tail is matched. Stable from v1.7.8 through v1.8.2 (same source line)."
+                        },
+                        {
+                            "id": "bsc.block_override_prevrandao_remainder",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas",
+                                "debug_traceCall",
+                                "eth_simulateV1"
+                            ],
+                            "code": -32000,
+                            "contains": "must be less than 1000, got",
+                            "error": "CHAIN_EVM_BLOCK_OVERRIDE_INVALID",
+                            "class": "C2",
+                            "reason": "over_limit",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/internal/ethapi/override/bsc.go#L18-L22",
+                            "note": "New in v1.8.x for BEP-706/Jenner (mainnet-active since 2026-12-08): when blockOverrides.prevRandao is supplied on BSC, its value is read as a millisecond remainder and must be < 1000 (MaxBSCMilliRemainder); any other value is refused by every node, even before Jenner activates (CHANGELOG.md v1.8.2, 'BEP-706 RPC change'). Absent before v1.8.1 (no override.BSCMilliRemainder in v1.7.8)."
+                        },
+                        {
+                            "id": "bsc.mev_invalid_bid_param",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "mev_sendBid",
+                                "mev_sendBidBlock"
+                            ],
+                            "scope": "write",
+                            "code": -38001,
+                            "error": "CHAIN_EVM_MEV_BID_INVALID",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/types/builder/bid_error.go#L35-L37",
+                            "note": "BEP-322 (mev namespace, internal/ethapi/backend.go#L159-161): every structural refusal of a bid or bid-block (nil rawBid, stale/future block number, bad parent hash, non-positive builder fee, unregistered builder, missing BidBlock txs...) carries this exact code, so the code alone is enough to match; the message text varies with the specific defect (internal/ethapi/api_mev.go, miner/miner_mev.go)."
+                        },
+                        {
+                            "id": "bsc.mev_invalid_pay_bid_tx",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "mev_sendBid"
+                            ],
+                            "scope": "write",
+                            "code": -38002,
+                            "error": "CHAIN_EVM_MEV_BID_INVALID",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/types/builder/bid_error.go#L39-L41",
+                            "note": "BEP-322's payBidTx checks (internal/ethapi/api_mev.go#L81-L86): a missing payBidTx/payBidTxGasUsed, or one whose gas used exceeds params.PayBidTxGasLimit, is refused with this code on every node."
+                        },
+                        {
+                            "id": "bsc.mev_not_running",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "mev_sendBid",
+                                "mev_sendBidBlock"
+                            ],
+                            "scope": "write",
+                            "code": -38003,
+                            "contains": "the validator stop accepting bids for now",
+                            "error": "NODE_EVM_MEV_OFF",
+                            "class": "C3",
+                            "reason": "method_off",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/types/builder/bid_error.go#L17",
+                            "note": "BEP-322: this validator's mev module is not currently accepting bids (internal/ethapi/api_mev.go#L30-L31, L94-L95); another validator, or the same one once its mev module is back, may."
+                        },
+                        {
+                            "id": "bsc.mev_busy",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "mev_sendBid",
+                                "mev_sendBidBlock"
+                            ],
+                            "scope": "write",
+                            "code": -38004,
+                            "error": "NODE_EVM_MEV_BUSY",
+                            "class": "C4",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/types/builder/bid_error.go#L18",
+                            "note": "BEP-322: this validator's own in-flight bid quota is full (miner/bid_simulator.go#L833,840,919,926), the node's own throttle rather than a request defect."
+                        },
+                        {
+                            "id": "bsc.mev_not_in_turn",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "mev_sendBid",
+                                "mev_sendBidBlock"
+                            ],
+                            "scope": "write",
+                            "code": -38005,
+                            "error": "NODE_EVM_MEV_NOT_IN_TURN",
+                            "class": "C3",
+                            "reason": "method_off",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/types/builder/bid_error.go#L19",
+                            "note": "BEP-322: this validator is not the current parlia proposer, so it is not accepting bids right now (internal/ethapi/api_mev.go#L55-L56, L118-L119); the in-turn validator may. 'method_off' is the closest class-3 reason available; a reviewer may prefer a dedicated reason."
+                        },
+                        {
+                            "id": "bsc.mev_builder_permission_revoked",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "mev_sendBidBlock"
+                            ],
+                            "scope": "write",
+                            "code": -38006,
+                            "error": "NODE_EVM_MEV_BUILDER_REVOKED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/miner/miner_mev.go#L104",
+                            "note": "BEP-322: each validator keeps its own BidBlock allow-list for builders (miner.worker.permMgr); this builder is off this validator's list right now, an operator-set limit that differs per validator."
+                        },
+                        {
+                            "id": "bsc.mev_preseal_verify_failed",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "mev_sendBidBlock"
+                            ],
+                            "scope": "write",
+                            "code": -38007,
+                            "error": "NODE_EVM_MEV_PRESEAL_FAILED",
+                            "class": "C5",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/miner/miner_mev.go#L162",
+                            "note": "BEP-322: this validator's own pre-seal verification of the builder's assembled block failed (preSealVerifyBidBlock); an internal failure on this node, not a rule every node applies the same way."
+                        },
+                        {
+                            "id": "bsc.mev_bid_too_late",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "mev_sendBidBlock"
+                            ],
+                            "scope": "write",
+                            "code": -38008,
+                            "error": "NODE_EVM_MEV_BID_TOO_LATE",
+                            "class": "C3",
+                            "reason": "behind",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/miner/miner_mev.go#L129-L131",
+                            "note": "BEP-322: the BidBlock arrived after this validator's own bidMustBefore deadline for the slot; this node is behind its own cutoff."
+                        },
+                        {
+                            "id": "bsc.cas20_batch_limit_exceeded",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_getCAS20TokenInfoBatch"
+                            ],
+                            "code": -32000,
+                            "regex": "batch of \\d+ exceeds the limit of \\d+",
+                            "error": "CHAIN_EVM_CAS20_BATCH_LIMIT",
+                            "class": "C2",
+                            "reason": "over_limit",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/internal/ethapi/api_cas20.go#L33-L35",
+                            "note": "BEP-706/Jenner's CAS20 batch read (eth namespace): cas20BatchLimit caps a batch at 20 addresses; every node enforces the same fixed cap. New in v1.8.x, gated on the Jenner fork, mainnet-active since 2026-12-08."
+                        },
+                        {
+                            "id": "bsc.cas20_not_initialized_token",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_getCAS20TokenInfo"
+                            ],
+                            "code": -32000,
+                            "contains": "not an initialized CAS20 token",
+                            "error": "CHAIN_EVM_CAS20_NOT_INITIALIZED",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/vm/cas20_info.go#L12-L14",
+                            "note": "eth_getCAS20TokenInfo (singular; the batch form answers null per address instead, api_cas20.go#L29-L34) refuses an address holding no CAS20 token the same way on every node, since it is read straight from state. Low-priority/niche: only reachable once Jenner is active and only if a provider exposes a CAS20 token at that address path."
+                        },
+                        {
+                            "id": "bsc.blob_proof_count_mismatch",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "regex": "invalid number of \\d+ blob proofs expected \\d+",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/txpool/validation.go#L205-L206",
+                            "note": "BSC's own wording for the inherited geth.blob_proof_count meaning: BSC never defines ErrSidecarFormatError and never prefixes this message with 'Wrong sidecar format: ' (core/txpool/validation.go#L205-L206, L217-L218), so ETH1's geth.blob_proof_count regex never matches a BSC node (see existing[] below); this row carries the corrected, prefix-free pattern for BSC specifically."
+                        }
+                    ]
+                }
             },
             {
                 "index": "BSCT",
