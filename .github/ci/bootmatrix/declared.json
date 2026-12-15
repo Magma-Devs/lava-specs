@@ -121,6 +121,24 @@
             "why": "Imports PEP, which imports DOGE, which imports BTC, whose section v1.8.0 drops for the reason declared there."
         },
         {
+            "chain": "POLKADOTASSETHUB",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 predates the polkadot-sdk and substrate-api-sidecar origins (smart-router #963). It never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
+            "chain": "POLKADOTASSETHUBP",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports POLKADOTASSETHUB, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "POLKADOTASSETHUBT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports POLKADOTASSETHUB, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
             "chain": "QTUM",
             "reason": "dependency_invalid",
             "routers": ["v1.8.0"],
