@@ -52,6 +52,11 @@ on:
           - add_testnet
           - update
           - add_collection
+      drift:
+        description: "Update mode only: also run the drift checks (phase1b-update.md, \"Drift checks\"). Pins the release each network runs, diffs the spec against that release's own method list (added and dropped methods, GET vs POST, inherited methods the node does not serve) and measures the router's block-number calls."
+        required: false
+        type: boolean
+        default: false
       add_testnet:
         description: "DEPRECATED — use `mode: add_testnet`. Kept so existing saved dispatches keep working; when true it overrides `mode`."
         required: false
@@ -155,6 +160,7 @@ jobs:
         id: mode
         env:
           MODE_IN: ${{ inputs.mode }}
+          DRIFT: ${{ inputs.drift }}
           ADD_TESTNET: ${{ inputs.add_testnet }}
           ADD_COLLECTION: ${{ inputs.add_collection }}
           COLLECTION_INDEXES: ${{ inputs.collection_indexes }}
@@ -184,6 +190,12 @@ jobs:
             new_chain|add_testnet|update|add_collection) ;;
             *) echo "::error::unknown mode '$mode'"; exit 1 ;;
           esac
+          # Drift checks feed update mode's change plan (phase1b-update.md, "Drift
+          # checks"); no other mode has one, so refuse the pair before the run starts.
+          if [ "${DRIFT:-false}" = "true" ] && [ "$mode" != "update" ]; then
+            echo "::error::drift: true runs with mode: update only (got mode '$mode')."
+            exit 1
+          fi
           # Without the index list the addition guard cannot tell an intended
           # addition from a stray one, so it is required rather than defaulted.
           if [ "$mode" = "add_collection" ] && [ -z "${COLLECTION_INDEXES:-}" ]; then
@@ -216,6 +228,7 @@ jobs:
           fi
           {
             echo "mode=$mode"
+            echo "drift=${DRIFT:-false}"
             echo "mainnet_index=$mainnet_index"
             echo "testnet_index=$testnet_index"
             # Modes that amend a file already on main share a lot of wiring.
@@ -369,10 +382,14 @@ jobs:
             (observe END-OF-PHASE1B-UPDATE-SENTINEL); it is the contract for this mode.
             - Run B1-B6b, then STOP. Do NOT run Phase 8 or later — spec_pipeline.yml runs the
               boot/probe/review phases after the PR opens.
+            - B1c comes before any research. If the chain has stopped producing blocks, write
+              /tmp/chain_halted.txt as B1c says and STOP there: no research, no spec edit, no
+              pr_body.md. The workflow then ends the run with no PR.
             - B2 runs the FULL Phase 3 research fan-out, blind to the current spec. Do not tell
               the research agents what the spec already contains; the diff is mechanical and
               happens at B3. The two exceptions are the reference's: upstream-spec-scout gets
               the spec's imports, and error-rows-researcher gets the spec file.
+            - Drift checks: ${{ steps.mode.outputs.drift == 'true' && 'ON. Also run phase1b-update.md "Drift checks" D1 to D4. Dispatch node-source-researcher with B2, blind to the spec like the others. At B3, diff its source-methods file with compare_spec_methods.sh --drift and triage every row as D2 says. Measure the GET_BLOCKNUM and GET_BLOCK_BY_NUM replies as D3 says. Add D4''s two sections to pr_body.md.' || 'off. Skip phase1b-update.md "Drift checks".' }}
             - The change plan MUST be written to `/tmp/update_plan.tsv` — a CI step re-runs the
               guard against that exact path and fails the run (no PR) if it is missing or does
               not match the file you ship.
@@ -564,6 +581,20 @@ jobs:
 
             <paste the directives you derived>
             </details>
+
+      # Update mode stops at B1c on a chain that no longer produces blocks
+      # (phase1b-update.md). End the run here: the verify step would read the
+      # untouched spec as a failed run, and a PR would start the billed pipeline
+      # on a chain with nothing to test.
+      - name: Stop on a halted chain (update only)
+        if: ${{ steps.mode.outputs.mode == 'update' }}
+        run: |
+          set -euo pipefail
+          if [ -s /tmp/chain_halted.txt ]; then
+            echo "::error::update mode: the chain has stopped producing blocks (phase1b-update.md, B1c). No PR: keeping, disabling or removing the spec is a human call."
+            cat /tmp/chain_halted.txt
+            exit 1
+          fi
 
       - name: Verify spec produced
         id: verify

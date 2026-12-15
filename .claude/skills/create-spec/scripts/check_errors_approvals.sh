@@ -35,8 +35,8 @@
 #
 #   check_errors_approvals.sh check <role> <needs-file> <owners.json> <reviews.json> <head-sha>
 #       PASS when nothing in needs-file names the role, or when someone owners.json lists for it
-#       approved head-sha (their latest review, on that commit). With nobody listed for the role
-#       it passes as advisory: R&D names the owners teams before these checks become required.
+#       approved head-sha (their latest review, on that commit). A role nobody is listed for
+#       passes with a notice.
 #       reviews.json is the GitHub API's list of the PR's reviews.
 #
 # Exit: 0 PASS · 1 FAIL · 2 usage or unreadable input.

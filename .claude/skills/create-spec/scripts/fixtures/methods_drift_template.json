@@ -1,0 +1,27 @@
+{
+    "proposal": {
+        "title": "compare_spec_methods --drift fixture (inheritance_apis)",
+        "description": "Read only by test_compare_spec_methods.sh. Its enabled /v1 collection takes its apis from a disabled TEMPLATE collection through inheritance_apis, as SOLANA, STRK and AVAX do. t_bare leaves enabled out.",
+        "specs": [
+            {
+                "index": "DRIFTTEMPLATE",
+                "name": "drift template",
+                "enabled": true,
+                "imports": [],
+                "api_collections": [
+                    {
+                        "enabled": false,
+                        "collection_data": {"api_interface": "jsonrpc", "internal_path": "TEMPLATE", "type": "POST", "add_on": ""},
+                        "apis": [{"name": "t_read", "enabled": true}, {"name": "t_off", "enabled": false}]
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {"api_interface": "jsonrpc", "internal_path": "/v1", "type": "POST", "add_on": ""},
+                        "inheritance_apis": [{"api_interface": "jsonrpc", "internal_path": "TEMPLATE", "type": "POST", "add_on": ""}],
+                        "apis": [{"name": "t_bare"}]
+                    }
+                ]
+            }
+        ]
+    }
+}

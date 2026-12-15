@@ -2,7 +2,7 @@
 # check_specvalidate.sh — runs smart-router's spec validator (cmd/specvalidate, PRD §4) over the
 # catalog and fails on what a change introduces (MAG-5846).
 #
-#   check_specvalidate.sh <specvalidate> <catalog-dir> [<affected-file>|- [<base-dir>]]
+#   check_specvalidate.sh [--not-newest] <specvalidate> <catalog-dir> [<affected-file>|- [<base-dir>]]
 #
 # The validator reads the whole catalog, because a section is checked against the interfaces its
 # spec serves through its imports.
@@ -15,10 +15,26 @@
 # Without base-dir, a finding in a spec listed in affected-file fails and one elsewhere is a
 # warning; with no affected-file (or "-") every finding fails.
 #
+# --not-newest: the validator is a release older than the newest one the checks use. Rule
+# 4.4/source (a row's or shape's source is on the router's allowlist of origins, pinned) is the
+# newest release's alone to judge, against its own list. An older release never reads a section
+# newer than its bundle: a router with a bundle keeps its bundled sections whatever spec source it
+# loads (smart-router PRD §5.4). So its view of an origin it predates says nothing about the row.
+# Its findings on that rule are notes (NOTE), never failures; the boot matrix declares the drop the
+# release would make (.github/ci/bootmatrix/declared.json).
+#
 # Exit: 0 PASS · 1 FAIL · 2 usage, or the validator could not read the catalog.
 set -euo pipefail
 
-[[ $# -ge 2 && $# -le 4 ]] || { echo "usage: $0 <specvalidate> <catalog-dir> [<affected-file>|- [<base-dir>]]" >&2; exit 2; }
+# The rules only the newest release judges (--not-newest).
+NEWEST_ONLY='["4.4/source"]'
+OLDER=false
+if [[ "${1:-}" == --not-newest ]]; then
+  OLDER=true
+  shift
+fi
+[[ "${1:-}" != --* ]] || { echo "unknown option: $1" >&2; exit 2; }
+[[ $# -ge 2 && $# -le 4 ]] || { echo "usage: $0 [--not-newest] <specvalidate> <catalog-dir> [<affected-file>|- [<base-dir>]]" >&2; exit 2; }
 SV="$1"
 DIR="$2"
 AFFECTED="${3:-}"
@@ -60,19 +76,23 @@ else
   scope=null
 fi
 
-lines=$(jq -r --argjson scope "$scope" --slurpfile base "$TMP/base.json" '
+lines=$(jq -r --argjson scope "$scope" --slurpfile base "$TMP/base.json" \
+  --argjson older "$OLDER" --argjson newestonly "$NEWEST_ONLY" '
   def key: "\(.spec)|\(.item // "")|\(.rule)|\(.reason)|\(.detail)";
   ($base[0] | if . == null then null else map(key) end) as $known
   | .[] | .spec as $spec | key as $key
   | ($scope == null or ($scope | index($spec)) != null) as $reached
   | (if $known == null then (if $reached then "FAIL" else "WARN" end)
      elif ($known | index($key)) != null then (if $reached then "WARN" else "SKIP" end)
-     else "FAIL" end) as $verdict
+     else "FAIL" end) as $found
+  | .rule as $rule
+  | (if $older and $found != "SKIP" and ($newestonly | index($rule)) != null then "NOTE" else $found end) as $verdict
   | select($verdict != "SKIP")
   | "\($verdict)|\(.spec)|\(.item // "")|\(.rule)|\(.reason)|\(.detail)"' <<<"$findings")
 
 fails=0
 warns=0
+notes=0
 while IFS='|' read -r verdict spec item rule reason detail; do
   [[ -z "$verdict" ]] && continue
   echo "$verdict|$spec|$item|$rule|$reason|$detail"
@@ -80,14 +100,19 @@ while IFS='|' read -r verdict spec item rule reason detail; do
   if [[ "$verdict" == FAIL ]]; then
     fails=$((fails + 1))
     [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::error title=specvalidate [$rule]::$where: $detail"
+  elif [[ "$verdict" == NOTE ]]; then
+    notes=$((notes + 1))
+    [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::notice title=specvalidate [$rule], the newest release's to judge::$where: $detail"
   else
     warns=$((warns + 1))
     [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::warning title=specvalidate [$rule], not from this change::$where: $detail"
   fi
 done <<<"$lines"
 
+noted=""
+[[ $notes -gt 0 ]] && noted="; $notes on a rule only the newest release judges"
 if [[ $fails -gt 0 ]]; then
-  echo "RESULT: FAIL ($fails finding(s) this change introduces, $warns from before it or outside what it reaches)"
+  echo "RESULT: FAIL ($fails finding(s) this change introduces, $warns from before it or outside what it reaches$noted)"
   exit 1
 fi
-echo "RESULT: PASS ($warns finding(s) from before this change or outside what it reaches)"
+echo "RESULT: PASS ($warns finding(s) from before this change or outside what it reaches$noted)"
