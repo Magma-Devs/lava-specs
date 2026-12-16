@@ -474,10 +474,10 @@ TESTNET_VERIFY: <OK/FAIL/PARTIAL/SKIPPED (+ skip reason)>
 
 ## Empirical block time (Step 8)
 
-| Network | RPC | Empirical (ms) | Spec effective (ms) | Drift | Verdict |
-|---|---|---|---|---|---|
-| mainnet | <url> | <n> | <n> | <±n%> | <OK / BLOCK_TIME_MISMATCH> |
-| testnet | <url or skipped> | <n or -> | <n> | <±n% or -> | <OK / BLOCK_TIME_MISMATCH / skipped> |
+| Network | RPC | Empirical (ms) | Spec effective (ms) | Drift | Tip (block, UTC time, age) | Verdict |
+|---|---|---|---|---|---|---|
+| mainnet | <url> | <n> | <n> | <±n%> | <n, time, age> | <OK / BLOCK_TIME_MISMATCH / STALE> |
+| testnet | <url or skipped> | <n or -> | <n> | <±n% or -> | <n, time, age, or -> | <OK / BLOCK_TIME_MISMATCH / STALE / skipped> |
 ```
 
 ## Step 6 — Tear down
@@ -518,10 +518,15 @@ measure_abt() { # $1 = rpc url
   T_E=$(curl -s -m 10 -X POST -H 'Content-Type: application/json' \
     --data "{\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"$(printf '0x%x' $E)\",false],\"id\":1}" "$1" | jq -r .result.timestamp)
   echo "abt_ms=$(( ( $((T_L)) - $((T_E)) ) * 1000 / 100 ))"
+  echo "tip=$L tip_age_s=$(( $(date -u +%s) - $((T_L)) ))"
 }
 measure_abt "<NODE_URL_1>"            # mainnet
 measure_abt "<TESTNET_NODE_URL_1>"    # testnet — skip if empty
 ```
+
+**Also record the tip's age:** `tip_age_s` above, which is now minus the newest block's own time. Other families read the same time field their block-time recipe reads, converted to Unix seconds first: Substrate's timestamp is in milliseconds, Aptos's in microseconds and NEAR's in nanoseconds, and a cosmos header's `time` is an RFC 3339 string. An age taken in the wrong unit comes out negative or meaningless, and never reads as stale, so a stopped chain would pass unseen. A chain that has stopped still measures a normal block time, because its last 100 blocks were spaced normally. Only the tip's age shows the stop. Moonbeam's parachain stopped on 2026-08-10. Four months later a Phase 8 run against its frozen nodes still reported `PARSE: OK` and 120 passing probes.
+
+A tip older than the larger of 1 hour and 20 × the network's effective `average_block_time` is **stale**. Before you call it, check `<NODE_URL_2>` (`<TESTNET_NODE_URL_2>` on the testnet), because a single node can lag on its own. When every URL you have for the network is stale, record `STALE (<network>)` with the block, its UTC time and its age. Either the chain has stopped, or nothing public still serves it, so the spec cannot be judged on it. The orchestrator takes it to a human. You do not edit the spec.
 
 Compare each measurement against the spec's EFFECTIVE `average_block_time` for that network: the testnet entry inherits the mainnet value via `imports` unless it declares its own — resolve the effective value with `jq` over the spec (and its parent if needed). Deviation > 20% on either network → record `BLOCK_TIME_MISMATCH (<network>): spec=<v>ms empirical=<v>ms` in the report and the return summary. Do not edit the spec yourself — the orchestrator decides the fix (typically an explicit `average_block_time` override in the testnet entry).
 
@@ -539,6 +544,7 @@ Return a short summary:
 8. `BLOCK_TIME: mainnet=<ms|skipped> testnet=<ms|skipped>` — the Step 8 measurements, plus any `BLOCK_TIME_MISMATCH (<network>)` flag with the spec-vs-empirical values.
 9. Teardown status (containers removed / leftover containers — both `sr_<chain>` and `sr_<chain>_testnet`).
 10. `DIRECTIVE_SIZE: <interface> GET_BLOCKNUM=<bytes> GET_BLOCK_BY_NUM=<bytes>` — the Step 3.5 (d) sizes (the largest of three sends each), one line per interface, with `OVER` after any reply over 1 MiB. A finding for the review, not a FAIL.
+11. `TIP: mainnet=<age s> testnet=<age s|skipped>` — the Step 8 tip ages. Add `STALE (<network>)` with the block and its UTC time when every URL for that network is stale. A `STALE (mainnet)` goes first in your summary, because every other result on this list was measured on a chain that has stopped.
 
 If the router could not boot, return `SMOKE: BOOT_FAILED` plus the relevant `$DOCKER logs` excerpt instead.
 

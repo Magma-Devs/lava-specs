@@ -224,6 +224,96 @@
                   ],
                   "parser_func": "PARSE_BY_ARG"
                 }
+              },
+              {
+                "name": "debug_getRawBlock",
+                "block_parsing": {
+                  "parser_arg": [
+                    "0"
+                  ],
+                  "parser_func": "PARSE_BY_ARG"
+                },
+                "compute_units": 100,
+                "enabled": false,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "debug_getRawHeader",
+                "block_parsing": {
+                  "parser_arg": [
+                    "0"
+                  ],
+                  "parser_func": "PARSE_BY_ARG"
+                },
+                "compute_units": 100,
+                "enabled": false,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "debug_getRawReceipts",
+                "block_parsing": {
+                  "parser_arg": [
+                    "0"
+                  ],
+                  "parser_func": "PARSE_BY_ARG"
+                },
+                "compute_units": 100,
+                "enabled": false,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "debug_getRawTransaction",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 100,
+                "enabled": false,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "debug_storageRangeAt",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 200,
+                "enabled": false,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "debug_traceBlock",
+                "block_parsing": {
+                  "parser_arg": [
+                    "0"
+                  ],
+                  "parser_func": "PARSE_BY_ARG"
+                },
+                "compute_units": 100,
+                "enabled": false,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
               }
             ],
             "headers": [],
@@ -426,7 +516,165 @@
               }
             ]
           }
-        ]
+        ],
+        "errors": {
+          "schema_version": 1,
+          "rows": [
+            {
+              "id": "evm.block_not_found",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_getBlockByHash",
+                "eth_getBlockByNumber",
+                "eth_getBlockReceipts",
+                "eth_getBlockTransactionCountByHash",
+                "eth_getBlockTransactionCountByNumber",
+                "eth_getBalance",
+                "eth_getTransactionCount",
+                "eth_getCode",
+                "eth_getStorageAt",
+                "eth_call",
+                "eth_estimateGas"
+              ],
+              "answer": true,
+              "error": "CHAIN_EVM_BLOCK_NOT_FOUND",
+              "class": "C3",
+              "reason": "not_found",
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/storage/pebble/storage.go#L36-L48",
+              "note": "Every method that resolves a block height or hash (directly, or via resolveBlockTag for the account/state methods) routes an unresolved lookup through storage.go's get(), which turns pebble.ErrNotFound into ErrEntityNotFound; api/utils.go's handleError turns that into (nil, nil), a 2xx null result, not a JSON-RPC error."
+            },
+            {
+              "id": "evm.tx_not_found",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_getTransactionByHash",
+                "eth_getTransactionByBlockHashAndIndex",
+                "eth_getTransactionByBlockNumberAndIndex",
+                "eth_getTransactionReceipt"
+              ],
+              "answer": true,
+              "error": "CHAIN_EVM_TX_NOT_FOUND",
+              "class": "C3",
+              "reason": "not_found",
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/storage/pebble/storage.go#L36-L48",
+              "note": "Same ErrEntityNotFound -> (nil, nil) path as evm.block_not_found, reached from the transaction/receipt storage readers instead of the block one."
+            },
+            {
+              "id": "evm.method_not_implemented",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_getProof",
+                "eth_createAccessList"
+              ],
+              "error": "NODE_METHOD_NOT_SUPPORTED",
+              "contains": "endpoint is not supported",
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/api/api.go#L1133-L1150",
+              "note": "api.go's own \"Not supported section\" comment: both handlers unconditionally return NewEndpointNotSupportedError, by design, on every flow-evm-gateway node. Both methods are present in ETH1's inherited api_collections, so a caller can reach this on FLOW."
+            },
+            {
+              "id": "evm.index_only_mode",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_sendRawTransaction"
+              ],
+              "error": "NODE_METHOD_NOT_SUPPORTED",
+              "contains": "transaction submission not allowed in index-only mode",
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/api/api.go#L172",
+              "note": "Gated on the operator's --index-only config flag, so one provider may run index-only while another doesn't; the refusal is local, before anything reaches the network."
+            },
+            {
+              "id": "evm.request_rate_limited",
+              "interface": "jsonrpc",
+              "error": "NODE_EVM_REQUEST_RATE_LIMITED",
+              "class": "C4",
+              "contains": "limit of requests per second reached",
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/api/rate_limiter.go#L55-L61",
+              "note": "The gateway's own per-origin/per-method quota (api/rate_limiter.go, applied at the top of most eth_ methods) and its per-EOA write-rate limiter (requester.go) both return this same errs.ErrRateLimit text inside a normal 200 JSON-RPC error object, not an HTTP 429, so the status-decided C4 path never sees it."
+            },
+            {
+              "id": "evm.log_query_limit_exceeded",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_getLogs",
+                "eth_newFilter"
+              ],
+              "error": "CHAIN_EVM_LOG_QUERY_LIMIT",
+              "class": "C2",
+              "reason": "over_limit",
+              "contains": "exceed max addresses or topics per search position",
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/services/logs/filter.go#L14",
+              "note": "LogQueryLimit = 1000 is a hard-coded constant (not operator config) checked by ValidCriteriaLimits against len(criteria.Addresses) and each topic slot, shared by eth_getLogs, eth_newFilter (api/pull.go) and the logs subscription (api/stream.go)."
+            },
+            {
+              "id": "evm.mempool_full",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_sendRawTransaction"
+              ],
+              "error": "CHAIN_MEMPOOL_FULL",
+              "contains": "transaction pool is full for this account",
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/services/requester/batch_tx_pool.go#L414-L418",
+              "note": "Per-EOA in-memory queue cap (maxEOAQueueSize) in the gateway's own BatchTxPool, checked before the transaction is ever submitted to the network."
+            },
+            {
+              "id": "evm.nonce_pending",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_sendRawTransaction"
+              ],
+              "error": "CHAIN_EVM_NONCE_PENDING",
+              "class": "C2",
+              "contains": "transaction with the same nonce already submitted",
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/services/requester/batch_tx_pool.go#L358-L363",
+              "note": "Distinct from an exact-duplicate resend (which the gateway's own ErrDuplicateTransaction answers, and which this run writes no row for, per the never-CHAIN_TX_ALREADY_KNOWN rule): this fires when a *different* transaction reuses a nonce the gateway already forwarded for that EOA, before this one is submitted."
+            },
+            {
+              "id": "evm.nonce_too_low",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_sendRawTransaction"
+              ],
+              "error": "CHAIN_NONCE_TOO_LOW",
+              "contains": "nonce too low",
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/services/requester/requester.go#L198-L200",
+              "note": "flow-evm-gateway calls go-ethereum's own core/txpool.ValidateTransaction (via models.ValidateTransaction) unmodified before accepting the raw tx, and api/utils.go's handleError explicitly recognizes core.ErrNonceTooLow and returns it to the caller as-is; see go-ethereum v1.17.4 core/error.go#L45-L78 and core/txpool/validation.go#L268-L300 for the wrapped message and core.ErrNonceTooLow definition this node software invokes."
+            },
+            {
+              "id": "evm.nonce_too_high",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_sendRawTransaction"
+              ],
+              "error": "CHAIN_NONCE_TOO_HIGH",
+              "contains": "nonce too high",
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/services/requester/requester.go#L198-L200",
+              "note": "Same ValidateTransaction/handleError path as evm.nonce_too_low, for core.ErrNonceTooHigh."
+            },
+            {
+              "id": "evm.insufficient_funds",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_sendRawTransaction"
+              ],
+              "error": "CHAIN_INSUFFICIENT_FUNDS",
+              "contains": "insufficient funds",
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/services/requester/requester.go#L198-L200",
+              "note": "Same ValidateTransaction/handleError path, for core.ErrInsufficientFunds (\"insufficient funds for gas * price + value\"). Matcher uses the shorter fixed prefix \"insufficient funds\" because go-ethereum's txpool wraps the full phrase with more fixed text before the filled-in balance/cost figures."
+            },
+            {
+              "id": "evm.execution_reverted",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_call",
+                "eth_estimateGas"
+              ],
+              "error": "CHAIN_EXECUTION_REVERTED",
+              "code": 3,
+              "source": "https://github.com/onflow/flow-evm-gateway/blob/v1.5.8/models/errors/errors.go#L89-L103",
+              "note": "flow-evm-gateway's own RevertError type (not geth's) implements rpc.Error with ErrorCode() 3 and an ErrorData() carrying the hex-encoded revert reason, used only on the eth_call/eth_estimateGas dry-run path (dryRunTx), never on an actual eth_sendRawTransaction."
+            }
+          ]
+        }
       },
       {
         "index": "FLOWT",
