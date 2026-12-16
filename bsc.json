@@ -206,9 +206,9 @@
                                 "name": "eth_pendingTransactions",
                                 "block_parsing": {
                                     "parser_arg": [
-                                        ""
+                                        "latest"
                                     ],
-                                    "parser_func": "EMPTY"
+                                    "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
                                 "enabled": true,
@@ -227,6 +227,21 @@
                                     "parser_func": "PARSE_CANONICAL"
                                 },
                                 "compute_units": 40,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getCAS20TokenInfo",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
@@ -411,6 +426,21 @@
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_sendBundle",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 1
                                 }
                             }
                         ],
@@ -639,137 +669,6 @@
                             "note": "New in v1.8.x for BEP-706/Jenner (mainnet-active since 2026-12-08): when blockOverrides.prevRandao is supplied on BSC, its value is read as a millisecond remainder and must be < 1000 (MaxBSCMilliRemainder); any other value is refused by every node, even before Jenner activates (CHANGELOG.md v1.8.2, 'BEP-706 RPC change'). Absent before v1.8.1 (no override.BSCMilliRemainder in v1.7.8)."
                         },
                         {
-                            "id": "bsc.mev_invalid_bid_param",
-                            "interface": [
-                                "jsonrpc"
-                            ],
-                            "methods": [
-                                "mev_sendBid",
-                                "mev_sendBidBlock"
-                            ],
-                            "scope": "write",
-                            "code": -38001,
-                            "error": "CHAIN_EVM_MEV_BID_INVALID",
-                            "class": "C2",
-                            "reason": "invalid",
-                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/types/builder/bid_error.go#L35-L37",
-                            "note": "BEP-322 (mev namespace, internal/ethapi/backend.go#L159-161): every structural refusal of a bid or bid-block (nil rawBid, stale/future block number, bad parent hash, non-positive builder fee, unregistered builder, missing BidBlock txs...) carries this exact code, so the code alone is enough to match; the message text varies with the specific defect (internal/ethapi/api_mev.go, miner/miner_mev.go)."
-                        },
-                        {
-                            "id": "bsc.mev_invalid_pay_bid_tx",
-                            "interface": [
-                                "jsonrpc"
-                            ],
-                            "methods": [
-                                "mev_sendBid"
-                            ],
-                            "scope": "write",
-                            "code": -38002,
-                            "error": "CHAIN_EVM_MEV_BID_INVALID",
-                            "class": "C2",
-                            "reason": "invalid",
-                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/types/builder/bid_error.go#L39-L41",
-                            "note": "BEP-322's payBidTx checks (internal/ethapi/api_mev.go#L81-L86): a missing payBidTx/payBidTxGasUsed, or one whose gas used exceeds params.PayBidTxGasLimit, is refused with this code on every node."
-                        },
-                        {
-                            "id": "bsc.mev_not_running",
-                            "interface": [
-                                "jsonrpc"
-                            ],
-                            "methods": [
-                                "mev_sendBid",
-                                "mev_sendBidBlock"
-                            ],
-                            "scope": "write",
-                            "code": -38003,
-                            "contains": "the validator stop accepting bids for now",
-                            "error": "NODE_EVM_MEV_OFF",
-                            "class": "C3",
-                            "reason": "method_off",
-                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/types/builder/bid_error.go#L17",
-                            "note": "BEP-322: this validator's mev module is not currently accepting bids (internal/ethapi/api_mev.go#L30-L31, L94-L95); another validator, or the same one once its mev module is back, may."
-                        },
-                        {
-                            "id": "bsc.mev_busy",
-                            "interface": [
-                                "jsonrpc"
-                            ],
-                            "methods": [
-                                "mev_sendBid",
-                                "mev_sendBidBlock"
-                            ],
-                            "scope": "write",
-                            "code": -38004,
-                            "error": "NODE_EVM_MEV_BUSY",
-                            "class": "C4",
-                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/types/builder/bid_error.go#L18",
-                            "note": "BEP-322: this validator's own in-flight bid quota is full (miner/bid_simulator.go#L833,840,919,926), the node's own throttle rather than a request defect."
-                        },
-                        {
-                            "id": "bsc.mev_not_in_turn",
-                            "interface": [
-                                "jsonrpc"
-                            ],
-                            "methods": [
-                                "mev_sendBid",
-                                "mev_sendBidBlock"
-                            ],
-                            "scope": "write",
-                            "code": -38005,
-                            "error": "NODE_EVM_MEV_NOT_IN_TURN",
-                            "class": "C3",
-                            "reason": "method_off",
-                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/types/builder/bid_error.go#L19",
-                            "note": "BEP-322: this validator is not the current parlia proposer, so it is not accepting bids right now (internal/ethapi/api_mev.go#L55-L56, L118-L119); the in-turn validator may. 'method_off' is the closest class-3 reason available; a reviewer may prefer a dedicated reason."
-                        },
-                        {
-                            "id": "bsc.mev_builder_permission_revoked",
-                            "interface": [
-                                "jsonrpc"
-                            ],
-                            "methods": [
-                                "mev_sendBidBlock"
-                            ],
-                            "scope": "write",
-                            "code": -38006,
-                            "error": "NODE_EVM_MEV_BUILDER_REVOKED",
-                            "class": "C3",
-                            "reason": "limit",
-                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/miner/miner_mev.go#L104",
-                            "note": "BEP-322: each validator keeps its own BidBlock allow-list for builders (miner.worker.permMgr); this builder is off this validator's list right now, an operator-set limit that differs per validator."
-                        },
-                        {
-                            "id": "bsc.mev_preseal_verify_failed",
-                            "interface": [
-                                "jsonrpc"
-                            ],
-                            "methods": [
-                                "mev_sendBidBlock"
-                            ],
-                            "scope": "write",
-                            "code": -38007,
-                            "error": "NODE_EVM_MEV_PRESEAL_FAILED",
-                            "class": "C5",
-                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/miner/miner_mev.go#L162",
-                            "note": "BEP-322: this validator's own pre-seal verification of the builder's assembled block failed (preSealVerifyBidBlock); an internal failure on this node, not a rule every node applies the same way."
-                        },
-                        {
-                            "id": "bsc.mev_bid_too_late",
-                            "interface": [
-                                "jsonrpc"
-                            ],
-                            "methods": [
-                                "mev_sendBidBlock"
-                            ],
-                            "scope": "write",
-                            "code": -38008,
-                            "error": "NODE_EVM_MEV_BID_TOO_LATE",
-                            "class": "C3",
-                            "reason": "behind",
-                            "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/miner/miner_mev.go#L129-L131",
-                            "note": "BEP-322: the BidBlock arrived after this validator's own bidMustBefore deadline for the slot; this node is behind its own cutoff."
-                        },
-                        {
                             "id": "bsc.cas20_batch_limit_exceeded",
                             "interface": [
                                 "jsonrpc"
@@ -807,7 +706,7 @@
                                 "jsonrpc"
                             ],
                             "code": -32000,
-                            "regex": "invalid number of \\d+ blob proofs expected \\d+",
+                            "regex": "^invalid number of \\d+ blob proofs expected \\d+",
                             "error": "CHAIN_TX_REJECTED",
                             "source": "https://github.com/bnb-chain/bsc/blob/v1.8.2/core/txpool/validation.go#L205-L206",
                             "note": "BSC's own wording for the inherited geth.blob_proof_count meaning: BSC never defines ErrSidecarFormatError and never prefixes this message with 'Wrong sidecar format: ' (core/txpool/validation.go#L205-L206, L217-L218), so ETH1's geth.blob_proof_count regex never matches a BSC node (see existing[] below); this row carries the corrected, prefix-free pattern for BSC specifically."
