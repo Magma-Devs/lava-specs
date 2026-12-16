@@ -8,7 +8,664 @@
                 "block_distance_for_finalized_data": 8,
                 "blocks_in_finalization_proof": 3,
                 "average_block_time": 13000,
-                "allowed_block_lag_for_qos_sync": 2,
+                "allowed_block_lag_for_qos_sync": 1,
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "geth.execution_reverted",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "execution reverted",
+                            "error": "CHAIN_EXECUTION_REVERTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/vm/errors.go#L32",
+                            "note": "Ahead of the transaction rows, as the router's revert row is: a revert's reason is the contract's words, never the node's refusal."
+                        },
+                        {
+                            "id": "geth.nonce_too_low",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "nonce too low",
+                            "error": "CHAIN_NONCE_TOO_LOW",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/error.go#L47",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under geth's -32000 (rpc/json.go)."
+                        },
+                        {
+                            "id": "nethermind.transaction_nonce_too_low",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "nonce is too low",
+                            "error": "CHAIN_NONCE_TOO_LOW",
+                            "source": "https://github.com/NethermindEth/nethermind/blob/1.37.2/src/Nethermind/Nethermind.Evm/TransactionProcessing/TransactionProcessor.cs#L1122",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under Nethermind's -32000. Nethermind up to 1.37 says so when a block, eth_simulateV1 or a trace meets a nonce below the account's; 1.38 on says geth's words."
+                        },
+                        {
+                            "id": "geth.nonce_too_high",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "nonce too high",
+                            "error": "CHAIN_NONCE_TOO_HIGH",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/error.go#L51",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under geth's -32000 (rpc/json.go)."
+                        },
+                        {
+                            "id": "nethermind.transaction_nonce_too_high",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "nonce is too high",
+                            "error": "CHAIN_NONCE_TOO_HIGH",
+                            "source": "https://github.com/NethermindEth/nethermind/blob/1.37.2/src/Nethermind/Nethermind.Evm/TransactionProcessing/TransactionProcessor.cs#L1121",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under Nethermind's -32000. Nethermind up to 1.37, as for the low nonce."
+                        },
+                        {
+                            "id": "geth.insufficient_funds",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "insufficient funds",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/error.go#L71",
+                            "note": "The router's insufficient-funds row, read under geth's -32000; the router keeps its copy for the other chains that write these words. A blob send's may have run beside the rows (smart-router #1013)."
+                        },
+                        {
+                            "id": "nethermind.insufficient_funds_result",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "InsufficientFunds",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/NethermindEth/nethermind/blob/1.39.3/src/Nethermind/Nethermind.TxPool/AcceptTxResult.cs#L46",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under Nethermind's -32000. Nethermind up to 1.39 answers eth_sendRawTransaction with its pool's result name, InsufficientFunds, then the balance and the cost; 2.0 on says geth's words."
+                        },
+                        {
+                            "id": "nethermind.insufficient_max_fee_per_gas",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "insufficient MaxFeePer",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/NethermindEth/nethermind/blob/1.37.2/src/Nethermind/Nethermind.Evm/TransactionProcessing/TransactionProcessor.cs#L1113",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under Nethermind's -32000. Nethermind up to 1.37, on eth_call and eth_estimateGas."
+                        },
+                        {
+                            "id": "nethermind.insufficient_sender_balance",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "insufficient sender balance",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/NethermindEth/nethermind/blob/1.39.3/src/Nethermind/Nethermind.Evm/TransactionProcessing/TransactionProcessor.cs#L1097",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under Nethermind's -32000. Nethermind 1.39 on eth_call and eth_estimateGas; 1.37 says the bare words (TransactionProcessor.cs L1114)."
+                        },
+                        {
+                            "id": "geth.intrinsic_gas_too_low",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "intrinsic gas too low",
+                            "error": "CHAIN_GAS_TOO_LOW",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/error.go#L78",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under geth's -32000 (rpc/json.go). Also reads bor's, bsc's and op-geth's \"intrinsic gas too low: gas N, minimum needed M\" (MAG-5268 decision 4)."
+                        },
+                        {
+                            "id": "erigon.intrinsic_gas",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "IntrinsicGas",
+                            "error": "CHAIN_GAS_TOO_LOW",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/txnprovider/txpool/txpoolcfg/txpoolcfg.go#L178",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under Erigon's -32000 (rpc/errors.go ErrCodeDefault). Erigon's pool answers eth_sendRawTransaction INTERNAL_ERROR: IntrinsicGas (rpc/jsonrpc/send_transaction.go L84 joins its result and reason), EIP-7623's floor included."
+                        },
+                        {
+                            "id": "nethermind.gas_limit_below_intrinsic_gas",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "gas limit below intrinsic gas",
+                            "error": "CHAIN_GAS_TOO_LOW",
+                            "source": "https://github.com/NethermindEth/nethermind/blob/1.37.2/src/Nethermind/Nethermind.Evm/TransactionProcessing/TransactionProcessor.cs#L1112",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under Nethermind's -32000. Nethermind up to 1.37, on eth_call and eth_estimateGas."
+                        },
+                        {
+                            "id": "geth.exceeds_block_gas_limit",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "exceeds block gas limit",
+                            "error": "CHAIN_GAS_LIMIT_EXCEEDED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/errors.go#L55",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under geth's -32000 (rpc/json.go)."
+                        },
+                        {
+                            "id": "geth.replacement_transaction_underpriced",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "replacement transaction underpriced",
+                            "error": "CHAIN_TX_REPLACEMENT_UNDERPRICED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/errors.go#L43",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under geth's -32000 (rpc/json.go)."
+                        },
+                        {
+                            "id": "erigon.could_not_replace_existing_tx",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "could not replace existing tx",
+                            "error": "CHAIN_TX_REPLACEMENT_UNDERPRICED",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/txnprovider/txpool/txpoolcfg/txpoolcfg.go#L186",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under Erigon's -32000 (rpc/errors.go ErrCodeDefault). Erigon's pool answers eth_sendRawTransaction INTERNAL_ERROR: could not replace existing tx."
+                        },
+                        {
+                            "id": "geth.transaction_underpriced",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "transaction underpriced",
+                            "error": "CHAIN_TX_UNDERPRICED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/errors.go#L39",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under geth's -32000 (rpc/json.go)."
+                        },
+                        {
+                            "id": "erigon.fee_too_low",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "fee too low",
+                            "error": "CHAIN_TX_UNDERPRICED",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/txnprovider/txpool/txpoolcfg/txpoolcfg.go#L160",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under Erigon's -32000 (rpc/errors.go ErrCodeDefault). Erigon's pool answers a blob transaction whose blob fee cap is below the pending blob fee FEE_TOO_LOW: fee too low."
+                        },
+                        {
+                            "id": "geth.txpool_is_full",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "txpool is full",
+                            "error": "CHAIN_MEMPOOL_FULL",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/legacypool/legacypool.go#L62",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under geth's -32000 (rpc/json.go)."
+                        },
+                        {
+                            "id": "geth.max_fee_below_base_fee",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "max fee per gas less than block base fee",
+                            "error": "CHAIN_MAX_FEE_BELOW_BASE",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/error.go#L102",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict, read under geth's -32000 (rpc/json.go)."
+                        },
+                        {
+                            "id": "geth.oversized_data",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "oversized data",
+                            "error": "CHAIN_TX_TOO_LARGE",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/validation.go#L71",
+                            "note": "The router's oversized-data row, read under geth's -32000; the router keeps its copy for the other chains."
+                        },
+                        {
+                            "id": "geth.typed_transaction_too_short",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "typed transaction too short",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/types/transaction.go#L40",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.rlp_transaction",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "regex": "^(?:HTTP \\d+: )?rlp: .*\\btypes\\.\\w*Tx",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/rlp/decode.go#L138",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match. An rlp error is read only when it names a transaction type."
+                        },
+                        {
+                            "id": "geth.signature_value_too_large",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "transaction chain id or signature value exceeds 256 bits",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/types/transaction.go#L41",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.invalid_sender",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "regex": "^(?:HTTP \\d+: )?invalid sender: (?:invalid chain id for signer|invalid transaction v, r, s values|invalid public key|recovery failed)",
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/validation.go#L119",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match. \"invalid sender: transaction type not supported\" is the node's version (decision 6 below)."
+                        },
+                        {
+                            "id": "geth.gas_limit_too_high",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "transaction gas limit too high (cap: ",
+                            "error": "CHAIN_GAS_LIMIT_EXCEEDED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/state_transition.go#L706-L709",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match. EIP-7825's cap, and Amsterdam's."
+                        },
+                        {
+                            "id": "geth.max_initcode_size_exceeded",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "max initcode size exceeded",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/vm/common.go#L32-L36",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match. EIP-3860."
+                        },
+                        {
+                            "id": "geth.max_fee_too_high",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "max fee per gas higher than 2^256-1",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/error.go#L98",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.max_priority_fee_too_high",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "max priority fee per gas higher than 2^256-1",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/error.go#L94",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.tip_above_fee_cap",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "max priority fee per gas higher than max fee per gas",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/error.go#L90",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.nonce_max",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "nonce has max value",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/error.go#L55",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match. EIP-2681."
+                        },
+                        {
+                            "id": "geth.floor_data_gas",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "regex": "insufficient gas for floor data gas cost: (?:have \\d+, want \\d+|intrinsic cost \\d+, floor: \\d+)",
+                            "error": "CHAIN_GAS_TOO_LOW",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/state_transition.go#L837-L844",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match. EIP-7623's floor in both v1.17.11 forms, Amsterdam's included."
+                        },
+                        {
+                            "id": "geth.empty_auth_list",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "EIP-7702 transaction with empty auth list",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/error.go#L125",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.blob_fee_cap_below_minimum",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "transaction gas price below minimum: blob fee cap ",
+                            "error": "CHAIN_TX_UNDERPRICED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/validation.go#L155",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match. The protocol's minimum blob fee; the tip's minimum is decision 2's row."
+                        },
+                        {
+                            "id": "geth.missing_sidecar",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "missing sidecar in blob transaction",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/validation.go#L159",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.blobless_blob_transaction",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "blobless blob transaction",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/validation.go#L167",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.blob_commitment_count",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "regex": "invalid number of \\d+ blob commitments compared to \\d+ blob hashes",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/types/tx_blob.go#L158",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.blob_hash_mismatch",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "regex": "^(?:HTTP \\d+: )?blob \\d+: computed hash 0x[0-9a-f]+ mismatches transaction one",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/types/tx_blob.go#L164",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.blob_limit_exceeded",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "transaction blob limit exceeded",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/validation.go#L173",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.kzg_verification_error",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "KZG verification error",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/validation.go#L218",
+                            "note": "Moved from the router (smart-router #945, MAG-5268), same verdict and match."
+                        },
+                        {
+                            "id": "geth.tx_fee_cap",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendRawTransactionSync",
+                                "eth_sendTransaction"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "exceeds the configured cap (",
+                            "error": "CHAIN_TX_REJECTED",
+                            "write": "refused_it",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/internal/ethapi/api.go#L2220",
+                            "note": "MAG-5268 decision 2: a refusal every default node gives, checked before the pool, so C2 and the copy added nothing. --rpc.txfeecap, 1 ether by default; Erigon words it the same."
+                        },
+                        {
+                            "id": "geth.unprotected_transaction",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendRawTransactionSync",
+                                "eth_sendTransaction"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "only replay-protected (EIP-155) transactions allowed over RPC",
+                            "error": "CHAIN_TX_REJECTED",
+                            "write": "refused_it",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/internal/ethapi/api.go#L1674",
+                            "note": "MAG-5268 decision 2: a refusal every default node gives, checked before the pool, so C2 and the copy added nothing. EIP-155, required by default."
+                        },
+                        {
+                            "id": "geth.gas_tip_below_minimum",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendRawTransactionSync",
+                                "eth_sendTransaction"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "transaction gas price below minimum: gas tip cap ",
+                            "error": "CHAIN_TX_UNDERPRICED",
+                            "write": "refused_it",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/validation.go#L137",
+                            "note": "MAG-5268 decision 2: a refusal every default node gives, checked before the pool, so C2 and the copy added nothing. --txpool.pricelimit; bor's 25 gwei holds on every Polygon node."
+                        },
+                        {
+                            "id": "geth.request_timed_out",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32002,
+                            "contains": "request timed out",
+                            "error": "NODE_RESOURCE_UNAVAILABLE",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/rpc/handler.go#L336",
+                            "note": "MAG-5268 decision 3: the handler outlived the node's request timeout and may still add the transaction, so a send may have run (the default); a read keeps the router's verdict."
+                        },
+                        {
+                            "id": "geth.floor_data_gas_minimum_needed",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "regex": "insufficient gas for floor data gas cost: gas \\d+, minimum needed \\d+",
+                            "error": "CHAIN_GAS_TOO_LOW",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.10/core/txpool/validation.go#L151",
+                            "note": "MAG-5268 decision 4: the same refusal in another node software's own words. geth up to v1.17.10, and bor, bsc and op-geth, word EIP-7623's floor so."
+                        },
+                        {
+                            "id": "geth.set_code_tx_without_authorization",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "set code tx must have at least one authorization tuple",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.10/core/txpool/validation.go#L168",
+                            "note": "MAG-5268 decision 4: the same refusal in another node software's own words. geth up to v1.17.10, and bor, bsc and op-geth, word the empty EIP-7702 authorization list so."
+                        },
+                        {
+                            "id": "erigon.invalid_chain_id",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "regex": "invalid chain id, expected: \\d+ got: \\d+",
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/rpc/jsonrpc/send_transaction.go#L60",
+                            "note": "MAG-5268 decision 4: the same refusal in another node software's own words. Erigon's check of the signed chain id, before its pool; geth's is the invalid_sender row."
+                        },
+                        {
+                            "id": "geth.transaction_type_not_supported",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "transaction type not supported",
+                            "error": "NODE_EVM_TX_TYPE_UNSUPPORTED",
+                            "class": "C3",
+                            "reason": "version",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/types/transaction.go#L37",
+                            "note": "MAG-5268 decision 6: this node's version or fork, so another node may take it (C3); on a write the copy may have run, the default. Also its pool forms (pool not yet in Prague, not supported by this pool) and invalid sender's."
+                        },
+                        {
+                            "id": "geth.unsupported_blob_tx_version",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "unsupported blob tx version",
+                            "error": "NODE_EVM_BLOB_SIDECAR_UNSUPPORTED",
+                            "class": "C3",
+                            "reason": "version",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/types/tx_blob.go#L233",
+                            "note": "MAG-5268 decision 6: this node's version or fork, so another node may take it (C3); on a write the copy may have run, the default."
+                        },
+                        {
+                            "id": "geth.blob_sidecar_conversion_failed",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "blob sidecar conversion failed",
+                            "error": "NODE_EVM_BLOB_SIDECAR_UNSUPPORTED",
+                            "class": "C3",
+                            "reason": "version",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/internal/ethapi/api.go#L1776",
+                            "note": "MAG-5268 decision 6: this node's version or fork, so another node may take it (C3); on a write the copy may have run, the default. Only a node past Osaka converts a version-0 sidecar."
+                        },
+                        {
+                            "id": "erigon.blob_sidecar_conversion_failed",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "blob sidecar v0→v1 conversion failed",
+                            "error": "NODE_EVM_BLOB_SIDECAR_UNSUPPORTED",
+                            "class": "C3",
+                            "reason": "version",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/rpc/jsonrpc/send_transaction.go#L72",
+                            "note": "MAG-5268 decision 6, in Erigon's words (decision 4): geth.blob_sidecar_conversion_failed's refusal. Erigon also converts a version-0 sidecar to version 1 only once Osaka is active, before its pool, so another node may take it (C3); on a write the copy may have run, the default."
+                        },
+                        {
+                            "id": "geth.unexpected_sidecar_version",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "unexpected sidecar version, want: ",
+                            "error": "NODE_EVM_BLOB_SIDECAR_UNSUPPORTED",
+                            "class": "C3",
+                            "reason": "version",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/validation.go#L176",
+                            "note": "MAG-5268 decision 6: this node's version or fork, so another node may take it (C3); on a write the copy may have run, the default. This pool takes version-1 sidecars only."
+                        },
+                        {
+                            "id": "geth.blob_proof_count",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "regex": "Wrong sidecar format: invalid number of \\d+ blob proofs expected \\d+",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/validation.go#L179",
+                            "note": "MAG-5268 decision 6: a malformed version-1 sidecar on any node that reads version 1, so it joins the rejected rows."
+                        },
+                        {
+                            "id": "geth.account_limit_exceeded",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "account limit exceeded",
+                            "error": "NODE_EVM_TXPOOL_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/validation.go#L298",
+                            "note": "MAG-5268 decision 7: this node's pool or load (C3); on a write the copy may have run, the default."
+                        },
+                        {
+                            "id": "geth.address_already_reserved",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "address already reserved",
+                            "error": "NODE_EVM_TXPOOL_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/reserver.go#L97",
+                            "note": "MAG-5268 decision 7: this node's pool or load (C3); on a write the copy may have run, the default. geth keeps an account in one subpool at a time."
+                        },
+                        {
+                            "id": "geth.conversion_queue_overloaded",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "conversion queue is overloaded",
+                            "error": "NODE_EVM_TXPOOL_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/blobpool/conversion.go#L38",
+                            "note": "MAG-5268 decision 7: this node's pool or load (C3); on a write the copy may have run, the default."
+                        }
+                    ]
+                },
                 "api_collections": [
                     {
                         "enabled": true,
@@ -865,6 +1522,143 @@
                                     "deterministic": true,
                                     "stateful": 0
                                 }
+                            },
+                            {
+                                "name": "eth_getHeaderByNumber",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getHeaderByHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getStorageValues",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_simulateV1",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_baseFee",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_blobBaseFee",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_config",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_capabilities",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_sendRawTransactionSync",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 100,
+                                "timeout_ms": 30000,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 1,
+                                    "hanging_api": true
+                                }
                             }
                         ],
                         "headers": [],
@@ -1531,7 +2325,7 @@
                 "block_distance_for_finalized_data": 7,
                 "blocks_in_finalization_proof": 3,
                 "average_block_time": 13000,
-                "allowed_block_lag_for_qos_sync": 2,
+                "allowed_block_lag_for_qos_sync": 1,
                 "api_collections": [
                     {
                         "enabled": true,
@@ -1568,7 +2362,7 @@
                 "block_distance_for_finalized_data": 7,
                 "blocks_in_finalization_proof": 3,
                 "average_block_time": 13000,
-                "allowed_block_lag_for_qos_sync": 2,
+                "allowed_block_lag_for_qos_sync": 1,
                 "api_collections": [
                     {
                         "enabled": true,
@@ -1605,7 +2399,7 @@
                 "block_distance_for_finalized_data": 7,
                 "blocks_in_finalization_proof": 3,
                 "average_block_time": 13000,
-                "allowed_block_lag_for_qos_sync": 2,
+                "allowed_block_lag_for_qos_sync": 1,
                 "api_collections": [
                     {
                         "enabled": true,

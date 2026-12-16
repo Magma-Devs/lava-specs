@@ -22,6 +22,18 @@
                             "code": "/extras/result_codes/transaction",
                             "source": "https://github.com/stellar/stellar-horizon/blob/v30.0.1/internal/actions/submit_transaction.go#L113-L148",
                             "note": "Horizon's 400 transaction_failed problem carries the transaction's result code at extras.result_codes.transaction (the same body since Horizon v2.0.0); its other problems carry none, so the shape reads only this one."
+                        },
+                        {
+                            "id": "stellar.horizon_problem",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /accounts/{account_id}",
+                                "GET /transactions/{transaction_hash}",
+                                "POST /transactions"
+                            ],
+                            "code": "/status",
+                            "source": "https://github.com/stellar/stellar-horizon/blob/v30.0.1/internal/render/problem/problem.go#L10-L127",
+                            "note": "Horizon answers an error as a problem body (type, title, status, detail and extras: go-stellar-sdk v0.9.0's problem type, which Horizon v30.0.1 pins). This shape reads its status as the code on the methods this section's other rows read, and names no message, so the record's text stays the whole body, title included; on POST /transactions it applies only where stellar.horizon_transaction_failed, listed first, does not."
                         }
                     ],
                     "rows": [
@@ -36,6 +48,35 @@
                             "error": "CHAIN_INVALID_SEQUENCE",
                             "source": "https://github.com/stellar/stellar-horizon/blob/v30.0.1/internal/codes/main.go#L65-L66",
                             "note": "The sequence number is not the source account's next one. Horizon refuses one that can never be valid on sight; otherwise it sends this only after its history shows no transaction with this hash (internal/txsub/system.go). stellar-rpc's ERROR txBAD_SEQ gets the same verdict in router code."
+                        },
+                        {
+                            "id": "stellar.not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /accounts/{account_id}",
+                                "GET /transactions/{transaction_hash}"
+                            ],
+                            "scope": "read",
+                            "status": 404,
+                            "contains": "Resource Missing",
+                            "error": "CHAIN_STELLAR_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/stellar/stellar-horizon/blob/v30.0.1/internal/httpx/server.go#L99-L102",
+                            "note": "Horizon's not_found problem (title Resource Missing, go-stellar-sdk v0.9.0): its database holds no row for the account or transaction asked for. Horizon also sends it for a path it does not route (internal/httpx/router.go#L380-L382), and every Horizon routes these two."
+                        },
+                        {
+                            "id": "stellar.transaction_submission_timeout",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "scope": "write",
+                            "status": 504,
+                            "contains": "Transaction Submission Timeout",
+                            "error": "NODE_GATEWAY_TIMEOUT",
+                            "source": "https://github.com/stellar/stellar-horizon/blob/v30.0.1/internal/actions/submit_transaction.go#L94-L107",
+                            "note": "Horizon sends it when the transaction is not in a ledger within its submission timeout (30 s by default), or when the request's deadline passes first (#L201-L216). Its detail says the submission may not have failed, so the default write verdict, may have run, fits; NODE_GATEWAY_TIMEOUT is the router's verdict for a 504 today."
                         }
                     ]
                 },
@@ -1049,19 +1090,19 @@
                         "parse_directives": [
                             {
                                 "function_tag": "GET_BLOCKNUM",
-                                "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getLatestLedger\", \"params\": null, \"id\":1}",
+                                "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getFeeStats\", \"params\": null, \"id\":1}",
                                 "result_parsing": {
                                     "parser_arg": [
                                         "0",
-                                        "sequence"
+                                        "latestLedger"
                                     ],
                                     "parser_func": "PARSE_CANONICAL"
                                 },
-                                "api_name": "getLatestLedger"
+                                "api_name": "getFeeStats"
                             },
                             {
                                 "function_tag": "GET_BLOCK_BY_NUM",
-                                "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getLedgers\",\"params\":{\"startLedger\":%d,\"limit\":1},\"id\":1}",
+                                "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getLedgers\",\"params\":{\"startLedger\":%d,\"pagination\":{\"limit\":1}},\"id\":1}",
                                 "result_parsing": {
                                     "parser_arg": [
                                         "0",
