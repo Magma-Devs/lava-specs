@@ -10,6 +10,110 @@
                 "average_block_time": 5000,
                 "allowed_block_lag_for_qos_sync": 2,
                 "imports": [],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "quai.execution_reverted",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "execution reverted",
+                            "error": "CHAIN_EXECUTION_REVERTED",
+                            "source": "https://github.com/dominant-strategies/go-quai/blob/v0.57.1/core/vm/errors.go#L31",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict: go-quai keeps geth's words and answers them under its -32000 (rpc/errors.go L59). Read first, as the router reads a revert first, so a contract's reason never reads as another row. go-quai sends a revert with a reason under 3, which the router's revert row reads; this row reads one under -32000."
+                        },
+                        {
+                            "id": "quai.nonce_too_low",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "nonce too low",
+                            "error": "CHAIN_NONCE_TOO_LOW",
+                            "source": "https://github.com/dominant-strategies/go-quai/blob/v0.57.1/core/error.go#L95",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict: go-quai keeps geth's words and answers them under its -32000 (rpc/errors.go L59)."
+                        },
+                        {
+                            "id": "quai.insufficient_funds",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "insufficient funds",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/dominant-strategies/go-quai/blob/v0.57.1/core/error.go#L115",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict: go-quai keeps geth's words and answers them under its -32000 (rpc/errors.go L59). The pool's refusal, and eth_call's and eth_estimateGas's wrapped forms."
+                        },
+                        {
+                            "id": "quai.intrinsic_gas_too_low",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "intrinsic gas too low",
+                            "error": "CHAIN_GAS_TOO_LOW",
+                            "source": "https://github.com/dominant-strategies/go-quai/blob/v0.57.1/core/error.go#L122",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict: go-quai keeps geth's words and answers them under its -32000 (rpc/errors.go L59)."
+                        },
+                        {
+                            "id": "quai.exceeds_block_gas_limit",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "exceeds block gas limit",
+                            "error": "CHAIN_GAS_LIMIT_EXCEEDED",
+                            "source": "https://github.com/dominant-strategies/go-quai/blob/v0.57.1/core/tx_pool.go#L94",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict: go-quai keeps geth's words and answers them under its -32000 (rpc/errors.go L59). The pool adds the gas and the limit (tx_pool.go L2849)."
+                        },
+                        {
+                            "id": "quai.replacement_transaction_underpriced",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "replacement transaction underpriced",
+                            "error": "CHAIN_TX_REPLACEMENT_UNDERPRICED",
+                            "source": "https://github.com/dominant-strategies/go-quai/blob/v0.57.1/core/tx_pool.go#L90",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict: go-quai keeps geth's words and answers them under its -32000 (rpc/errors.go L59)."
+                        },
+                        {
+                            "id": "quai.transaction_underpriced",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "transaction underpriced",
+                            "error": "CHAIN_TX_UNDERPRICED",
+                            "source": "https://github.com/dominant-strategies/go-quai/blob/v0.57.1/core/tx_pool.go#L82",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict: go-quai keeps geth's words and answers them under its -32000 (rpc/errors.go L59)."
+                        },
+                        {
+                            "id": "quai.txpool_is_full",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "txpool is full",
+                            "error": "CHAIN_MEMPOOL_FULL",
+                            "source": "https://github.com/dominant-strategies/go-quai/blob/v0.57.1/core/tx_pool.go#L86",
+                            "note": "Moved from the router's generic JSON-RPC rows, same verdict: go-quai keeps geth's words and answers them under its -32000 (rpc/errors.go L59)."
+                        },
+                        {
+                            "id": "quai.max_fee_too_high",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "max fee per gas higher than 2^256-1",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/dominant-strategies/go-quai/blob/v0.57.1/core/error.go#L138",
+                            "note": "Moved from the router (smart-router #945), same verdict and match: go-quai's pool refuses a gas price over 256 bits so (tx_pool.go L822)."
+                        }
+                    ]
+                },
                 "api_collections": [
                     {
                         "enabled": true,

@@ -93,6 +93,37 @@
                             "error": "USER_INVALID_PARAMS",
                             "source": "https://github.com/XRPLF/rippled/blob/3.4.1/src/libxrpl/protocol/ErrorCodes.cpp",
                             "note": "invalidTransaction is set in src/xrpld/rpc/handlers/transaction/Submit.cpp."
+                        },
+                        {
+                            "id": "xrp.transaction_entry_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "transaction_entry"
+                            ],
+                            "regex": "^(?:transactionNotFound)\\b",
+                            "error": "CHAIN_TX_NOT_FOUND",
+                            "source": "https://github.com/XRPLF/rippled/blob/3.4.1/src/xrpld/rpc/handlers/transaction/TransactionEntry.cpp#L29",
+                            "note": "transaction_entry answers a hash it can't find in the given ledger with the literal text 'transactionNotFound', not the table's 'txnNotFound' (xrp.txn_not_found). Clio's own transaction_entry handler reuses the same literal text with rippled's RpcTxnNotFound numeric code (XRPLF/clio 2.8.0, src/rpc/handlers/TransactionEntry.cpp#L60), so this holds on both servers."
+                        },
+                        {
+                            "id": "xrp.ledger_entry_invalid_field",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "ledger_entry",
+                                "transaction_entry"
+                            ],
+                            "regex": "^(?:malformedAddress|malformedOwner|malformedCurrency|malformedDocumentID|malformedAuthorizedCredentials|malformedIssue|malformedRequest|unknownOption|fieldNotFoundTransaction)\\b",
+                            "error": "USER_INVALID_PARAMS",
+                            "source": "https://github.com/XRPLF/rippled/blob/3.4.1/src/xrpld/rpc/handlers/ledger/LedgerEntryHelpers.h#L38",
+                            "note": "ledger_entry's per-field validators (and transaction_entry's missing tx_hash check) raise these ad-hoc tokens instead of the table's 'invalidParams'/'entryNotFound'; the helper sets error_code to RpcInvalidParams (31) under every one of them. 'malformedIssue' is rippled-only (XChainBridge fields, LedgerEntryHelpers.h#L277,#L287); the other eight are also Clio's own ClioError tokens with identical text (XRPLF/clio 2.8.0, src/rpc/Errors.cpp#L96-L150, src/rpc/handlers/LedgerEntry.cpp)."
+                        },
+                        {
+                            "id": "xrp.invalid_api_version",
+                            "interface": "jsonrpc",
+                            "regex": "^(?:invalid_API_version|missingCommand|commandNotString|emptyCommand|paramsUnparsable)\\b",
+                            "error": "USER_INVALID_PARAMS",
+                            "source": "https://github.com/XRPLF/rippled/blob/3.4.1/src/xrpld/rpc/detail/ServerHandler.cpp#L433-L443",
+                            "note": "rippled raises 'invalid_API_version' for an unparseable api_version and 'missingCommand' when 'command'/'method' is absent, not a string, or the two disagree, bypassing the ErrorCodes.cpp table entirely. Clio's own request validation (XRPLF/clio 2.8.0, src/rpc/Errors.cpp#L93-L150) reuses rippled's first two literal tokens and adds 'commandNotString', 'emptyCommand' and 'paramsUnparsable' for cases rippled folds into 'missingCommand'. All five share the same meaning. On Clio's raw-HTTP (non-JSON-RPC-body) path these five instead come back as a plain-text HTTP 400, not this JSON body (XRPLF/clio 2.8.0, src/web/ng/impl/ErrorHandling.cpp#L62-L100); that shape belongs to the interface chapter, not this row."
                         }
                     ]
                 },
@@ -232,7 +263,8 @@
                                     "deterministic": false,
                                     "stateful": 1,
                                     "hanging_api": true
-                                }
+                                },
+                                "timeout_ms": 10000
                             },
                             {
                                 "name": "submit_multisigned",
@@ -248,7 +280,8 @@
                                     "deterministic": false,
                                     "stateful": 1,
                                     "hanging_api": true
-                                }
+                                },
+                                "timeout_ms": 10000
                             },
                             {
                                 "name": "server_state",
@@ -793,6 +826,151 @@
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "simulate",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 60,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "tx_history",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 60,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "book_changes",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "ledger_index"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "validated"
+                                },
+                                "compute_units": 60,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_aggregate_price",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "ledger_index"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "validated"
+                                },
+                                "compute_units": 60,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "version",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "account_mptoken_issuances",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "ledger_index"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "validated"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "account_mptokens",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "ledger_index"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "validated"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "ledger_index",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "mpt_holders",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "ledger_index"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "validated"
+                                },
+                                "compute_units": 60,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
                                     "stateful": 0
                                 }
                             }
