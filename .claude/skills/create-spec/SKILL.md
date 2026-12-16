@@ -139,10 +139,12 @@ The testnet entry is thin: it imports the mainnet and defines NO apis of its own
 Write that block to `/tmp/<chain>_testnet_block.json`, then append it with a **single surgical jq write** — never re-emit the file body:
 
 ```bash
-jq --indent 4 --slurpfile t /tmp/<chain>_testnet_block.json \
+IND=$(sed -n 2p <SPEC_FILE> | awk '{ match($0, /^ */); print RLENGTH }')   # the file's own indent: 2 or 4
+jq --indent "$IND" --slurpfile t /tmp/<chain>_testnet_block.json \
    '.proposal.specs += $t' <SPEC_FILE> > <SPEC_FILE>.new
-# root spec files carry no trailing newline — match that convention:
-printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new
+# keep the file's last byte: a newline if it ended in one, none if it did not
+if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>
+else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
 ```
 
 ### A4 — Gate: BOTH guards must pass before you continue
@@ -200,11 +202,13 @@ Two rules that only bite on a second interface:
 Write each new collection to its own file, then append with a single `jq` write per target index:
 
 ```bash
-jq --indent 4 --slurpfile c /tmp/<chain>_new_collections.json \
+IND=$(sed -n 2p <SPEC_FILE> | awk '{ match($0, /^ */); print RLENGTH }')   # the file's own indent: 2 or 4
+jq --indent "$IND" --slurpfile c /tmp/<chain>_new_collections.json \
    '.proposal.specs |= map(if .index == "<INDEX>" then .api_collections += $c[0] else . end)' \
    <SPEC_FILE> > <SPEC_FILE>.new
-# root spec files carry no trailing newline — match that convention:
-printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new
+# keep the file's last byte: a newline if it ended in one, none if it did not
+if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>
+else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
 ```
 
 Do NOT round-trip the file through a formatter. A whole-file rewrite re-indents lines you did not touch, which turns a purely additive diff into one a reviewer has to audit.
