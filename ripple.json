@@ -44,14 +44,6 @@
                             "source": "https://github.com/XRPLF/rippled/blob/3.4.1/src/libxrpl/protocol/ErrorCodes.cpp"
                         },
                         {
-                            "id": "xrp.too_busy",
-                            "interface": "jsonrpc",
-                            "regex": "^(?:tooBusy)\\b",
-                            "error": "NODE_SERVICE_UNAVAILABLE",
-                            "source": "https://github.com/XRPLF/rippled/blob/3.4.1/src/xrpld/rpc/detail/RPCHandler.cpp#L120",
-                            "note": "Raised when the client job queue exceeds tuning::kMaxJobQueueClients; rippled's own overload signal, token 'tooBusy' defined in ErrorCodes.cpp. Not verified as raised by Clio, which does not share rippled's job queue."
-                        },
-                        {
                             "id": "xrp.internal",
                             "interface": "jsonrpc",
                             "regex": "^(?:internal|internalJson|internalSubmit|internalTransaction|dbDeserialization|json_rpc)\\b",
@@ -132,14 +124,6 @@
                             "error": "USER_INVALID_PARAMS",
                             "source": "https://github.com/XRPLF/rippled/blob/3.4.1/src/xrpld/rpc/detail/ServerHandler.cpp#L433-L443",
                             "note": "rippled raises 'invalid_API_version' for an unparseable api_version and 'missingCommand' when 'command'/'method' is absent, not a string, or the two disagree, bypassing the ErrorCodes.cpp table entirely. Clio's own request validation (XRPLF/clio 2.8.0, src/rpc/Errors.cpp#L93-L150) reuses rippled's first two literal tokens and adds 'commandNotString', 'emptyCommand' and 'paramsUnparsable' for cases rippled folds into 'missingCommand'. All five share the same meaning. On Clio's raw-HTTP (non-JSON-RPC-body) path these five instead come back as a plain-text HTTP 400, not this JSON body (XRPLF/clio 2.8.0, src/web/ng/impl/ErrorHandling.cpp#L62-L100); that shape belongs to the interface chapter, not this row."
-                        },
-                        {
-                            "id": "xrp.no_permission",
-                            "interface": "jsonrpc",
-                            "regex": "^(?:noPermission)\\b",
-                            "error": "NODE_METHOD_NOT_SUPPORTED",
-                            "source": "https://github.com/XRPLF/rippled/blob/3.4.1/src/xrpld/rpc/detail/RPCHandler.cpp#L144",
-                            "note": "Every rippled call site that returns RpcNoPermission gates on the connection's Role (admin-only command called without admin access, or a non-admin start index on tx_history) -- a per-node admin/policy configuration, not a request fault. Not verified on Clio, whose public read-only role model differs from rippled's admin/user split."
                         }
                     ]
                 },
