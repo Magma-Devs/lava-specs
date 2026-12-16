@@ -9,6 +9,145 @@
                 "blocks_in_finalization_proof": 3,
                 "average_block_time": 2000,
                 "allowed_block_lag_for_qos_sync": 5,
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "avalanchep.tx_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "platform.getTx"
+                            ],
+                            "contains": "couldn't get tx: not found",
+                            "error": "CHAIN_TX_NOT_FOUND",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.15.4/vms/platformvm/service.go#L1322"
+                        },
+                        {
+                            "id": "avalanchep.block_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "platform.getBlock",
+                                "platform.getBlockByHeight"
+                            ],
+                            "regex": "(?i)couldn't get block with id \\S+: not found",
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.15.4/vms/platformvm/service.go#L1718"
+                        },
+                        {
+                            "id": "avalanchep.block_height_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "platform.getBlockByHeight"
+                            ],
+                            "regex": "(?i)couldn't get block at height \\d+: not found",
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.15.4/vms/platformvm/service.go#L1751"
+                        },
+                        {
+                            "id": "avalanchep.subnet_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "platform.validates"
+                            ],
+                            "regex": "(?i)problem retrieving subnet \"[^\"]*\": not found",
+                            "error": "CHAIN_AVALANCHEP_SUBNET_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.15.4/vms/platformvm/service.go#L1178-L1182"
+                        },
+                        {
+                            "id": "avalanchep.not_a_subnet",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "platform.validates"
+                            ],
+                            "contains": "is not a subnet",
+                            "error": "CHAIN_AVALANCHEP_NOT_A_SUBNET",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.15.4/vms/platformvm/service.go#L1188"
+                        },
+                        {
+                            "id": "avalanchep.chain_not_synced",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "platform.issueTx"
+                            ],
+                            "contains": "chain not synced",
+                            "error": "NODE_SYNCING",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.15.4/vms/platformvm/block/executor/manager.go#L126"
+                        },
+                        {
+                            "id": "avalanchep.insufficient_funds",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "platform.issueTx"
+                            ],
+                            "regex": "(?i)insufficient (?:unlocked |locked )?funds",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.15.4/vms/platformvm/utxo/verifier.go#L26-L27"
+                        },
+                        {
+                            "id": "avalanchep.mempool_full",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "platform.issueTx"
+                            ],
+                            "contains": "mempool is full",
+                            "error": "CHAIN_MEMPOOL_FULL",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.14.0/vms/txs/mempool/mempool.go#L37",
+                            "note": "v1.12.0 through v1.14.x: the generic vms/txs/mempool package's byte-capacity check. Replaced in v1.15.0 by the gas-priced mempool (see avalanchep.mempool_not_enough_gas); write one row per era, same meaning."
+                        },
+                        {
+                            "id": "avalanchep.mempool_not_enough_gas",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "platform.issueTx"
+                            ],
+                            "contains": "not enough gas",
+                            "error": "CHAIN_MEMPOOL_FULL",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.15.4/vms/platformvm/txs/mempool/mempool.go#L124",
+                            "note": "v1.15.0 and later only: the platformvm package grew its own gas-priced mempool that evicts low-fee txs instead of the generic byte-capacity check (see avalanchep.mempool_full for pre-v1.15.0 nodes)."
+                        },
+                        {
+                            "id": "avalanchep.mempool_conflict",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "platform.issueTx"
+                            ],
+                            "contains": "tx conflicts with other tx",
+                            "error": "CHAIN_DOUBLE_SPEND",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.15.4/vms/platformvm/txs/mempool/mempool.go#L113"
+                        },
+                        {
+                            "id": "avalanchep.partial_sync_import_refused",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "platform.issueTx"
+                            ],
+                            "contains": "not allowed while partial syncing",
+                            "error": "CHAIN_AVALANCHEP_PARTIAL_SYNC_IMPORT_REFUSED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.15.4/vms/platformvm/block/executor/manager.go#L134",
+                            "note": "Present from v1.12.0 (absent at the v1.11.0 tag checked). Only an ImportTx is refused; other tx types still queue while the node partially syncs. Rare for an RPC-serving provider, which normally runs full sync."
+                        },
+                        {
+                            "id": "avalanchep.invalid_params",
+                            "interface": "jsonrpc",
+                            "contains": "couldn't unmarshal an argument",
+                            "error": "USER_INVALID_PARAMS",
+                            "source": "https://github.com/ava-labs/avalanchego/blob/v1.15.4/utils/json/codec.go#L25"
+                        },
+                        {
+                            "id": "avalanchep.unknown_method",
+                            "interface": "jsonrpc",
+                            "contains": "rpc: can't find method",
+                            "error": "NODE_METHOD_NOT_FOUND",
+                            "source": "https://github.com/gorilla/rpc/blob/v1.2.0/v2/map.go#L144"
+                        }
+                    ]
+                },
                 "api_collections": [
                     {
                         "enabled": true,
@@ -369,7 +508,8 @@
                                     "deterministic": false,
                                     "stateful": 1,
                                     "hanging_api": true
-                                }
+                                },
+                                "timeout_ms": 10000
                             },
                             {
                                 "name": "platform.sampleValidators",
