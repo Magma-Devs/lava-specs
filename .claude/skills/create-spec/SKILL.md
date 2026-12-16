@@ -35,6 +35,7 @@ Your (the orchestrator's) context is the single most expensive resource in this 
 
 - **Return contract.** Every subagent you dispatch returns at most a short verdict block + a file path — never pasted file contents or long logs. When you need detail, read the file from disk on demand with a *targeted* read (`jq`, `sed -n 'A,Bp'`, `grep`), never a whole-file slurp. Tell each subagent this explicitly if its prompt doesn't already.
 - **A returned subagent is finished. Never wait for one.** Every Agent call in this skill is **foreground**: when control comes back to you, that subagent has already exited and will never write another byte. So if a file it was supposed to produce is not on disk at that moment, **it is not coming** — waiting for it is an infinite wait dressed up as patience. Do NOT arm a `Monitor`, poll with `test -f`, `sleep`, run filler `Bash` calls (`echo waiting`), or emit a "standing by" line for **any** artifact of a subagent that has returned. A missing artifact is a **failure to report**, not a race to wait out. (This has already cost two runs — see the Phase 8 incident, MAG-3810.)
+- **Never end your turn while an agent you started is still running.** In CI the end of your turn ends the job, and every agent still running ends with it: the run posts nothing more and reports "truncated". So never set `run_in_background` on an Agent call. The calls of one message still run concurrently, and your turn stays open until all of them return. (On 2026-12-16 two pipeline runs started Phase 9's three reviewers in the background and ended the turn at once: #334 and #336 posted nothing after Phase 8.)
 - **The spec body stays on disk.** After Phase 7 writes `<chain>.json`, hold its **path**, not its body. Do NOT `cat`/`Read` the whole file or print line-numbered dumps of it into your context. Inspect specific fields with `jq`; route any step that needs to read/edit the full spec (validation, probe, fix) through a subagent that reads from disk and returns a short result.
 - **Never read smart-router source.** Debugging a boot/probe failure by reading the router's routing/parser/validation code is a permanent context leak. That troubleshooting belongs entirely inside the Phase 8 subagent (which reads that source in its disposable context and returns a one-line diagnosis). If a boot fails and you need more, re-dispatch a subagent — do not read router source yourself.
 - **Subagents read their own reference guides.** Where a subagent needs a `references/*.md` guide, pass it the guide **path** and let it read it, rather than full-reading the guide into your context to brief it. In particular the `spec-builder` subagent reads all the synthesis guides (`phase2`, `phase3.1–3.4`, `appendix`, `pitfalls`) itself — you no longer read them. Read into your own context only what your own routing decisions genuinely need.
@@ -560,7 +561,7 @@ If ZERO node URLs are available, do NOT silently skip: **STOP and ask the user t
 **Read the subagent prompt fully** before dispatch:
 - `.claude/skills/create-spec/references/agents/smart-router-tester.md` (observe `END-OF-SMART-ROUTER-TESTER-SENTINEL`)
 
-**Dispatch ONE Agent subagent** with `subagent_type: general-purpose` (no `isolation` parameter — the subagent operates on the live working tree, since the candidate spec is uncommitted). Pass the prompt with all placeholders substituted. The subagent runs in the foreground from your point of view (you wait for its single return).
+**Dispatch ONE Agent subagent** with `subagent_type: general-purpose` (no `isolation` parameter — the subagent operates on the live working tree, since the candidate spec is uncommitted). Pass the prompt with all placeholders substituted. Dispatch it in the **foreground** (do NOT set `run_in_background`): you wait for its single return.
 
 ```
 Agent(description: "Boot smart-router + probe methods for <chain>",
@@ -643,7 +644,7 @@ rm -f docs/<chain>/SPEC_REVIEW_GAPS.md
 rm -f docs/<chain>/SPEC_REVIEW_GAPS_parallel_*.md
 ```
 
-Dispatch THREE Agent subagents in parallel via a SINGLE message, each with `subagent_type: general-purpose`, `model: "sonnet"` (bump to `opus` if reviews miss issues on hard chains), and NO `isolation` parameter. Each subagent receives an `N` value (1, 2, or 3) so it knows which numbered output file to write. The prompt for reviewer N:
+Dispatch THREE Agent subagents in parallel via a SINGLE message, each with `subagent_type: general-purpose`, `model: "sonnet"` (bump to `opus` if reviews miss issues on hard chains), and NO `isolation` parameter. Dispatch them in the **foreground** (do NOT set `run_in_background`): the three calls still run concurrently, and your turn stays open until all three return. Each subagent receives an `N` value (1, 2, or 3) so it knows which numbered output file to write. The prompt for reviewer N:
 
 > You are reviewing a Lava blockchain spec. Your reviewer index is **N** (used in the output filename below).
 >
@@ -707,7 +708,7 @@ Snapshot the spec before fixing:
 cp <chain>.json /tmp/spec_<chain>_pre_fix.json
 ```
 
-Dispatch one `general-purpose` Agent subagent (`model: "sonnet"`, no worktree needed — main filesystem) with this prompt. When the run's own prompt carries an `ADD-COLLECTION PR` rule (`spec_pipeline.yml` adds one when its add-collection guard enforces), substitute that rule verbatim for `[ADD-COLLECTION RULE]`; otherwise drop that paragraph. The fixer is the one that edits, so a rule only you have read does not bound the fix, and the guard refuses the whole commit when the fix crosses it.
+Dispatch one `general-purpose` Agent subagent (`model: "sonnet"`, no worktree needed — main filesystem), in the **foreground** (do NOT set `run_in_background`), with this prompt. When the run's own prompt carries an `ADD-COLLECTION PR` rule (`spec_pipeline.yml` adds one when its add-collection guard enforces), substitute that rule verbatim for `[ADD-COLLECTION RULE]`; otherwise drop that paragraph. The fixer is the one that edits, so a rule only you have read does not bound the fix, and the guard refuses the whole commit when the fix crosses it.
 
 > You are fixing a Lava blockchain spec. Read `<chain>.json` and the deduplicated gap list at `docs/<chain>/FIX_LIST.md`. Apply EVERY listed CRITICAL and MEDIUM fix in one pass. Do not touch any field not mentioned in the gap list. Do not refactor, reformat, or improve adjacent fields.
 >
@@ -793,7 +794,7 @@ Skip this phase entirely only if Phase 8 was skipped (i.e. the user explicitly c
 **Read the subagent prompt fully** before dispatch:
 - `.claude/skills/create-spec/references/agents/smart-router-smoke-tester.md` (observe `END-OF-SMART-ROUTER-SMOKE-TESTER-SENTINEL`)
 
-**Dispatch ONE Agent subagent** with `subagent_type: general-purpose` and no `isolation`. Substitute the same `<chain>` / `<INDEX>` / `<INTERFACE>` / node URLs used in Phase 8, and pass the Phase 8 report path (`docs/<chain>/METHOD_PROBE_REPORT.md`) plus the deduplicated Phase 10 fix list (so the smoke tester can suggest a plausible culprit on regression). If any Phase 10 fix touched the TESTNET spec entry (e.g. a chain-id `expected_value` or an `average_block_time` override), also pass the testnet inputs and append to the prompt: "After the mainnet smoke pass, repeat the Step 7 testnet verification pass from smart-router-tester.md against the fixed spec and report its `TESTNET_VERIFY:` verdict."
+**Dispatch ONE Agent subagent** with `subagent_type: general-purpose` and no `isolation`, in the **foreground** (do NOT set `run_in_background`). Substitute the same `<chain>` / `<INDEX>` / `<INTERFACE>` / node URLs used in Phase 8, and pass the Phase 8 report path (`docs/<chain>/METHOD_PROBE_REPORT.md`) plus the deduplicated Phase 10 fix list (so the smoke tester can suggest a plausible culprit on regression). If any Phase 10 fix touched the TESTNET spec entry (e.g. a chain-id `expected_value` or an `average_block_time` override), also pass the testnet inputs and append to the prompt: "After the mainnet smoke pass, repeat the Step 7 testnet verification pass from smart-router-tester.md against the fixed spec and report its `TESTNET_VERIFY:` verdict."
 
 ```
 Agent(description: "Smoke re-test fixed spec for <chain>",
@@ -833,7 +834,7 @@ marker to the new value rather than adding a second one.
 
 **Assemble the Disabled-API Justifications ledger** to hand the reviewer: in a CI run, read it from the PR's `Disabled-API Justifications` comment (`gh pr view "$PR_NUMBER" --json comments`), falling back to the disabled-API ledger carried in the PR body if that comment has not been posted yet (the original create_spec run emits the ledger into the PR body before any PR comment exists); in an interactive run, use the rows `spec-builder` (Phase 5) and the Phase-10 fixer produced this run. Substitute it for `[LEDGER]` in the prompt below (use `(none — no disabled APIs)` if nothing is disabled).
 
-Dispatch ONE Agent subagent with `subagent_type: general-purpose`, `model: "sonnet"` (bump to `opus` if the final pass misses issues), and no `isolation` parameter. The prompt:
+Dispatch ONE Agent subagent with `subagent_type: general-purpose`, `model: "sonnet"` (bump to `opus` if the final pass misses issues), and no `isolation` parameter, in the **foreground** (do NOT set `run_in_background`). The prompt:
 
 > You are reviewing a Lava blockchain spec — final pass after fixes were applied.
 >
