@@ -18,7 +18,7 @@
                             "contains": "UNKNOWN_BLOCK",
                             "error": "CHAIN_NEAR_UNKNOWN_BLOCK",
                             "class": "C3",
-                            "reason": "pruned",
+                            "reason": "not_found",
                             "source": "https://github.com/near/nearcore/blob/2.3.0/chain/jsonrpc-primitives/src/types/blocks.rs",
                             "note": "Not produced yet, or garbage-collected on this node: another node may hold it."
                         },
@@ -28,7 +28,7 @@
                             "contains": "UNKNOWN_CHUNK",
                             "error": "CHAIN_NEAR_UNKNOWN_CHUNK",
                             "class": "C3",
-                            "reason": "pruned",
+                            "reason": "not_found",
                             "source": "https://github.com/near/nearcore/blob/2.3.0/chain/jsonrpc-primitives/src/types/chunks.rs"
                         },
                         {
@@ -56,9 +56,9 @@
                             "contains": "GARBAGE_COLLECTED_BLOCK",
                             "error": "CHAIN_NEAR_UNKNOWN_BLOCK",
                             "class": "C3",
-                            "reason": "pruned",
+                            "reason": "not_found",
                             "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/query.rs#L22-L28",
-                            "note": "query's own GC'd-block cause (distinct text from blocks.rs's UNKNOWN_BLOCK, same meaning); reuses the registry's existing CHAIN_NEAR_UNKNOWN_BLOCK verdict (Class C3, Reason pruned) rather than naming a new one, since the meaning is identical: an archival node may still hold it."
+                            "note": "query's own GC'd-block cause (distinct text from blocks.rs's UNKNOWN_BLOCK, same meaning); reuses the registry's existing CHAIN_NEAR_UNKNOWN_BLOCK verdict (Class C3, Reason not_found, as v1.8.0 registers it) rather than naming a new one, since the meaning is identical: an archival node may still hold it."
                         },
                         {
                             "id": "near.shard_unavailable",
