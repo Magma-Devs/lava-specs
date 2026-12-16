@@ -300,8 +300,8 @@
               ],
               "contains": "sender is not an EOA",
               "error": "CHAIN_TX_REJECTED",
-              "source": "https://github.com/okx/reth/blob/f60420aaac6457295a38b66bd544bab28ab6ec5d/crates/transaction-pool/src/validate/eth.rs#L697",
-              "note": "EIP-3607: the sender account has bytecode (and isn't a Prague EIP-7702-delegated EOA). Checked synchronously during pool admission, before the tx is added to the pool. geth's own EIP-3607 wording (\"sender not an eoa\") differs and isn't in any inherited row either."
+              "source": "https://github.com/okx/reth/blob/f60420aaac6457295a38b66bd544bab28ab6ec5d/crates/rpc/rpc-eth-types/src/error/mod.rs#L665",
+              "note": "EIP-3607: the sender account has bytecode (and isn't a Prague EIP-7702-delegated EOA). Checked synchronously during pool admission, before the tx is added to the pool. geth's own EIP-3607 wording (\"sender not an eoa\") differs and isn't in any inherited row either. The pool raises it at crates/transaction-pool/src/validate/eth.rs#L697."
             },
             {
               "id": "evm.chain_id_mismatch",
@@ -315,8 +315,8 @@
               ],
               "contains": "invalid chain ID",
               "error": "CHAIN_INVALID_SIGNATURE",
-              "source": "https://github.com/okx/reth/blob/f60420aaac6457295a38b66bd544bab28ab6ec5d/crates/transaction-pool/src/validate/eth.rs#L539",
-              "note": "Same reuse as erigon.invalid_chain_id (CHAIN_INVALID_SIGNATURE): the tx's signed chain id doesn't match the network's. reth's stateless pool check, before the pool. Text has no digits, so erigon's regex (\"invalid chain id, expected: \\\\d+ got: \\\\d+\") doesn't catch it."
+              "source": "https://github.com/okx/reth/blob/f60420aaac6457295a38b66bd544bab28ab6ec5d/crates/rpc/rpc-eth-types/src/error/mod.rs#L693",
+              "note": "Same reuse as erigon.invalid_chain_id (CHAIN_INVALID_SIGNATURE): the tx's signed chain id doesn't match the network's. reth's stateless pool check, before the pool. Text has no digits, so erigon's regex (\"invalid chain id, expected: \\\\d+ got: \\\\d+\") doesn't catch it. The pool raises it at crates/transaction-pool/src/validate/eth.rs#L539."
             },
             {
               "id": "evm.gas_limit_too_high",
@@ -330,8 +330,8 @@
               ],
               "contains": "gas limit too high",
               "error": "CHAIN_GAS_LIMIT_EXCEEDED",
-              "source": "https://github.com/okx/reth/blob/f60420aaac6457295a38b66bd544bab28ab6ec5d/crates/transaction-pool/src/validate/eth.rs#L585",
-              "note": "EIP-7825 (Osaka) per-tx gas limit cap, checked statelessly before the pool. Same verdict as geth.gas_limit_too_high, but reth's own short wording (\"gas limit too high\") rather than geth's \"transaction gas limit too high (cap: ...)\"."
+              "source": "https://github.com/okx/reth/blob/f60420aaac6457295a38b66bd544bab28ab6ec5d/crates/rpc/rpc-eth-types/src/error/mod.rs#L646",
+              "note": "EIP-7825 (Osaka) per-tx gas limit cap, checked statelessly before the pool. Same verdict as geth.gas_limit_too_high, but reth's own short wording (\"gas limit too high\") rather than geth's \"transaction gas limit too high (cap: ...)\". The pool raises it at crates/transaction-pool/src/validate/eth.rs#L585."
             },
             {
               "id": "evm.max_tx_gas_limit_exceeded",
@@ -345,8 +345,8 @@
               ],
               "contains": "exceeds max transaction gas limit",
               "error": "CHAIN_GAS_LIMIT_EXCEEDED",
-              "source": "https://github.com/okx/reth/blob/f60420aaac6457295a38b66bd544bab28ab6ec5d/crates/transaction-pool/src/validate/eth.rs#L480-L490",
-              "note": "An operator-configured per-tx gas limit cap (--txpool.max-tx-gas-limit), checked statelessly before the pool. Also the exact wording X Layer's own gasless admission gate uses when a whitelisted zero-priced tx's gas limit exceeds the on-chain gasless contract's per-tx allowance (okx/optimism rust/op-reth/crates/txpool/src/validator.rs#L296-L300, commit ad541610e9e41a798e80478af763233742ed9eb3)."
+              "source": "https://github.com/okx/reth/blob/f60420aaac6457295a38b66bd544bab28ab6ec5d/crates/rpc/rpc-eth-types/src/error/mod.rs#L975",
+              "note": "An operator-configured per-tx gas limit cap (--txpool.max-tx-gas-limit), checked statelessly before the pool. Also the exact wording X Layer's own gasless admission gate uses when a whitelisted zero-priced tx's gas limit exceeds the on-chain gasless contract's per-tx allowance (okx/optimism rust/op-reth/crates/txpool/src/validator.rs#L296-L300, commit ad541610e9e41a798e80478af763233742ed9eb3). The pool raises it at crates/transaction-pool/src/validate/eth.rs#L480-L490."
             },
             {
               "id": "evm.priority_fee_below_minimum",
@@ -360,8 +360,8 @@
               ],
               "contains": "transaction priority fee below minimum required priority fee",
               "error": "CHAIN_TX_UNDERPRICED",
-              "source": "https://github.com/okx/reth/blob/f60420aaac6457295a38b66bd544bab28ab6ec5d/crates/transaction-pool/src/validate/eth.rs#L518-L528",
-              "note": "Same shape as geth.gas_tip_below_minimum (--txpool.pricelimit): an operator-configured minimum priority fee for non-local txs, checked statelessly before the pool. reth's own wording differs from geth's \"transaction gas price below minimum: gas tip cap ...\"."
+              "source": "https://github.com/okx/reth/blob/f60420aaac6457295a38b66bd544bab28ab6ec5d/crates/rpc/rpc-eth-types/src/error/mod.rs#L733",
+              "note": "Same shape as geth.gas_tip_below_minimum (--txpool.pricelimit): an operator-configured minimum priority fee for non-local txs, checked statelessly before the pool. reth's own wording differs from geth's \"transaction gas price below minimum: gas tip cap ...\". The pool raises it at crates/transaction-pool/src/validate/eth.rs#L518-L528."
             }
           ]
         }
