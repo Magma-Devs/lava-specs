@@ -382,6 +382,9 @@ jobs:
             (observe END-OF-PHASE1B-UPDATE-SENTINEL); it is the contract for this mode.
             - Run B1-B6b, then STOP. Do NOT run Phase 8 or later — spec_pipeline.yml runs the
               boot/probe/review phases after the PR opens.
+            - B1c comes before any research. If the chain has stopped producing blocks, write
+              /tmp/chain_halted.txt as B1c says and STOP there: no research, no spec edit, no
+              pr_body.md. The workflow then ends the run with no PR.
             - B2 runs the FULL Phase 3 research fan-out, blind to the current spec. Do not tell
               the research agents what the spec already contains; the diff is mechanical and
               happens at B3. The two exceptions are the reference's: upstream-spec-scout gets
@@ -515,8 +518,8 @@ jobs:
               (docs URLs, RPC node URLs probed, upstream parent spec, other refs).
             - Do NOT perform any git operations. The workflow handles commit/push/PR.
             - Error rows: Phase 3 dispatches the error-rows researcher too. A new chain's spec
-              gets no errors section: it has no traffic yet, and every row needs a production
-              example before it ships. A regeneration of a file on main carries each spec's
+              gets no errors section: an update run adds its researched rows once the spec
+              is on main. A regeneration of a file on main carries each spec's
               section over verbatim. When the researcher's decision is `rows`, write
               error_rows_comment.md at the repo root as SKILL.md's Phase 7 says. The workflow
               posts it as a PR comment.
@@ -579,6 +582,20 @@ jobs:
             <paste the directives you derived>
             </details>
 
+      # Update mode stops at B1c on a chain that no longer produces blocks
+      # (phase1b-update.md). End the run here: the verify step would read the
+      # untouched spec as a failed run, and a PR would start the billed pipeline
+      # on a chain with nothing to test.
+      - name: Stop on a halted chain (update only)
+        if: ${{ steps.mode.outputs.mode == 'update' }}
+        run: |
+          set -euo pipefail
+          if [ -s /tmp/chain_halted.txt ]; then
+            echo "::error::update mode: the chain has stopped producing blocks (phase1b-update.md, B1c). No PR: keeping, disabling or removing the spec is a human call."
+            cat /tmp/chain_halted.txt
+            exit 1
+          fi
+
       - name: Verify spec produced
         id: verify
         run: |
@@ -629,9 +646,10 @@ jobs:
 
       # Errors-section safety net (MAG-4898), every mode but update. The file the agent wrote
       # keeps each spec's `errors` section exactly as the branch point has it, and a new chain's
-      # file carries none: its researched rows go to a PR comment until it has traffic, and a
-      # chain's family rows reach it through imports, never as a copy. The add-testnet and add-collection guards below also
-      # fail a changed section; this one also covers a new chain and a regeneration (base /
+      # file carries none: its researched rows go to a PR comment, for an update run once its
+      # spec is on main, and a chain's family rows reach it through imports, never as a copy.
+      # The add-testnet and add-collection guards below also fail a changed section; this one
+      # also covers a new chain and a regeneration (base /
       # adapt / scratch), which have no other guard. Update mode may change the rows its plan
       # declares, so its declared-diff guard below checks the section against the plan
       # instead. Base = the file at the branch point, as above.
@@ -823,8 +841,9 @@ jobs:
             --body-file pr_body.md)
           echo "$pr_url"
 
-          # A new chain's researched error rows (MAG-4898): not in the spec until the chain has
-          # traffic, so they reach the PR as a comment. A comment is capped like a body.
+          # A new chain's researched error rows (MAG-4898): not in the spec, so they reach the PR
+          # as a comment, for an update run once the chain's spec is on main. A comment is
+          # capped like a body.
           if [ -s error_rows_comment.md ]; then
             if [ "$(wc -c < error_rows_comment.md)" -gt "$MAX" ]; then
               head -c "$MAX" error_rows_comment.md > error_rows_comment.trunc.md
