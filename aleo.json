@@ -1225,8 +1225,7 @@
                             "id": "aleo.invalid_block_identifier",
                             "interface": "rest",
                             "methods": [
-                                "GET /block/{height}",
-                                "GET /block/{blockHash}"
+                                "GET /block/{height_or_hash}"
                             ],
                             "contains": "neither a block height nor a block hash",
                             "error": "USER_INVALID_PARAMS",
@@ -1236,11 +1235,7 @@
                             "id": "aleo.invalid_block_range",
                             "interface": "rest",
                             "methods": [
-                                "GET /blocks",
-                                "GET /blocks/hashes",
-                                "GET /blocks/headers",
-                                "GET /blocks/transactions",
-                                "GET /blocks/stateRoots"
+                                "GET /blocks"
                             ],
                             "contains": "invalid block range",
                             "error": "USER_INVALID_PARAMS",
@@ -1250,11 +1245,7 @@
                             "id": "aleo.block_range_too_large",
                             "interface": "rest",
                             "methods": [
-                                "GET /blocks",
-                                "GET /blocks/hashes",
-                                "GET /blocks/headers",
-                                "GET /blocks/transactions",
-                                "GET /blocks/stateRoots"
+                                "GET /blocks"
                             ],
                             "contains": "cannot request more than",
                             "error": "CHAIN_ALEO_RANGE_TOO_LARGE",
@@ -1266,9 +1257,8 @@
                             "id": "aleo.block_not_found",
                             "interface": "rest",
                             "methods": [
-                                "GET /block/{height}",
-                                "GET /block/{blockHash}",
-                                "GET /height/{blockHash}"
+                                "GET /block/{height_or_hash}",
+                                "GET /height/{hash}"
                             ],
                             "regex": "(?i)couldn't find block|missing block height for block",
                             "error": "CHAIN_BLOCK_NOT_FOUND",
@@ -1278,8 +1268,7 @@
                             "id": "aleo.block_pruned",
                             "interface": "rest",
                             "methods": [
-                                "GET /block/{height}",
-                                "GET /block/{blockHash}",
+                                "GET /block/{height_or_hash}",
                                 "GET /blocks"
                             ],
                             "contains": "has been pruned",
@@ -1291,9 +1280,9 @@
                             "id": "aleo.transaction_not_found",
                             "interface": "rest",
                             "methods": [
-                                "GET /transaction/{transactionID}",
-                                "GET /transaction/confirmed/{transactionID}",
-                                "GET /transaction/unconfirmed/{transactionID}"
+                                "GET /transaction/{id}",
+                                "GET /transaction/confirmed/{id}",
+                                "GET /transaction/unconfirmed/{id}"
                             ],
                             "regex": "(?i)missing (confirmed |unconfirmed )?transaction",
                             "error": "CHAIN_TX_NOT_FOUND",
@@ -1303,8 +1292,8 @@
                             "id": "aleo.program_not_found",
                             "interface": "rest",
                             "methods": [
-                                "GET /program/{programID}",
-                                "GET /program/{programID}/{edition}"
+                                "GET /program/{id}",
+                                "GET /program/{id}/{edition}"
                             ],
                             "regex": "(?i)failed to find program|no program .* exists for edition",
                             "error": "CHAIN_ALEO_PROGRAM_NOT_FOUND",
