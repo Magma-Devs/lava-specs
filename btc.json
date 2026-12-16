@@ -221,7 +221,7 @@
                             "regex": "(?i)^(?:HTTP \\d+: )?Transaction not found",
                             "error": "CHAIN_TX_NOT_FOUND",
                             "source": "https://github.com/bitcoin/bitcoin/blob/v28.1/src/rpc/protocol.h#L42",
-                            "note": "No Bitcoin Core v28.1 node reply carries this phrase. Kept as the router's table has it. Reads bitcoind's own sentence where it opens the message, behind the router's \"HTTP <status>: \" or without it, as the router does (smart-router #1019, MAG-6412): a -5 that quotes the request after words of its own is not this answer."
+                            "note": "Zebra's sentence for Zcash's getrawtransaction, \"Transaction not found in mempool or best chain\" (zebra-rpc/src/methods.rs:1472 at v8.0.0); no Bitcoin Core v28.1 reply carries it. Read where it opens the message, behind the router's \"HTTP <status>: \" or without it, as the router does (smart-router #1019, MAG-6412): a -5 that quotes the request after words of its own is not this answer."
                         },
                         {
                             "id": "bitcoin.invalid_address",
