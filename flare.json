@@ -21,9 +21,10 @@
                                 "jsonrpc"
                             ],
                             "code": -32000,
-                            "contains": "invalid sender",
+                            "regex": "^(?:HTTP \\d+: )?invalid sender$",
                             "error": "CHAIN_INVALID_SIGNATURE",
-                            "source": "https://github.com/flare-foundation/go-flare/blob/v1.15.1/avalanchego/graft/coreth/core/txpool/validation.go#L118-L119"
+                            "source": "https://github.com/flare-foundation/go-flare/blob/v1.15.1/avalanchego/graft/coreth/core/txpool/validation.go#L119-L121",
+                            "note": "coreth returns ErrInvalidSender bare, with no reason after it, so ETH1's geth.invalid_sender (geth's \"invalid sender: <reason>\") never matches it. Anchored at both ends, so geth's reasoned replies, \"transaction type not supported\" among them, stay with ETH1's row."
                         }
                     ]
                 },
