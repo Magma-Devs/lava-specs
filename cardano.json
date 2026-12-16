@@ -49,6 +49,17 @@
                             "error": "CHAIN_DOUBLE_SPEND",
                             "source": "https://github.com/IntersectMBO/cardano-ledger/blob/cardano-ledger-conway-1.20.0.0/eras/conway/impl/src/Cardano/Ledger/Conway/Rules/Mempool.hs#L110-L117",
                             "note": "The Conway MEMPOOL rule (cardano-ledger-conway 1.20.0.0+, cardano-node 10.6.0+) gives it when no input the transaction spends is left unspent, on chain or in the node's mempool, and then runs no other check; it names the inputs, not the transaction, so a resent transaction and another one spending the same inputs get the same answer. The text sits in cardano-submit-api's JSON error, which this section's shape reads as the message."
+                        },
+                        {
+                            "id": "cardano.banned",
+                            "interface": "rest",
+                            "status": 418,
+                            "code": 418,
+                            "contains": "IP has been auto-banned for flooding",
+                            "error": "NODE_CARDANO_BANNED",
+                            "class": "C4",
+                            "source": "https://github.com/blockfrost/openapi/blob/v0.1.93/src/responses/errors/418.yaml",
+                            "note": "Blockfrost's edge auto-bans a caller's IP after it floods requests past its usage limit (wording unchanged since openapi v0.1.50); blockfrost-utils has no handle418, so only the openapi response schema documents it. Without a row, a bare REST 418 defaults to UNKNOWN_ERROR and is scored against the provider (smart-router's TestRESTUnmappedStatusIsUnknownAndScored, protocol/common/rest_status_rows_test.go, main@f3f318663132b1b0d73e168d049373bc744b88e1) even though the node, not the provider, is at fault."
                         }
                     ]
                 },
@@ -1669,6 +1680,81 @@
                             },
                             {
                                 "name": "/nutlink/tickers/{ticker}",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/assets/{asset}/utxos",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/governance/committee",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/governance/committee/votes",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/governance/committee/{cc_id}/votes",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/scripts/{script_hash}/utxos",
                                 "block_parsing": {
                                     "parser_arg": [
                                         "latest"
