@@ -26,10 +26,12 @@ DNS lookups are NOT node traffic — `getent hosts <candidates>` is allowed and 
    While reading the Phase-8 comment, look for a "router-config note" saying the pruning **archive** verification was NOT_EXERCISED / `skip-verifications: [pruning]` was applied ("no gateway serves `{archive, websocket}` on one connection") — that's the docker harness being unable to express archive-tagged ws legs, NOT a real limitation. The 4-leg layout (step 2) exercises the verification for real; a green `verification=pruning verificationKey={Extension:archive}` boot line closes the pipeline's open item and belongs in the PR comment's headline (ASTAR refuted the claimed limitation; CODEX reconfirmed on both nets).
 
    **Family pre-flight** — known family-wide spec defects; check BEFORE boot #1, fix per-chain (never the base spec):
-   - **cosmos w/ grpc:** the chain's own grpc collection must override `GET_BLOCKNUM` with `function_template: "{}"` — otherwise it inherits COSMOSSDK's empty template and the grpc tracker crash-loops (`GET_BLOCKNUM missing function template`) on both nets. Testnet inherits the override via imports (babylon/akash/kava precedent). Check:
+   - **cosmos w/ grpc — NOT a defect:** a chain's grpc collection may inherit COSMOSSDK's `GET_BLOCKNUM`, whose `function_template` is empty. Since router v1.2.0 the tracker sends `{}` for an empty grpc template (smart-router `blockNumRequestBody` in `protocol/endpointstate/endpoint_poller.go`), so the chain boots and tracks on both nets. Don't add a `"{}"` override and don't report its absence; the `"{}"` overrides some Cosmos specs carry send the same request. An empty template still fails boot with `GET_BLOCKNUM missing function template` on any other interface, and `GET_BLOCK_BY_NUM` needs one on every interface. Check (the chain's own directives; the base specs' are filled):
      ```bash
-     jq '[.proposal.specs[].api_collections[] | select(.collection_data.api_interface=="grpc")
-          | .parse_directives[]? | select(.function_tag=="GET_BLOCKNUM")] | length' <chain>.json  # 0 = defect
+     jq -c '.proposal.specs[] | .index as $i | .api_collections[]? | .collection_data.api_interface as $a
+            | .parse_directives[]? | select((.function_template // "") == "")
+            | select(.function_tag=="GET_BLOCK_BY_NUM" or (.function_tag=="GET_BLOCKNUM" and $a!="grpc"))
+            | {index: $i, interface: $a, tag: .function_tag}' <chain>.json  # any output = defect
      ```
    - **cosmos w/ archive:** archive pruning `expected_value` must be `"1"` (genesis=1, base-10) — `"0"`, hex, `"*"` all fail (cronos precedent).
    - **substrate w/ archive:** TWO valid pruning shapes — check what the verification's own `parse_directive` calls before "fixing" anything:
