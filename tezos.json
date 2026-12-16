@@ -25,6 +25,70 @@
               "write": "refused_it",
               "source": "https://github.com/tezos/tezos-mirror/blob/39d08eeeb69828966bfa4eba86d7c9aa6bf759a6/src/proto_026_PtUSHuai/lib_protocol/operation_repr.ml#L2063-L2074",
               "note": "Octez refuses the injection with HTTP 500 and a list of errors. The prevalidator wraps the protocol's refusal in a generic failure of kind temporary, its text 'Error while validating injected operation' followed by the protocol error's own text, so the row reads the body's text (src/lib_shell/prevalidator.ml at the same commit)."
+            },
+            {
+              "id": "tezos.malformed_path_argument",
+              "interface": "rest",
+              "status": 400,
+              "contains": "Failed to parsed an argument in path",
+              "error": "USER_INVALID_PARAMS",
+              "source": "https://github.com/tezos/tezos-mirror/blob/octez-v26.0/resto/src/server.ml#L248-L256",
+              "note": "Resto (Octez's own HTTP/RPC framework, vendored in this repo under /resto and version-locked to each octez-vNN.N tag) answers 400 when any typed path segment -- a block id, a public key hash, a signature, an operation hash, a protocol hash, anything -- fails to decode. The text keeps the source's own typo ('parsed' for 'parse'), which makes it a stable, distinctive match. Confirmed live against https://prod.tcinfra.net/rpc/mainnet (GET /chains/notachain/blocks/head/hash and GET .../context/contracts/<garbage>/manager_key both answered it verbatim). Unchanged from octez-v22.0 through octez-v26.0."
+            },
+            {
+              "id": "tezos.malformed_query_string",
+              "interface": "rest",
+              "status": 400,
+              "contains": "Failed to parse the query string",
+              "error": "USER_INVALID_PARAMS",
+              "source": "https://github.com/tezos/tezos-mirror/blob/octez-v26.0/resto/src/server.ml#L265-L271",
+              "note": "Resto's 400 when a query argument -- including the RPC's own '?version=' negotiation argument -- fails to decode. Confirmed live: GET /chains/main/blocks/head?version=99 answered 'Failed to parse the query string: Failed to parse argument \\'version\\' (\"99\"): Unsupported version 99 ...'. Unchanged from octez-v22.0 through octez-v26.0."
+            },
+            {
+              "id": "tezos.malformed_request_body",
+              "interface": "rest",
+              "status": 400,
+              "contains": "Failed to parse the request body",
+              "error": "USER_INVALID_PARAMS",
+              "source": "https://github.com/tezos/tezos-mirror/blob/octez-v26.0/resto/src/server.ml#L258-L264",
+              "note": "Resto's 400 when a POST body does not decode against the endpoint's own schema (invalid JSON, a missing field, a wrong-shaped operation). Confirmed live on POST .../helpers/parse/block, POST .../helpers/parse/operations and POST .../helpers/scripts/run_operation with malformed bodies. Applies across the POST collection generically, which is why this row carries no methods list. Unchanged from octez-v22.0 through octez-v26.0."
+            },
+            {
+              "id": "tezos.operation_cannot_parse",
+              "interface": "rest",
+              "methods": [
+                "POST /chains/main/blocks/{block_id}/helpers/parse/operations"
+              ],
+              "status": 500,
+              "contains": "operation.cannot_parse",
+              "error": "USER_INVALID_PARAMS",
+              "source": "https://github.com/tezos/tezos-mirror/blob/octez-v26.0/src/proto_026_PtUSHuai/lib_plugin/plugin_errors.ml#L28-L43",
+              "note": "Raised when an operation's raw bytes don't decode against the active protocol's own operation encoding. The wire id carries that protocol's own prefix (confirmed live: 'proto.026-PtUSHuai.operation.cannot_parse'), so the row reads only the stable suffix -- the prefix changes on every protocol amendment (proto_027 next, etc.). The body carries no message text, only the bare error-monad array ([{\"kind\":\"branch\",\"id\":\"...\"}]). Confirmed live against https://prod.tcinfra.net/rpc/mainnet."
+            },
+            {
+              "id": "tezos.run_operation_consensus_op_unsupported",
+              "interface": "rest",
+              "methods": [
+                "POST /chains/main/blocks/{block_id}/helpers/scripts/run_operation",
+                "POST /chains/main/blocks/{block_id}/helpers/scripts/simulate_operation"
+              ],
+              "status": 500,
+              "contains": "run_operation_does_not_support_consensus_operations",
+              "error": "USER_INVALID_PARAMS",
+              "source": "https://github.com/tezos/tezos-mirror/blob/octez-v26.0/src/proto_026_PtUSHuai/lib_plugin/RPC.ml#L1286-L1302",
+              "note": "run_operation and simulate_operation refuse a consensus operation (an (pre)attestation or one of its aggregate/evidence forms) by design, on every node running this protocol. Sourced, not live-reproduced this pass (building a validly-encoded consensus operation body for the live node was out of scope); the id is registered the same way operation.cannot_parse is and so carries the same protocol-version prefix on the wire -- match the suffix only."
+            },
+            {
+              "id": "tezos.cannot_parse_protocol_data",
+              "interface": "rest",
+              "methods": [
+                "POST /chains/main/blocks/{block_id}/helpers/parse/block"
+              ],
+              "status": 500,
+              "contains": "Cant_parse_protocol_data",
+              "error": "USER_INVALID_PARAMS",
+              "source": "https://github.com/tezos/tezos-mirror/blob/octez-v26.0/src/proto_026_PtUSHuai/lib_plugin/RPC.ml#L4003-L4011",
+              "note": "helpers/parse/block raises a bare OCaml exception (Stdlib.failwith \"Cant_parse_protocol_data\"), not an error-monad error, when a block header's protocol-specific data fails to decode. Resto's top-level handler (server.ml's Lwt.catch, the same one that turns a bare Not_found into an empty 404) turns any other uncaught exception into HTTP 500 whose body is the exception's own OCaml-rendered text -- Failure(\"Cant_parse_protocol_data\") here. A well-formed outer block-header shell with undecodable protocol_data bytes triggers it; not independently reproduced against the live node this pass (a correctly-shaped-but-undecodable protocol_data payload was not constructed), built from the source and from the generic exception-to-text rendering confirmed for other uncaught exceptions on this server."
             }
           ]
         },
@@ -196,6 +260,21 @@
                 "enabled": true,
                 "category": {
                   "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/chains/main/delegators_contribution/{int32}/{pkh}",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
                   "stateful": 0
                 }
               },
@@ -1790,6 +1869,36 @@
                 }
               },
               {
+                "name": "/chains/main/blocks/{block_id}/context/merkle_tree/{path}",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/chains/main/blocks/{block_id}/context/merkle_tree_v2/{path}",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
                 "name": "/chains/main/blocks/{block_id}/context/total_supply",
                 "block_parsing": {
                   "parser_arg": [
@@ -2555,6 +2664,21 @@
                 }
               },
               {
+                "name": "/chains/main/blocks/{block_id}/helpers/decode_dal_attestation/{dal_attestation_bitset}",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
                 "name": "/chains/main/blocks/{block_id}/helpers/validators",
                 "block_parsing": {
                   "parser_arg": [
@@ -3087,6 +3211,21 @@
                 }
               },
               {
+                "name": "/chains/main/blocks/{block_id}/helpers/encode_dal_attestation",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
                 "name": "/chains/main/blocks/{block_id}/helpers/preapply/operations",
                 "block_parsing": {
                   "parser_arg": [
@@ -3568,6 +3707,21 @@
               },
               {
                 "name": "/chains/main/blocks/{block_id}/context/big_maps/{big_map_id}/{script_expr}/normalized",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/chains/main/blocks/{block_id}/context/cache/contracts/rank",
                 "block_parsing": {
                   "parser_arg": [
                     "latest"
