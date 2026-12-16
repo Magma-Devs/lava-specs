@@ -2259,9 +2259,9 @@
                 "name": "archive_v1_finalizedHeight",
                 "block_parsing": {
                   "parser_arg": [
-                    ""
+                    "latest"
                   ],
-                  "parser_func": "EMPTY"
+                  "parser_func": "DEFAULT"
                 },
                 "compute_units": 10,
                 "enabled": true,
@@ -3485,7 +3485,7 @@
               "field": "detail",
               "contains": "Transaction is outdated",
               "error": "CHAIN_NONCE_TOO_LOW",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-api/src/author/error.rs#L106-L116",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-api/src/author/error.rs#L106-L116",
               "note": "sc-transaction-pool's InvalidTransaction::Stale ('the transaction is outdated', i.e. its nonce was already used) is wrapped at author/error.rs code POOL_INVALID_TX=1010 with message 'Invalid Transaction' and this text in the data/detail field (transaction_validity.rs#L109)."
             },
             {
@@ -3499,7 +3499,7 @@
               "field": "detail",
               "contains": "Transaction will be valid in the future",
               "error": "CHAIN_NONCE_TOO_HIGH",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-api/src/author/error.rs#L106-L116",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-api/src/author/error.rs#L106-L116",
               "note": "InvalidTransaction::Future, documented as 'nonce too high' (sp_runtime transaction_validity.rs#L42-L45, #L108)."
             },
             {
@@ -3514,7 +3514,7 @@
               "contains": "Inability to pay some fees",
               "error": "CHAIN_SUBSTRATE_INSUFFICIENT_BALANCE",
               "class": "C2",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-api/src/author/error.rs#L106-L116",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-api/src/author/error.rs#L106-L116",
               "note": "InvalidTransaction::Payment: 'account balance too low' (transaction_validity.rs#L113-L114). No lava-specs row yet proves the router-owned CHAIN_INSUFFICIENT_FUNDS covers this exact meaning, so this uses the chain's own verdict."
             },
             {
@@ -3527,7 +3527,7 @@
               "code": 1010,
               "error": "CHAIN_SUBSTRATE_INVALID_TRANSACTION",
               "class": "C2",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-api/src/author/error.rs#L104-L117",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-api/src/author/error.rs#L104-L117",
               "note": "Catch-all for every other InvalidTransaction variant sharing code 1010 (Call, BadProof, AncientBirthBlock, ExhaustsResources, Custom, BadMandatory, MandatoryValidation, BadSigner, IndeterminateImplicit, UnknownOrigin): all are deterministic validity failures every honest node would also refuse. Must sit after the Stale/Future/Payment rows above, which match the same code plus a specific detail string."
             },
             {
@@ -3541,7 +3541,7 @@
               "error": "NODE_SUBSTRATE_UNKNOWN_VALIDITY",
               "class": "C3",
               "reason": "behind",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-api/src/author/error.rs#L118-L123",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-api/src/author/error.rs#L118-L123",
               "note": "UnknownTransaction::CannotLookup/NoUnsignedValidator/Custom: this node could not resolve what it needed to validate the extrinsic (e.g. an account lookup); a node with more caught-up state may succeed."
             },
             {
@@ -3555,7 +3555,7 @@
               "error": "NODE_SUBSTRATE_TX_TEMPORARILY_BANNED",
               "class": "C3",
               "reason": "limit",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/transaction-pool/api/src/error.rs#L31-L33",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/transaction-pool/api/src/error.rs#L31-L33",
               "note": "This node's own pool cached this transaction hash as recently rejected and is refusing it for a short local window; another provider's pool holds no such cache."
             },
             {
@@ -3569,7 +3569,7 @@
               "error": "NODE_SUBSTRATE_TX_REPLACEMENT_UNDERPRICED",
               "class": "C3",
               "reason": "limit",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/transaction-pool/api/src/error.rs#L45-L50",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/transaction-pool/api/src/error.rs#L45-L50",
               "note": "TooLowPriority: this node's pool already holds a higher-priority transaction occupying the same tag/slot; pool contents differ per provider."
             },
             {
@@ -3583,7 +3583,7 @@
               "error": "NODE_SUBSTRATE_POOL_FULL",
               "class": "C3",
               "reason": "limit",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/transaction-pool/api/src/error.rs#L58-L59",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/transaction-pool/api/src/error.rs#L58-L59",
               "note": "ImmediatelyDropped: this node's pool is at its configured capacity, an operator-set limit that differs per provider."
             },
             {
@@ -3597,7 +3597,7 @@
               "error": "NODE_SUBSTRATE_INVALID_BLOCK_ID",
               "class": "C3",
               "reason": "behind",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/transaction-pool/api/src/error.rs#L63-L64",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/transaction-pool/api/src/error.rs#L63-L64",
               "note": "InvalidBlockId: the block this node validated against is not one it knows, typically because it is lagging or warp-syncing."
             },
             {
@@ -3611,7 +3611,7 @@
               "error": "NODE_SUBSTRATE_FUTURE_TX_REJECTED",
               "class": "C3",
               "reason": "limit",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/transaction-pool/api/src/error.rs#L66-L67",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/transaction-pool/api/src/error.rs#L66-L67",
               "note": "RejectedFutureTransaction: this node's pool is configured not to accept not-yet-executable transactions; the setting differs per provider."
             },
             {
@@ -3624,7 +3624,7 @@
               "error": "NODE_SUBSTRATE_CHAINHEAD_LIMIT",
               "class": "C3",
               "reason": "limit",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L27-L29,L53,L79",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L27-L29,L53,L79",
               "note": "Per-connection chainHead_follow subscription cap (configured per node)."
             },
             {
@@ -3640,7 +3640,7 @@
               "code": -32801,
               "error": "CHAIN_SUBSTRATE_CHAINHEAD_INVALID_BLOCK",
               "class": "C2",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L30-L32,L55,L81",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L30-L32,L55,L81",
               "note": "The block hash named is not one this chainHead_follow subscription pinned; the JSON-RPC v2 chainHead spec defines this the same way on every implementation."
             },
             {
@@ -3652,7 +3652,7 @@
               "code": -32802,
               "error": "CHAIN_SUBSTRATE_CHAINHEAD_RUNTIME_DISABLED",
               "class": "C2",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L33-L35,L57,L83",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L33-L35,L57,L83",
               "note": "chainHead_v1_call used on a chainHead_v1_follow subscription started with withRuntime:false."
             },
             {
@@ -3664,7 +3664,7 @@
               "code": -32803,
               "error": "CHAIN_SUBSTRATE_CHAINHEAD_INVALID_CONTINUE",
               "class": "C2",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L36-L38,L59,L85",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L36-L38,L59,L85",
               "note": "chainHead_v1_continue called without a pending operationWaitingForContinue event on that subscription."
             },
             {
@@ -3676,7 +3676,7 @@
               "code": -32804,
               "error": "CHAIN_SUBSTRATE_CHAINHEAD_DUPLICATE_HASHES",
               "class": "C2",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L39-L41,L61,L87",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L39-L41,L61,L87",
               "note": "chainHead_v1_unpin called with the same block hash twice in one call."
             },
             {
@@ -3691,7 +3691,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc/src/chain/mod.rs#L72-L84",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc/src/chain/mod.rs#L72-L84",
               "note": "block_hash(number) for a number past the node's best block returns Ok(None), a plain null result, never a JSON-RPC error."
             },
             {
@@ -3706,7 +3706,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc/src/chain/chain_full.rs#L65-L67",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc/src/chain/chain_full.rs#L65-L67",
               "note": "header(hash) for an unknown hash returns Ok(None)."
             },
             {
@@ -3721,7 +3721,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc/src/chain/chain_full.rs#L69-L71",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc/src/chain/chain_full.rs#L69-L71",
               "note": "block(hash) for an unknown hash returns Ok(None)."
             },
             {
@@ -3735,7 +3735,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NUMBER_INVALID",
               "class": "C2",
               "reason": "over_limit",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc/src/chain/mod.rs#L76-L82",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc/src/chain/mod.rs#L76-L82",
               "note": "chain_getBlockHash with a number above u32::MAX; Substrate's chain DB indexes blocks by a u32 on every node, so this holds everywhere."
             },
             {
@@ -3750,7 +3750,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-api/src/chain/error.rs#L37-L44",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-api/src/chain/error.rs#L37-L44",
               "note": "The rarer path where header()/block() return Err rather than Ok(None) (sp_blockchain::Error::UnknownBlock), wrapped as 'Client error: UnknownBlock: ...' at code BASE_ERROR(3000)+2."
             },
             {
@@ -3761,7 +3761,7 @@
               "error": "CHAIN_SUBSTRATE_STATE_PRUNED",
               "class": "C3",
               "reason": "pruned",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/db/src/lib.rs#L2437-L2439,L2545-L2547",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/db/src/lib.rs#L2437-L2439,L2545-L2547",
               "note": "state_getStorage/state_getStorageAt/state_call/state_getKeys/state_getRuntimeVersion etc at a block whose state this node has already pruned; sp_blockchain::Error::UnknownBlock('State already discarded for ...') wrapped at state/error.rs's generic client-error code STATE_BASE(4000)+3."
             },
             {
@@ -3772,7 +3772,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-api/src/state/error.rs#L56-L67",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-api/src/state/error.rs#L56-L67",
               "note": "General fallback for any other sp_blockchain::Error wrapped as 'Client error: UnknownBlock: ...' (e.g. the header/hash genuinely does not exist). Must sit after substrate.state_pruned, which matches the same code plus the more specific 'already discarded' text."
             },
             {
@@ -3780,99 +3780,17 @@
               "interface": "jsonrpc",
               "methods": [
                 "system_peers",
-                "system_unstable_networkState"
+                "system_unstable_networkState",
+                "system_dryRun",
+                "system_dryRunAt"
               ],
               "code": -32601,
               "contains": "unsafe to be called externally",
               "error": "NODE_SUBSTRATE_UNSAFE_RPC_DENIED",
               "class": "C3",
               "reason": "method_off",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/polkadot-sdk/substrate/client/rpc-api/src/policy.rs#L45-L70",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/d81dd1696de3f17962fa158a9b2edcd715bc0087/substrate/client/rpc-api/src/policy.rs#L45-L70",
               "note": "check_if_safe denies these two enabled-in-spec methods when the node runs with --rpc-methods Safe/Auto (the default); a node started with --rpc-methods Unsafe serves them. Reuses jsonrpsee's MethodNotFound code (-32601), so the contains text is what distinguishes it from a genuinely absent method."
-            },
-            {
-              "id": "substrate.evm_pool_nonce_too_low",
-              "interface": "jsonrpc",
-              "methods": [
-                "eth_sendRawTransaction",
-                "eth_sendTransaction"
-              ],
-              "code": -32603,
-              "contains": "nonce too low",
-              "error": "CHAIN_NONCE_TOO_LOW",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/frontier/client/rpc/src/eth/format.rs#L37",
-              "note": "fc-rpc's Geth-style formatting of InvalidTransaction::Stale for the EVM surface, returned via jsonrpsee's generic internal_err (-32603, lib.rs#L342-L344)."
-            },
-            {
-              "id": "substrate.evm_pool_insufficient_funds",
-              "interface": "jsonrpc",
-              "methods": [
-                "eth_sendRawTransaction",
-                "eth_sendTransaction"
-              ],
-              "code": -32603,
-              "contains": "insufficient funds for gas * price + value",
-              "error": "CHAIN_SUBSTRATE_INSUFFICIENT_BALANCE",
-              "class": "C2",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/frontier/client/rpc/src/eth/format.rs#L38",
-              "note": "Same underlying InvalidTransaction::Payment as substrate.pool_tx_payment, Geth-worded for EVM callers; same verdict."
-            },
-            {
-              "id": "substrate.evm_pool_gas_limit_exceeded",
-              "interface": "jsonrpc",
-              "methods": [
-                "eth_sendRawTransaction",
-                "eth_sendTransaction"
-              ],
-              "code": -32603,
-              "contains": "exceeds block gas limit",
-              "error": "CHAIN_SUBSTRATE_GAS_LIMIT_EXCEEDED",
-              "class": "C2",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/frontier/client/rpc/src/eth/format.rs#L39",
-              "note": "InvalidTransaction::ExhaustsResources (and fp_evm::TransactionValidationError::GasLimitTooHigh, same text, format.rs#L54): the transaction's declared gas exceeds the block's limit, a deterministic, protocol-wide check."
-            },
-            {
-              "id": "substrate.evm_pool_replacement_underpriced",
-              "interface": "jsonrpc",
-              "methods": [
-                "eth_sendRawTransaction",
-                "eth_sendTransaction"
-              ],
-              "code": -32603,
-              "contains": "replacement transaction underpriced",
-              "error": "NODE_SUBSTRATE_TX_REPLACEMENT_UNDERPRICED",
-              "class": "C3",
-              "reason": "limit",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/frontier/client/rpc/src/eth/format.rs#L35",
-              "note": "Same underlying PoolError::TooLowPriority as substrate.pool_tx_too_low_priority, Geth-worded; same verdict."
-            },
-            {
-              "id": "substrate.evm_pool_invalid_signer",
-              "interface": "jsonrpc",
-              "methods": [
-                "eth_sendRawTransaction",
-                "eth_sendTransaction"
-              ],
-              "code": -32603,
-              "contains": "protected or invalid sender",
-              "error": "CHAIN_SUBSTRATE_INVALID_SIGNER",
-              "class": "C2",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/frontier/client/rpc/src/eth/format.rs#L48",
-              "note": "InvalidTransaction::BadSigner, documented as 'the sending address is disabled or known to be invalid' (transaction_validity.rs doc comment); kept distinct from a cryptographic signature-verification failure."
-            },
-            {
-              "id": "substrate.evm_pool_gas_too_low",
-              "interface": "jsonrpc",
-              "methods": [
-                "eth_sendRawTransaction",
-                "eth_sendTransaction"
-              ],
-              "code": -32603,
-              "contains": "intrinsic gas too low",
-              "error": "CHAIN_SUBSTRATE_GAS_TOO_LOW",
-              "class": "C2",
-              "source": "https://github.com/RaoFoundation/subtensor/blob/v502/vendor/frontier/client/rpc/src/eth/format.rs#L53",
-              "note": "fp_evm::TransactionValidationError::GasLimitTooLow: the declared gas is below the EVM's intrinsic cost for this transaction, computed deterministically from its data."
             }
           ]
         }
