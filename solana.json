@@ -83,7 +83,7 @@
                             "contains": "missing in long-term storage",
                             "error": "USER_INVALID_REQUEST",
                             "source": "https://github.com/anza-xyz/agave/blob/v2.1.0/Cargo.toml#L305",
-                            "note": "Keeps a -32600 that quotes the request out of solana.missing_in_long_term_storage, as the router does (smart-router #1019, MAG-6412). agave's own -32600 never carries these words: jsonrpc-core 18 sends a fixed \"Invalid request\" (core/src/types/error.rs:42), so only a gateway in front of it can. USER_INVALID_REQUEST is the generic -32600 row's verdict in router v1.8.0, the min_router. smart-router main gives NODE_REFUSED_REQUEST, which asks another provider where USER_INVALID_REQUEST does not; v1.8.0's validator refuses that name, so this row takes it when min_router registers it."
+                            "note": "Keeps a -32600 that quotes the request out of solana.missing_in_long_term_storage, as the router does (smart-router #1019, MAG-6412). agave's own -32600 never carries these words: it sends jsonrpc-core 18's fixed \"Invalid request\" (core/src/types/error.rs:42), or its own sentence about base 58 data (rpc/src/rpc.rs:2377 at v2.1.0), so only a gateway in front of it can. USER_INVALID_REQUEST is the generic -32600 row's verdict in router v1.8.0, the min_router. smart-router main gives NODE_REFUSED_REQUEST, which asks another provider where USER_INVALID_REQUEST does not; v1.8.0's validator refuses that name, so this row takes it when min_router registers it."
                         },
                         {
                             "id": "solana.long_term_words_under_invalid_params",
