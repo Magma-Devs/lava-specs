@@ -805,6 +805,18 @@
             "why": "Imports FUSE, which reaches ETH1, whose section v1.8.0 drops for the reason declared there."
         },
         {
+            "chain": "STACKS",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 predates the stacks-core and stacks-blockchain-api origins (smart-router #1028). It never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
+            "chain": "STACKST",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports STACKS, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
             "chain": "STORY",
             "reason": "dependency_invalid",
             "routers": ["v1.8.0"],
