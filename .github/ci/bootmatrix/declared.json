@@ -560,9 +560,9 @@
         },
         {
             "chain": "OKB",
-            "reason": "dependency_invalid",
+            "reason": "rule_violation",
             "routers": ["v1.8.0"],
-            "why": "Imports ETH1, whose section v1.8.0 drops for the reason declared there."
+            "why": "v1.8.0 predates the okx/reth origin (smart-router #1028). It never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
         },
         {
             "chain": "OKBT",
