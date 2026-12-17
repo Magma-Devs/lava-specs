@@ -46,6 +46,243 @@
                             "error": "CHAIN_NEAR_NOT_SYNCED_YET",
                             "class": "C5",
                             "source": "https://github.com/near/nearcore/blob/2.3.0/chain/jsonrpc-primitives/src/types/blocks.rs"
+                        },
+                        {
+                            "id": "near.garbage_collected_block",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "query"
+                            ],
+                            "contains": "GARBAGE_COLLECTED_BLOCK",
+                            "error": "CHAIN_NEAR_UNKNOWN_BLOCK",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/query.rs#L22-L28",
+                            "note": "query's own GC'd-block cause (distinct text from blocks.rs's UNKNOWN_BLOCK, same meaning); reuses the registry's existing CHAIN_NEAR_UNKNOWN_BLOCK verdict (Class C3, Reason not_found, as v1.8.0 registers it) rather than naming a new one, since the meaning is identical: an archival node may still hold it."
+                        },
+                        {
+                            "id": "near.shard_unavailable",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "query",
+                                "EXPERIMENTAL_changes",
+                                "EXPERIMENTAL_changes_in_block",
+                                "block_effects",
+                                "tx",
+                                "EXPERIMENTAL_tx_status",
+                                "send_tx",
+                                "broadcast_tx_commit"
+                            ],
+                            "regex": "UNAVAILABLE_SHARD|SHARD_NOT_APPLIED|DOES_NOT_TRACK_SHARD",
+                            "error": "CHAIN_NEAR_SHARD_NOT_TRACKED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/query.rs#L20-L21",
+                            "note": "Three cause names, one meaning: this node does not track/apply the shard the request needs (which shards a node tracks is an operator/config choice, so another provider may). query.rs's UNAVAILABLE_SHARD (L20-21); changes.rs's SHARD_NOT_APPLIED (https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/changes.rs#L45-L46, absent at 2.10.0 — floor for this one alternative only is 2.15.1, not pinned tighter); transactions.rs's DOES_NOT_TRACK_SHARD (https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/transactions.rs#L127-L128, present since 2.3.0)."
+                        },
+                        {
+                            "id": "near.invalid_account",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "query"
+                            ],
+                            "contains": "INVALID_ACCOUNT",
+                            "error": "USER_INVALID_PARAMS",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/query.rs#L33-L38",
+                            "note": "Router-owned verdict reused (as xrp.invalid_params already does): the account ID is malformed for the query kind requested, every node agrees. Distinct from a syntactically-invalid AccountId, which fails at request deserialization as REQUEST_VALIDATION_ERROR/PARSE_ERROR (confirmed live) before ever reaching this handler."
+                        },
+                        {
+                            "id": "near.unknown_account",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "query"
+                            ],
+                            "contains": "UNKNOWN_ACCOUNT",
+                            "error": "CHAIN_ACCOUNT_NOT_FOUND",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/query.rs#L39-L44",
+                            "note": "Router-owned verdict reused (as the Cosmos SDK rows already do). Confirmed live on mainnet (free.rpc.fastnear.com, 2.15.1), see evidence."
+                        },
+                        {
+                            "id": "near.uninitialized_account",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "query"
+                            ],
+                            "contains": "UNINITIALIZED_ACCOUNT",
+                            "error": "CHAIN_NEAR_ACCOUNT_UNINITIALIZED",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/query.rs#L45-L50",
+                            "note": "Account exists (has balance) but has no AccessKey/contract state at the pinned block_hash, so every node holding that state agrees. Absent at nearcore 2.3.0's query.rs; floor for this row is 2.15.1 only, not pinned tighter."
+                        },
+                        {
+                            "id": "near.no_contract_code",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "query"
+                            ],
+                            "regex": "NO_CONTRACT_CODE|NO_GLOBAL_CONTRACT_CODE",
+                            "error": "CHAIN_NEAR_NO_CONTRACT_CODE",
+                            "class": "C3",
+                            "reason": "pruned",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/query.rs#L60-L64",
+                            "note": "'has never been observed on the node' is the same pruned/not-yet-seen wording blocks.rs and chunks.rs use for CHAIN_NEAR_UNKNOWN_BLOCK/CHAIN_NEAR_UNKNOWN_CHUNK; kept as its own verdict since it names a contract, not a block/chunk. NO_GLOBAL_CONTRACT_CODE (https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/query.rs#L110-L114) is the global-contract-code variant of the same meaning; confirmed present at 2.8.0, absent at 2.5.0 lookup failed (tag may not exist) — floor for that alternative only is 2.8.0, not tighter."
+                        },
+                        {
+                            "id": "near.too_large_contract_state",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "query"
+                            ],
+                            "contains": "TOO_LARGE_CONTRACT_STATE",
+                            "error": "CHAIN_NEAR_STATE_TOO_LARGE",
+                            "class": "C2",
+                            "reason": "over_limit",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/query.rs#L65-L70",
+                            "note": "view_state's result-size limit; every node enforces the same bound, so over_limit (not a per-provider limit)."
+                        },
+                        {
+                            "id": "near.access_key_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "query"
+                            ],
+                            "regex": "UNKNOWN_ACCESS_KEY|UNKNOWN_GAS_KEY",
+                            "error": "CHAIN_NEAR_ACCESS_KEY_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/query.rs#L71-L76",
+                            "note": "UNKNOWN_GAS_KEY (query.rs L77-82) is the Gas Keys feature's equivalent of UNKNOWN_ACCESS_KEY; absent at 2.3.0/2.10.0 — floor for that alternative only is 2.15.1, not pinned tighter."
+                        },
+                        {
+                            "id": "near.too_many_access_keys",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "query"
+                            ],
+                            "contains": "TOO_MANY_ACCESS_KEYS",
+                            "error": "CHAIN_NEAR_TOO_MANY_ACCESS_KEYS",
+                            "class": "C2",
+                            "reason": "over_limit",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/query.rs#L83-L91",
+                            "note": "view_access_key_list's pagination limit; message itself tells the caller to re-request paginated. Absent at nearcore 2.3.0/2.10.0; floor for this row is 2.15.1 only, not pinned tighter."
+                        },
+                        {
+                            "id": "near.unknown_transaction",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "tx",
+                                "EXPERIMENTAL_tx_status"
+                            ],
+                            "contains": "UNKNOWN_TRANSACTION",
+                            "error": "CHAIN_TX_NOT_FOUND",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/transactions.rs#L131-L132",
+                            "note": "Router-owned verdict reused (as the xrp/bitcoin tx-not-found rows already do). Confirmed live on mainnet (free.rpc.fastnear.com, 2.15.1), see evidence."
+                        },
+                        {
+                            "id": "near.request_routed",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "tx",
+                                "EXPERIMENTAL_tx_status",
+                                "send_tx",
+                                "broadcast_tx_commit"
+                            ],
+                            "contains": "REQUEST_ROUTED",
+                            "error": "CHAIN_NEAR_TX_ROUTED",
+                            "class": "C3",
+                            "reason": "behind",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/transactions.rs#L129-L130",
+                            "note": "This node forwarded the request to a chunk producer it isn't and answered with the hash instead of a status; another node tracking that shard may answer directly. Present since 2.3.0."
+                        },
+                        {
+                            "id": "near.timeout_error",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "tx",
+                                "EXPERIMENTAL_tx_status",
+                                "send_tx",
+                                "broadcast_tx_commit"
+                            ],
+                            "contains": "TIMEOUT_ERROR",
+                            "error": "CHAIN_NEAR_TX_TIMEOUT",
+                            "class": "C5",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/transactions.rs#L136-L139",
+                            "note": "This node could not produce a final status before its own deadline (cause sub-field is NOT_OBSERVED/PENDING/DOES_NOT_TRACK_SHARD/ERROR, serialized at info.cause; all four read the same at the wire's top matcher level, so one row covers them). An older node's wire form omits info entirely (TimeoutError(None)) but still carries the same top name/cause text. Present since 2.3.0 (as a unit variant there; the cause sub-field was added later — not pinned further in this run)."
+                        },
+                        {
+                            "id": "near.invalid_transaction",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "broadcast_tx_async",
+                                "send_tx",
+                                "broadcast_tx_commit"
+                            ],
+                            "contains": "INVALID_TRANSACTION",
+                            "error": "CHAIN_NEAR_INVALID_TRANSACTION",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/transactions.rs#L121-L126",
+                            "note": "Catch-all for every near_primitives::errors::InvalidTxError reason (bad nonce, insufficient balance, bad signature, expired, tx too large, ...): nearcore skip_serializing's the `context` field on this RpcTransactionError variant, so the specific reason never reaches cause.info; it only reaches the legacy top-level `data` field as data.TxExecutionError.InvalidTxError.<VariantName>, a dynamic key one shape per variant would be needed to read (23 variants in InvalidTxError at 2.15.1, core/primitives/src/errors.rs#L261-L366), the same kind of two-field-check the rules say not to shape for the Cosmos SDK broadcast refusal. Writing no per-reason row for want of a reliable recognizer; flagged for product. Most InvalidTxError variants don't consume the nonce (InvalidTxError::uses_nonce(), core/primitives/src/errors.rs#L368-L387) so refused_it would usually be right, but NotEnoughBalanceForDeposit (a gas-key feature) does charge gas even on this failure, so the catch-all's verdict stays conservative."
+                        },
+                        {
+                            "id": "near.unknown_receipt",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "EXPERIMENTAL_receipt"
+                            ],
+                            "contains": "UNKNOWN_RECEIPT",
+                            "error": "CHAIN_NEAR_UNKNOWN_RECEIPT",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/receipts.rs#L30-L32",
+                            "note": "Confirmed live on mainnet (free.rpc.fastnear.com, 2.15.1), see evidence. Present since 2.3.0."
+                        },
+                        {
+                            "id": "near.epoch_unavailable",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "validators",
+                                "status",
+                                "next_light_client_block"
+                            ],
+                            "regex": "UNKNOWN_EPOCH|EPOCH_OUT_OF_BOUNDS",
+                            "error": "CHAIN_NEAR_EPOCH_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "pruned",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/validator.rs#L10-L11",
+                            "note": "UNKNOWN_EPOCH confirmed live (validators method, free.rpc.fastnear.com, 2.15.1), see evidence. EPOCH_OUT_OF_BOUNDS appears both on status (https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/status.rs#L65-L66) and on next_light_client_block (https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/light_client.rs#L156-L159); both present since 2.3.0. Classed pruned on the assumption this is a garbage-collected past epoch (an archival node may still answer); nearcore's own doc comment does not say whether it can also mean a future epoch reference, which would be deterministic (C2) instead — flagging this ambiguity for product rather than guessing."
+                        },
+                        {
+                            "id": "near.validator_info_unavailable",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "validators"
+                            ],
+                            "contains": "VALIDATOR_INFO_UNAVAILABLE",
+                            "error": "CHAIN_NEAR_VALIDATOR_INFO_UNAVAILABLE",
+                            "class": "C5",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/validator.rs#L12-L13",
+                            "note": "This node hasn't finished computing validator info for the referenced epoch yet; present since 2.3.0."
+                        },
+                        {
+                            "id": "near.node_syncing",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "status"
+                            ],
+                            "regex": "NODE_IS_SYNCING|NO_NEW_BLOCKS",
+                            "error": "NODE_SYNCING",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/types/status.rs#L58-L64",
+                            "note": "Router-owned verdict reused (as xrp.not_synced already does): NODE_IS_SYNCING is status's own sync flag; NO_NEW_BLOCKS ('No blocks for {elapsed}') is this node's chain stalled, same retry semantics. Both present since 2.3.0."
+                        },
+                        {
+                            "id": "near.internal_error",
+                            "interface": "jsonrpc",
+                            "contains": "INTERNAL_ERROR",
+                            "error": "NODE_INTERNAL_ERROR",
+                            "source": "https://github.com/near/nearcore/blob/2.15.1/chain/jsonrpc-primitives/src/errors.rs#L102-L126",
+                            "note": "Every handler's 'The node reached its limits. Try again later' (and bare 'Internal error: ...') funnels through RpcError::new_internal_or_handler_error, which promotes it to a uniform top-level {\"name\":\"INTERNAL_ERROR\",\"cause\":{\"name\":\"INTERNAL_ERROR\",\"info\":{\"error_message\":...}}}, the SAME wire shape regardless of which method raised it (block, chunk, query, tx, receipt, changes, validator, light_client, config, network_info, gas_price all route through this). One row replaces having to write it once per method. Router-owned verdict reused. Must be placed last: nothing else in this section's text contains the substring INTERNAL_ERROR, but it is a catch-all by design."
                         }
                     ]
                 },
@@ -441,6 +678,303 @@
                                         "parse_type": "BLOCK_HASH"
                                     }
                                 ]
+                            },
+                            {
+                                "name": "changes",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "block_id"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "latest"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "tx_status",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.tx_hash",
+                                        "parse_type": "BLOCK_HASH"
+                                    },
+                                    {
+                                        "parse_path": ".params.[0]",
+                                        "parse_type": "BLOCK_HASH"
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "maintenance_windows",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "EXPERIMENTAL_maintenance_windows",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "light_client_proof",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.light_client_head",
+                                        "parse_type": "BLOCK_HASH"
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "EXPERIMENTAL_light_client_proof",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.light_client_head",
+                                        "parse_type": "BLOCK_HASH"
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "EXPERIMENTAL_light_client_block_proof",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_hash",
+                                        "parse_type": "BLOCK_HASH"
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "EXPERIMENTAL_congestion_level",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "block_id"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "latest"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.chunk_id",
+                                        "parse_type": "BLOCK_HASH"
+                                    },
+                                    {
+                                        "parse_path": ".params.[0]",
+                                        "parse_type": "BLOCK_HASH"
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "EXPERIMENTAL_validators_ordered",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "block_id",
+                                        "=",
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_DICTIONARY_OR_ORDERED",
+                                    "default_value": "latest"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "EXPERIMENTAL_view_account",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "block_id"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "latest"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "EXPERIMENTAL_view_code",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "block_id"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "latest"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "EXPERIMENTAL_view_state",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "block_id"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "latest"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "EXPERIMENTAL_view_access_key",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "block_id"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "latest"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "EXPERIMENTAL_view_access_key_list",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "block_id"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "latest"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "EXPERIMENTAL_call_function",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "block_id"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL",
+                                    "default_value": "latest"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "EXPERIMENTAL_receipt_to_tx",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
                             }
                         ],
                         "headers": [],
