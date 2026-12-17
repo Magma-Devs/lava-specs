@@ -33,11 +33,14 @@ Read `phase2-network-params.md` → `END-OF-PHASE2-SENTINEL` only if the plan co
 3. **Never delete.** No api, collection, directive, verification, extension, spec entry, or field is ever removed. Not even one the plan appears to ask you to remove — refuse the row and report it. The one exception is rule 4b's: an error row's `class`, `reason` or `note`, when a MODIFY row drops it.
 4. **Never rename.** An api's `name`, a spec's `index`/`name`, `imports`, and every `collection_data` field are immutable here.
 4b. **Touch an `errors` section only as a plan row says.** It holds the chain's error rows, shapes and write rows, which smart-router reads. An `ADD` of `S:<INDEX>|X:errors|R:<id>` (or `SH:<id>`) copies that row or shape from `<error_rows_path>` exactly as written (its `rows` or `shapes` entry with that id), at the place the plan's FIELD gives: `first`, `last`, `before:<id>` or `after:<id>`, since the first matching row wins (Step 2). An `ADD` of `S:<INDEX>|X:errors` adds the section at `"schema_version": 1`, the version the router reads, with the research file's rows and shapes in their order (Step 2). Never edit a researched row: the guard's copy check fails one that differs. A `MODIFY` changes that one field of that row or shape, and one whose NOTE ends in `-> (absent)` removes it (only a row's `class`, `reason` or `note`). Select a row by its `id`, never by position: `(.proposal.specs[] | select(.index == "<INDEX>") | .errors.rows[] | select(.id == "<id>")).<field> = <value>`. Never remove a row, a shape or the section; never write, change or carry a `write` verdict, `write_rows`, `inherit` or `disabled`; never touch a row that has a write verdict; never reorder rows unless a `row_order` MODIFY says so. Refuse any other plan row that targets the section and report it. `check_update_diff.sh` fails anything else.
-5. **Preserve formatting.** The repo's specs are `jq --indent 4` with **no trailing newline**. Every write ends:
+5. **Preserve formatting.** Write the file back the way it is, at its own indent and with its own last byte. The root specs differ: on 2026-12-16, 109 used 4 spaces and 51 used 2, and 75 ended in a newline while 85 did not. A write at another indent re-indents every line, and the diff then shows the whole file. Every write reads the indent from line 2 and keeps the final newline, or its absence:
    ```bash
-   jq --indent 4 '<edit>' <SPEC_FILE> > <SPEC_FILE>.new \
-     && printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new
+   IND=$(sed -n 2p <SPEC_FILE> | awk '{ match($0, /^ */); print RLENGTH }')   # the file's own indent: 2 or 4
+   jq --indent "$IND" '<edit>' <SPEC_FILE> > <SPEC_FILE>.new \
+     && if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>; \
+        else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
    ```
+   jq still spreads out an array or object that a file keeps on one line (22 specs have some). The diff then shows those lines too: name them in your return.
 6. **Additions land in the right collection.** An api goes in the collection whose `collection_data` tuple matches the plan's TARGET exactly. If that collection does not exist, the plan has an `ADD` row for it — create the collection first, with all eight keys (`enabled`, `collection_data`, `apis`, `headers`, `inheritance_apis`, `parse_directives`, `verifications`, `extensions`), then add its apis.
 7. **Never introduce a removed field.** The 15 fields dropped from the model (`title`/`description`/`deposit`, the nine governance fields, `extra_compute_units`, `category.local`, `category.subscription`) must not appear in anything you write. A method is a subscription IFF it carries a `FUNCTION_TAG_SUBSCRIBE` parse directive.
 8. **Match the neighbours.** A new api's CU, `category`, and `block_parsing` should be consistent with comparable methods already in that collection. Read two or three siblings before writing a new entry; a `eth_getX` that reads state should look like the other state readers, not like a fresh guess.
@@ -64,7 +67,8 @@ cat > /tmp/new_api.json <<'JSON'
   "compute_units": 10, "enabled": true, "category": { "deterministic": true, "stateful": 0 } }
 JSON
 
-jq --indent 4 --slurpfile a /tmp/new_api.json \
+IND=$(sed -n 2p <SPEC_FILE> | awk '{ match($0, /^ */); print RLENGTH }')   # the file's own indent: 2 or 4
+jq --indent "$IND" --slurpfile a /tmp/new_api.json \
   --arg i "<INDEX>" --arg if "<iface>" --arg ip "<internal_path>" --arg ty "<type>" --arg ao "<add_on>" '
   (.proposal.specs[] | select(.index == $i)
    | .api_collections[] | select(.collection_data.api_interface == $if
@@ -72,7 +76,8 @@ jq --indent 4 --slurpfile a /tmp/new_api.json \
        and .collection_data.type == $ty
        and .collection_data.add_on == $ao)
    | .apis) += $a' <SPEC_FILE> > <SPEC_FILE>.new \
-  && printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new
+  && if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>; \
+     else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
 ```
 
 Before each append, check the api is not already there (`jq` for its name in that collection). Appending a duplicate name creates a `duplicate-identity` guard failure and is a real spec defect.
@@ -96,11 +101,13 @@ An error row goes in at its place, copied from the research file (a shape the sa
 
 ```bash
 # FIELD before:<other id>; for after:<other id> use ($k + 1); first is [$row] + .; last is . + [$row]
-jq --indent 4 --slurpfile r <error_rows_path> --arg i "<INDEX>" --arg id "<id>" --arg at "<other id>" '
+IND=$(sed -n 2p <SPEC_FILE> | awk '{ match($0, /^ */); print RLENGTH }')   # the file's own indent: 2 or 4
+jq --indent "$IND" --slurpfile r <error_rows_path> --arg i "<INDEX>" --arg id "<id>" --arg at "<other id>" '
   ([$r[0].rows[] | select(.id == $id)] | first) as $row
   | (.proposal.specs[] | select(.index == $i) | .errors.rows) |=
       ((map(.id) | index($at)) as $k | .[0:$k] + [$row] + .[$k:])' <SPEC_FILE> > <SPEC_FILE>.new \
-  && printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new
+  && if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>; \
+     else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
 ```
 
 Check first that the research file has the id, and that `<other id>` is in the section. When either is missing, the row is a plan bug: report it and apply nothing.
@@ -108,12 +115,14 @@ Check first that the research file has the id, and that `<other id>` is in the s
 A section the spec doesn't have yet goes in whole, at version 1, with the research file's rows and shapes in their order. `skip` lists the ids of any candidate the plan leaves out:
 
 ```bash
-jq --indent 4 --slurpfile r <error_rows_path> --arg i "<INDEX>" --argjson skip '[]' '
+IND=$(sed -n 2p <SPEC_FILE> | awk '{ match($0, /^ */); print RLENGTH }')   # the file's own indent: 2 or 4
+jq --indent "$IND" --slurpfile r <error_rows_path> --arg i "<INDEX>" --argjson skip '[]' '
   [$r[0].rows[]? | select(.id as $x | $skip | index($x) | not)] as $rows
   | [$r[0].shapes[]? | select(.id as $x | $skip | index($x) | not)] as $shapes
   | (.proposal.specs[] | select(.index == $i) | .errors) =
       ({schema_version: 1, rows: $rows} + (if ($shapes | length) > 0 then {shapes: $shapes} else {} end))' <SPEC_FILE> > <SPEC_FILE>.new \
-  && printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new
+  && if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>; \
+     else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
 ```
 
 ## Step 3 — Apply MODIFY rows
@@ -121,11 +130,13 @@ jq --indent 4 --slurpfile r <error_rows_path> --arg i "<INDEX>" --argjson skip '
 One row, one `jq` assignment, selected by identity:
 
 ```bash
-jq --indent 4 --arg i "<INDEX>" --arg n "<method>" --argjson v 15 '
+IND=$(sed -n 2p <SPEC_FILE> | awk '{ match($0, /^ */); print RLENGTH }')   # the file's own indent: 2 or 4
+jq --indent "$IND" --arg i "<INDEX>" --arg n "<method>" --argjson v 15 '
   (.proposal.specs[] | select(.index == $i)
    | .api_collections[] | select(.collection_data.api_interface == "<iface>" and .collection_data.internal_path == "<internal_path>")
    | .apis[] | select(.name == $n) | .compute_units) = $v' <SPEC_FILE> > <SPEC_FILE>.new \
-  && printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new
+  && if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>; \
+     else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
 ```
 
 Refuse, and report rather than apply, any MODIFY row that:
