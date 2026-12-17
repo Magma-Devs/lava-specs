@@ -7,8 +7,367 @@
                 "enabled": true,
                 "block_distance_for_finalized_data": 0,
                 "blocks_in_finalization_proof": 1,
-                "average_block_time": 200,
-                "allowed_block_lag_for_qos_sync": 50,
+                "average_block_time": 40,
+                "allowed_block_lag_for_qos_sync": 250,
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "aptos.submit_disabled",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions",
+                                "POST /transactions/batch",
+                                "POST /transactions/simulate"
+                            ],
+                            "code": "api_disabled",
+                            "error": "CHAIN_APTOS_SUBMIT_DISABLED",
+                            "class": "C3",
+                            "reason": "method_off",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/transactions.rs#L482-L484",
+                            "note": "node_config.api.transaction_submission_enabled (or _simulation_enabled) is false; the same error_code also appears for a disabled JSON/BCS output format on read endpoints via api_forbidden/json_api_disabled/bcs_api_disabled (response.rs L609-L641), which this row does not cover (see interface_chapter: that side is a REST GET 403, already status-decided)."
+                        },
+                        {
+                            "id": "aptos.sequence_number_too_old",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "sequence_number_too_old",
+                            "error": "CHAIN_NONCE_TOO_LOW",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/transactions.rs#L1494-L1497"
+                        },
+                        {
+                            "id": "aptos.invalid_transaction_update",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "invalid_transaction_update",
+                            "error": "CHAIN_TX_REPLACEMENT_UNDERPRICED",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/mempool/src/core_mempool/transaction_store.rs#L269-L291"
+                        },
+                        {
+                            "id": "aptos.mempool_is_full",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "mempool_is_full",
+                            "error": "CHAIN_MEMPOOL_FULL",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/transactions.rs#L1469-L1473"
+                        },
+                        {
+                            "id": "aptos.rejected_by_filter",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "rejected_by_filter",
+                            "error": "CHAIN_APTOS_TX_REJECTED_BY_FILTER",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/mempool/src/shared_mempool/tasks.rs#L456-L484",
+                            "note": "node_config.transaction_filters configures a per-operator allow/deny list (sender, module, etc.); another node may run no such filter. Reaches the client at HTTP 500 (the generic internal_from_aptos_error fallback, transactions.rs L1564-L1583), not the status its name suggests."
+                        },
+                        {
+                            "id": "aptos.tx_rate_limited",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "rate_limited",
+                            "error": "NODE_APTOS_TX_RATE_LIMITED",
+                            "class": "C4",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/mempool/src/shared_mempool/tasks.rs#L493-L551",
+                            "note": "node_config.mempool.shared_mempool_tps_limit (inbound_rate_limit_tps_per_peer) is an operator-set per-peer token bucket; added in aptos-node-v1.45.3 (AptosErrorCode::RateLimited did not exist before). Also reaches the client at HTTP 500, like rejected_by_filter."
+                        },
+                        {
+                            "id": "aptos.batch_too_large",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions/batch"
+                            ],
+                            "code": "invalid_input",
+                            "contains": "Submitted too many transactions",
+                            "error": "CHAIN_APTOS_BATCH_TOO_LARGE",
+                            "class": "C2",
+                            "reason": "over_limit",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/transactions.rs#L541-L554"
+                        },
+                        {
+                            "id": "aptos.bcs_not_supported",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions/encode_submission"
+                            ],
+                            "code": "bcs_not_supported",
+                            "error": "CHAIN_APTOS_BCS_NOT_SUPPORTED",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/transactions.rs#L1814-L1819"
+                        },
+                        {
+                            "id": "aptos.vm_error_invalid_signature",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "vm_error",
+                            "contains": "Code: INVALID_SIGNATURE",
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/third_party/move/move-core/types/src/vm_status.rs#L576"
+                        },
+                        {
+                            "id": "aptos.vm_error_sequence_number_too_old",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "vm_error",
+                            "contains": "Code: SEQUENCE_NUMBER_TOO_OLD",
+                            "error": "CHAIN_NONCE_TOO_LOW",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/third_party/move/move-core/types/src/vm_status.rs#L580",
+                            "note": "Reaches the VM prologue (rather than being caught earlier by mempool's own InvalidSeqNumber check, aptos.sequence_number_too_old) only on the rarer path where mempool's own duplicate check passes but the VM's re-validation still finds the sequence number stale."
+                        },
+                        {
+                            "id": "aptos.vm_error_sequence_number_too_new",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "vm_error",
+                            "contains": "Code: SEQUENCE_NUMBER_TOO_NEW",
+                            "error": "CHAIN_NONCE_TOO_HIGH",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/third_party/move/move-core/types/src/vm_status.rs#L582"
+                        },
+                        {
+                            "id": "aptos.vm_error_insufficient_balance",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "vm_error",
+                            "contains": "Code: INSUFFICIENT_BALANCE_FOR_TRANSACTION_FEE",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/third_party/move/move-core/types/src/vm_status.rs#L583-L585"
+                        },
+                        {
+                            "id": "aptos.vm_error_transaction_expired",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "vm_error",
+                            "contains": "Code: TRANSACTION_EXPIRED",
+                            "error": "CHAIN_APTOS_TX_EXPIRED",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/third_party/move/move-core/types/src/vm_status.rs#L587"
+                        },
+                        {
+                            "id": "aptos.vm_error",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /transactions"
+                            ],
+                            "code": "vm_error",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/transactions.rs#L1475-L1493",
+                            "note": "Catch-all for any VM prologue (StatusCode 0-999) validation failure not named by a more specific row above; the body always carries error_code 'vm_error' with the numeric StatusCode in vm_error_code."
+                        },
+                        {
+                            "id": "aptos.account_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /accounts/{address}",
+                                "GET /accounts/{address}/resources",
+                                "GET /accounts/{address}/resource/{resource_type}",
+                                "GET /accounts/{address}/modules",
+                                "GET /accounts/{address}/module/{module_name}"
+                            ],
+                            "code": "account_not_found",
+                            "error": "CHAIN_ACCOUNT_NOT_FOUND",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/response.rs#L733-L747"
+                        },
+                        {
+                            "id": "aptos.resource_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /accounts/{address}/resource/{resource_type}"
+                            ],
+                            "code": "resource_not_found",
+                            "error": "CHAIN_APTOS_RESOURCE_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/response.rs#L749-L766"
+                        },
+                        {
+                            "id": "aptos.module_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /accounts/{address}/module/{module_name}"
+                            ],
+                            "code": "module_not_found",
+                            "error": "CHAIN_APTOS_MODULE_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/response.rs#L768-L783"
+                        },
+                        {
+                            "id": "aptos.struct_field_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /accounts/{address}/events/{event_handle}/{field_name}"
+                            ],
+                            "code": "struct_field_not_found",
+                            "error": "CHAIN_APTOS_STRUCT_FIELD_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/response.rs#L785-L804"
+                        },
+                        {
+                            "id": "aptos.table_item_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /tables/{table_handle}/item"
+                            ],
+                            "code": "table_item_not_found",
+                            "error": "CHAIN_APTOS_TABLE_ITEM_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/state.rs#L501-L511"
+                        },
+                        {
+                            "id": "aptos.state_value_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /tables/{table_handle}/raw_item"
+                            ],
+                            "code": "state_value_not_found",
+                            "error": "CHAIN_APTOS_TABLE_ITEM_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/state.rs#L560-L570",
+                            "note": "Same verdict as aptos.table_item_not_found: the typed and raw table-item reads are the same data, only the encoding differs."
+                        },
+                        {
+                            "id": "aptos.version_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /accounts/{address}",
+                                "GET /accounts/{address}/resources",
+                                "GET /accounts/{address}/resource/{resource_type}",
+                                "GET /accounts/{address}/modules",
+                                "GET /accounts/{address}/module/{module_name}",
+                                "POST /tables/{table_handle}/item",
+                                "POST /tables/{table_handle}/raw_item"
+                            ],
+                            "code": "version_not_found",
+                            "error": "CHAIN_APTOS_VERSION_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "behind",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/context.rs#L335-L349",
+                            "note": "Raised when a caller's ?ledger_version= query parameter is beyond this node's latest synced version ('too far in the future, a retriable case', context.rs L344-L349) — a more caught-up node may serve it."
+                        },
+                        {
+                            "id": "aptos.block_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /blocks/by_height/{block_height}",
+                                "GET /blocks/by_version/{version}"
+                            ],
+                            "code": "block_not_found",
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/response.rs#L823-L831"
+                        },
+                        {
+                            "id": "aptos.transaction_not_found",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /transactions/by_hash/{txn_hash}",
+                                "GET /transactions/by_version/{txn_version}"
+                            ],
+                            "code": "transaction_not_found",
+                            "error": "CHAIN_TX_NOT_FOUND",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/response.rs#L652-L674"
+                        },
+                        {
+                            "id": "aptos.version_pruned",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /accounts/{address}",
+                                "GET /accounts/{address}/resources",
+                                "GET /accounts/{address}/resource/{resource_type}",
+                                "GET /accounts/{address}/modules",
+                                "GET /accounts/{address}/module/{module_name}",
+                                "GET /accounts/{address}/transactions",
+                                "GET /accounts/{address}/events/{creation_number}",
+                                "GET /accounts/{address}/events/{event_handle}/{field_name}",
+                                "POST /tables/{table_handle}/item",
+                                "POST /tables/{table_handle}/raw_item"
+                            ],
+                            "code": "version_pruned",
+                            "error": "CHAIN_STATE_PRUNED",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/response.rs#L676-L682",
+                            "note": "Also covers events pruned by sequence number (events_pruned, response.rs L691-L704), which reuses this same error_code."
+                        },
+                        {
+                            "id": "aptos.block_pruned",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /blocks/by_height/{block_height}",
+                                "GET /blocks/by_version/{version}"
+                            ],
+                            "code": "block_pruned",
+                            "error": "CHAIN_STATE_PRUNED",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/response.rs#L847-L853"
+                        },
+                        {
+                            "id": "aptos.node_not_bootstrapped",
+                            "interface": "rest",
+                            "code": "node_not_bootstrapped",
+                            "error": "NODE_SYNCING",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/context.rs#L261-L311",
+                            "note": "AptosErrorCode::NodeNotBootstrapped was added in aptos-node-v1.50.1 (not present at v1.49.8 or earlier); a node still fast-syncing with no ledger data answers almost every read this way, via get_latest_ledger_info."
+                        },
+                        {
+                            "id": "aptos.health_check_failed",
+                            "interface": "rest",
+                            "methods": [
+                                "GET /-/healthy"
+                            ],
+                            "code": "health_check_failed",
+                            "error": "NODE_SYNCING",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/src/basic.rs#L186-L208",
+                            "note": "Only returned when the caller passes ?duration_secs=; without it /-/healthy is a pure liveness check that always answers 200 while the process is up."
+                        },
+                        {
+                            "id": "aptos.internal_error",
+                            "interface": "rest",
+                            "code": "internal_error",
+                            "error": "NODE_INTERNAL_ERROR",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/types/src/error.rs#L113-L114"
+                        },
+                        {
+                            "id": "aptos.invalid_input",
+                            "interface": "rest",
+                            "code": "invalid_input",
+                            "error": "USER_INVALID_PARAMS",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/types/src/error.rs#L89-L90",
+                            "note": "Catch-all for a malformed input across almost every endpoint (bad address/struct-tag/hex, bad query params, bad view-function arguments, etc.); must sit after aptos.batch_too_large, which matches the same error_code via a more specific message."
+                        }
+                    ],
+                    "shapes": [
+                        {
+                            "id": "aptos.rest_error",
+                            "interface": "rest",
+                            "code": "/error_code",
+                            "message": "/message",
+                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/api/types/src/error.rs#L11-L18"
+                        }
+                    ]
+                },
                 "api_collections": [
                     {
                         "enabled": true,
@@ -290,6 +649,83 @@
                                     "deterministic": true,
                                     "stateful": 0
                                 }
+                            },
+                            {
+                                "name": "/accounts/{address}/balance/{asset_type}",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/accounts/{address}/transaction_summaries",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/transactions/auxiliary_info",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/transactions/wait_by_hash/{txn_hash}",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0,
+                                    "hanging_api": true
+                                },
+                                "timeout_ms": 10000
+                            },
+                            {
+                                "name": "/info",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
                             }
                         ],
                         "headers": [
@@ -352,6 +788,18 @@
                                     "encoding": "hex"
                                 },
                                 "api_name": "/blocks/by_height/{block_height}"
+                            },
+                            {
+                                "function_template": "/",
+                                "function_tag": "GET_EARLIEST_BLOCK",
+                                "result_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "oldest_block_height"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "api_name": "/"
                             }
                         ],
                         "verifications": [
