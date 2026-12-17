@@ -261,7 +261,8 @@
                                 "GET /accounts/{address}/modules",
                                 "GET /accounts/{address}/module/{module_name}",
                                 "POST /tables/{table_handle}/item",
-                                "POST /tables/{table_handle}/raw_item"
+                                "POST /tables/{table_handle}/raw_item",
+                                "GET /accounts/{address}/balance/{asset_type}"
                             ],
                             "code": "version_not_found",
                             "error": "CHAIN_APTOS_VERSION_NOT_FOUND",
@@ -286,7 +287,8 @@
                             "interface": "rest",
                             "methods": [
                                 "GET /transactions/by_hash/{txn_hash}",
-                                "GET /transactions/by_version/{txn_version}"
+                                "GET /transactions/by_version/{txn_version}",
+                                "GET /transactions/wait_by_hash/{txn_hash}"
                             ],
                             "code": "transaction_not_found",
                             "error": "CHAIN_TX_NOT_FOUND",
@@ -305,7 +307,8 @@
                                 "GET /accounts/{address}/events/{creation_number}",
                                 "GET /accounts/{address}/events/{event_handle}/{field_name}",
                                 "POST /tables/{table_handle}/item",
-                                "POST /tables/{table_handle}/raw_item"
+                                "POST /tables/{table_handle}/raw_item",
+                                "GET /accounts/{address}/balance/{asset_type}"
                             ],
                             "code": "version_pruned",
                             "error": "CHAIN_STATE_PRUNED",
@@ -1012,6 +1015,10 @@
                             },
                             {
                                 "name": "content-type",
+                                "kind": "pass_send"
+                            },
+                            {
+                                "name": "accept",
                                 "kind": "pass_send"
                             }
                         ],
