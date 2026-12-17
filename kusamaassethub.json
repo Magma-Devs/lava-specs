@@ -441,12 +441,12 @@
               "id": "substrate.state_unknown_block",
               "interface": "jsonrpc",
               "code": 4003,
-              "contains": "UnknownBlock:",
+              "regex": "(?i)UnknownBlock:|unknown Block:",
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/state/error.rs#L61-L70",
-              "note": "General fallback for any other sp_blockchain::Error wrapped as 'Client error: UnknownBlock: ...' at the same 4003 code (the catch-all arm in state/error.rs). Must sit after substrate.state_pruned, which matches the same code plus the more specific 'already discarded' text."
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/state/error.rs#L87 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/blockchain/src/error.rs#L59-L60 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/api/src/lib.rs#L578-L579",
+              "note": "A block hash this node doesn't know, at the 4003 code of state/error.rs's catch-all arm. The storage reads and state_call carry sp_blockchain's 'Client error: UnknownBlock: ...'; the runtime-API reads (state_getRuntimeVersion, state_getMetadata) carry sp_api's 'Client error: Api called for an unknown Block: ...'. Both seen live on polkadot-stable2611, so the regex reads both. Must sit after substrate.state_pruned, which matches the same code plus the more specific 'already discarded' text."
             },
             {
               "id": "substrate.chainhead_reached_limits",
@@ -528,13 +528,13 @@
               "error": "NODE_SUBSTRATE_UNSAFE_RPC_DENIED",
               "class": "C3",
               "reason": "method_off",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/policy.rs#L55-L70 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/system/mod.rs#L118-L130",
-              "note": "check_if_safe denies these two read methods when the node runs with --rpc-methods Safe/Auto (the default for a public-facing node); a node started with --rpc-methods Unsafe serves them. Reuses jsonrpsee's MethodNotFound code (-32601), so the message text is what distinguishes it from a genuinely absent method. Holds at every version checked."
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/policy.rs#L55-L70 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/system/mod.rs#L118-L130 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/utils/frame/rpc/system/src/lib.rs#L52,L121 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/utils/frame/rpc/state-trie-migration-rpc/src/lib.rs#L139,L168",
+              "note": "check_if_safe denies these five methods when the node runs with --rpc-methods Safe/Auto (the default for a public-facing node); a node started with --rpc-methods Unsafe serves them. Reuses jsonrpsee's MethodNotFound code (-32601), so the message text is what distinguishes it from a genuinely absent method. Holds at every version checked."
             },
             {
               "id": "substrate.sidecar_block_id_malformed",
               "interface": "rest",
-              "code": 400,
+              "status": 400,
               "contains": "block IDs must be",
               "error": "CHAIN_SUBSTRATE_BLOCK_ID_MALFORMED",
               "class": "C2",
@@ -544,7 +544,7 @@
             {
               "id": "substrate.sidecar_block_too_large",
               "interface": "rest",
-              "code": 400,
+              "status": 400,
               "contains": "Specified block number is larger than the current largest block",
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
@@ -559,7 +559,7 @@
                 "GET /blocks/{blockId}",
                 "GET /blocks/head"
               ],
-              "code": 500,
+              "status": 500,
               "contains": "Error querying for block",
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
@@ -573,7 +573,7 @@
               "methods": [
                 "GET /blocks/{blockId}/extrinsics/{extrinsicIndex}"
               ],
-              "code": 400,
+              "status": 400,
               "contains": "Requested `extrinsicIndex` does not exist",
               "error": "CHAIN_SUBSTRATE_EXTRINSIC_INDEX_NOT_FOUND",
               "class": "C2",
@@ -590,7 +590,7 @@
                 "GET /pallets/{palletId}/errors",
                 "GET /pallets/{palletId}/events"
               ],
-              "code": 400,
+              "status": 400,
               "contains": "was not recognized as a queryable pallet",
               "error": "CHAIN_SUBSTRATE_PALLET_NOT_FOUND",
               "class": "C2",
@@ -607,7 +607,7 @@
                 "GET /pallets/{palletId}/errors",
                 "GET /pallets/{palletId}/events"
               ],
-              "code": 400,
+              "status": 400,
               "contains": "items found for palletId",
               "error": "CHAIN_SUBSTRATE_PALLET_METADATA_EMPTY",
               "class": "C2",
