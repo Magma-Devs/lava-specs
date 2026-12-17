@@ -336,7 +336,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc/src/chain/chain_full.rs#L65-L67",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/chain/chain_full.rs#L65-L67",
               "note": "FullChain::header maps self.client.header(hash) straight through; HeaderBackend::header is documented 'Returns None if block is not found' (substrate/primitives/blockchain/src/backend.rs#L39), so an unknown hash is a plain null /result, never a JSON-RPC error."
             },
             {
@@ -351,7 +351,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc/src/chain/chain_full.rs#L69-L71",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/chain/chain_full.rs#L69-L71",
               "note": "FullChain::block maps self.client.block(hash) straight through; BlockBackend::block returns Option<SignedBlock>, None for an unknown hash."
             },
             {
@@ -366,7 +366,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc/src/chain/mod.rs#L72-L85",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/chain/mod.rs#L72-L85",
               "note": "block_hash(number) for a number this node has no hash for calls HeaderBackend::hash, documented 'Returns None if the header is not in the chain' (primitives/blockchain/src/backend.rs#L50); a plain null result for a number past this node's best/finalized block."
             },
             {
@@ -380,7 +380,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NUMBER_INVALID",
               "class": "C2",
               "reason": "over_limit",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc/src/chain/mod.rs#L76-L82",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/chain/mod.rs#L76-L82",
               "note": "chain_getBlockHash with a number above u32::MAX; the chain DB indexes blocks by u32 on every node, so this holds everywhere. chain::Error::Other is wrapped at BASE_ERROR(3000)+1=3001 (rpc-api/src/chain/error.rs#L36-L43)."
             },
             {
@@ -395,7 +395,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-api/src/chain/error.rs#L36-L43",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/chain/error.rs#L36-L43",
               "note": "The rarer path where header()/block() return Err rather than Ok(None): sp_blockchain::Error::UnknownBlock (primitives/blockchain/src/error.rs#L59-L60, 'UnknownBlock: {0}') wrapped as chain::Error::Client -> 'Client error: UnknownBlock: ...' at BASE_ERROR(3000)+2=3002. Kept after the null-result rows above, which answer the common case."
             },
             {
@@ -410,7 +410,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/archive/archive.rs#L137-L141",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/archive/archive.rs#L137-L141",
               "note": "archive_v1_header queries an arbitrary (not necessarily pinned) block by hash; `let Ok(Some(header)) = self.client.header(hash) else { return Ok(None) }` turns both 'not found' and a client error into a plain null result -- the method's own Result type is Infallible, it never answers a JSON-RPC error. Floor polkadot-stable2503, when this method was renamed from archive_unstable_header (same body)."
             },
             {
@@ -425,7 +425,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/archive/archive.rs#L120-L131",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/archive/archive.rs#L120-L131",
               "note": "archive_v1_body: `let Ok(Some(signed_block)) = self.client.block(hash) else { return Ok(None) }`, same Infallible/null-on-not-found pattern as archive_v1_header. Floor polkadot-stable2503 (renamed from archive_unstable_body)."
             },
             {
@@ -434,7 +434,7 @@
               "code": 4003,
               "contains": "already discarded",
               "error": "CHAIN_STATE_PRUNED",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/db/src/lib.rs#L2714,L2822,L2887",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/db/src/lib.rs#L2714,L2822,L2887",
               "note": "state_getStorage/state_getStorageAt/state_call/state_getKeys/state_getRuntimeVersion etc at a block whose state this node already pruned: sp_blockchain::Error::UnknownBlock('State already discarded for {hash}') wrapped at state/error.rs's generic client-error code STATE_BASE(4000)+3=4003. Router-owned CHAIN_STATE_PRUNED already covers exactly this meaning elsewhere in the catalog (solana.block_cleaned_up, evm.state_fork_unavailable, aleo.block_pruned), so no class/reason here."
             },
             {
@@ -445,7 +445,7 @@
               "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
               "class": "C3",
               "reason": "not_found",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-api/src/state/error.rs#L61-L70",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/state/error.rs#L61-L70",
               "note": "General fallback for any other sp_blockchain::Error wrapped as 'Client error: UnknownBlock: ...' at the same 4003 code (the catch-all arm in state/error.rs). Must sit after substrate.state_pruned, which matches the same code plus the more specific 'already discarded' text."
             },
             {
@@ -458,7 +458,7 @@
               "error": "NODE_SUBSTRATE_CHAINHEAD_LIMIT",
               "class": "C3",
               "reason": "limit",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/chain_head/chain_head.rs#L215 ; https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L26-L28,L53,L79",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/chain_head/chain_head.rs#L215 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L26-L28,L53,L79",
               "note": "This connection's chainHead_follow subscription cap (an operator-configured, per-connection count) is already reached; another provider's node, or the same node from another connection, answers normally. Floor polkadot-stable2503 for the chainHead_v1_follow name (chainHead_unstable_follow before that, same code)."
             },
             {
@@ -474,7 +474,7 @@
               "code": -32801,
               "error": "CHAIN_SUBSTRATE_CHAINHEAD_INVALID_BLOCK",
               "class": "C2",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/chain_head/chain_head.rs#L363-L365 ; https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L29-L31,L55,L81",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/chain_head/chain_head.rs#L363-L365 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L29-L31,L55,L81",
               "note": "The named block hash is not one this chainHead_v1_follow subscription has pinned; the JSON-RPC v2 chainHead spec defines this the same way on every implementation, so it's the caller's subscription state that's wrong, not a per-node difference. Floor polkadot-stable2503 for the _v1_ method names."
             },
             {
@@ -486,7 +486,7 @@
               "code": -32802,
               "error": "CHAIN_SUBSTRATE_CHAINHEAD_RUNTIME_DISABLED",
               "class": "C2",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/chain_head/chain_head.rs#L502-L507 ; https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L32-L34,L57,L83",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/chain_head/chain_head.rs#L502-L507 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L32-L34,L57,L83",
               "note": "chainHead_v1_call used on a follow subscription that was started with withRuntime:false; the caller's own subscription setup is incompatible with this call. Floor polkadot-stable2503."
             },
             {
@@ -498,7 +498,7 @@
               "code": -32803,
               "error": "CHAIN_SUBSTRATE_CHAINHEAD_INVALID_CONTINUE",
               "class": "C2",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/chain_head/chain_head.rs#L600-L604 ; https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L35-L37,L59,L85",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/chain_head/chain_head.rs#L600-L604 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L35-L37,L59,L85",
               "note": "chainHead_v1_continue called for an operation that never emitted operationWaitingForContinue. Floor polkadot-stable2503."
             },
             {
@@ -510,7 +510,7 @@
               "code": -32804,
               "error": "CHAIN_SUBSTRATE_CHAINHEAD_DUPLICATE_HASHES",
               "class": "C2",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/chain_head/chain_head.rs#L574-L579 ; https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L38-L40,L61,L87",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/chain_head/chain_head.rs#L574-L579 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/chain_head/error.rs#L38-L40,L61,L87",
               "note": "chainHead_v1_unpin called with the same block hash twice in one call. Floor polkadot-stable2503."
             },
             {
@@ -518,14 +518,17 @@
               "interface": "jsonrpc",
               "methods": [
                 "system_peers",
-                "system_unstable_networkState"
+                "system_unstable_networkState",
+                "system_dryRun",
+                "system_dryRunAt",
+                "state_trieMigrationStatus"
               ],
               "code": -32601,
               "contains": "unsafe to be called externally",
               "error": "NODE_SUBSTRATE_UNSAFE_RPC_DENIED",
               "class": "C3",
               "reason": "method_off",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc-api/src/policy.rs#L55-L70 ; https://github.com/paritytech/polkadot-sdk/blob/polkadot-stable2611/substrate/client/rpc/src/system/mod.rs#L118-L130",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/policy.rs#L55-L70 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/system/mod.rs#L118-L130",
               "note": "check_if_safe denies these two read methods when the node runs with --rpc-methods Safe/Auto (the default for a public-facing node); a node started with --rpc-methods Unsafe serves them. Reuses jsonrpsee's MethodNotFound code (-32601), so the message text is what distinguishes it from a genuinely absent method. Holds at every version checked."
             },
             {
