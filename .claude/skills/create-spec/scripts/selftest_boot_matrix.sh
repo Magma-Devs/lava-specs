@@ -12,6 +12,10 @@
 #   - unchanged: every chain boots with its section, and the check passes;
 #   - a row that names a chain's own verdict with no class, cloned into a spec with such rows: the
 #     check fails on that spec with rule_violation;
+#   - that spec's first row with a class given a reason no class takes: the check fails on that
+#     spec with rule_violation. With the case above, this is what lets check_specvalidate.sh only
+#     note rules 4.1/class and 4.1/reason on a release older than the newest: the release's boot
+#     drops the section for them, and that drop fails here unless it is declared;
 #   - an errors section of a schema_version no release reads, on ETH1: the check fails on ETH1 with
 #     schema_unknown and on SEP1 with dependency_invalid;
 #   - the same, declared for this router: the check passes, and says what it declared;
@@ -88,6 +92,12 @@ fi
 mutate noclass "$sfile" "(.proposal.specs[] | select(.index == \"$sidx\") | .errors.rows) |=
   (. + [first(.[] | select(.class != null)) | del(.class, .reason) | .id = ((.id | split(\".\")[0]) + \".selftest_no_class\")])"
 if expect "a row naming its own verdict with no class: the check fails" 1 check "$T/none.json" "$T/noclass"; then
+  has "^FAIL|$sidx|[^|]*|fallback|rule_violation|" "$sidx not failed with rule_violation"
+fi
+
+mutate badreason "$sfile" "(.proposal.specs[] | select(.index == \"$sidx\") | .errors.rows) |=
+  (([.[].class != null] | index(true)) as \$i | .[\$i].reason = \"selftest_not_a_reason\")"
+if expect "a row given a reason no class takes: the check fails" 1 check "$T/none.json" "$T/badreason"; then
   has "^FAIL|$sidx|[^|]*|fallback|rule_violation|" "$sidx not failed with rule_violation"
 fi
 
