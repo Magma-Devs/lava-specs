@@ -571,6 +571,18 @@
             "why": "Imports MOONRIVER, which reaches ETH1, whose section v1.8.0 drops for the reason declared there."
         },
         {
+            "chain": "MULTIVERSX",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 predates the mx-chain-proxy-go origin (smart-router #1012). It never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
+            "chain": "MULTIVERSXT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports MULTIVERSX, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
             "chain": "NEOX",
             "reason": "dependency_invalid",
             "routers": ["v1.8.0"],
