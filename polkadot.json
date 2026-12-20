@@ -679,10 +679,10 @@
               "code": 4,
               "contains": "Block not covered by authority set changes",
               "error": "CHAIN_SUBSTRATE_GRANDPA_PROOF_UNAVAILABLE",
-              "class": "C2",
-              "reason": "invalid",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/consensus/grandpa/src/finality_proof.rs#L154-L157",
-              "note": "FinalityProofError::BlockNotInAuthoritySetChanges: the block named is part of the current (latest) authority set rather than a past, already-rotated one, so there is no historical authority-set-change justification to serve for it; the source's own doc comment says grandpa_subscribeJustifications is the right call for that case instead. This is a property of the block relative to the chain's current authority set, so every node holding that state answers the same."
+              "class": "C3",
+              "reason": "pruned",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/consensus/grandpa/src/finality_proof.rs#L227-L235 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/consensus/grandpa/src/authorities.rs#L731-L757",
+              "note": "FinalityProofError::BlockNotInAuthoritySetChanges is returned only on AuthoritySetChangeId::Unknown, which AuthoritySetChanges::get_set_id gives when this node's stored authority-set changes do not reach back to the block (the first entry it holds is not set 0, or it holds none, as after a warp sync); prove_finality logs it as missing data and tells the operator to resync. A block in the current set gives AuthoritySetChangeId::Latest and a justification instead. So the answer depends on the node's history, and a node synced from genesis serves the proof."
             },
             {
               "id": "substrate.grandpa_block_unknown",
