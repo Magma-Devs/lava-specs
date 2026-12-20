@@ -71,7 +71,11 @@
                                 "tx",
                                 "EXPERIMENTAL_tx_status",
                                 "send_tx",
-                                "broadcast_tx_commit"
+                                "broadcast_tx_commit",
+                                "changes",
+                                "tx_status",
+                                "light_client_proof",
+                                "EXPERIMENTAL_light_client_proof"
                             ],
                             "regex": "UNAVAILABLE_SHARD|SHARD_NOT_APPLIED|DOES_NOT_TRACK_SHARD",
                             "error": "CHAIN_NEAR_SHARD_NOT_TRACKED",
@@ -84,7 +88,13 @@
                             "id": "near.invalid_account",
                             "interface": "jsonrpc",
                             "methods": [
-                                "query"
+                                "query",
+                                "EXPERIMENTAL_view_account",
+                                "EXPERIMENTAL_view_code",
+                                "EXPERIMENTAL_view_state",
+                                "EXPERIMENTAL_view_access_key",
+                                "EXPERIMENTAL_view_access_key_list",
+                                "EXPERIMENTAL_call_function"
                             ],
                             "contains": "INVALID_ACCOUNT",
                             "error": "USER_INVALID_PARAMS",
@@ -95,7 +105,13 @@
                             "id": "near.unknown_account",
                             "interface": "jsonrpc",
                             "methods": [
-                                "query"
+                                "query",
+                                "EXPERIMENTAL_view_account",
+                                "EXPERIMENTAL_view_code",
+                                "EXPERIMENTAL_view_state",
+                                "EXPERIMENTAL_view_access_key",
+                                "EXPERIMENTAL_view_access_key_list",
+                                "EXPERIMENTAL_call_function"
                             ],
                             "contains": "UNKNOWN_ACCOUNT",
                             "error": "CHAIN_ACCOUNT_NOT_FOUND",
@@ -106,7 +122,13 @@
                             "id": "near.uninitialized_account",
                             "interface": "jsonrpc",
                             "methods": [
-                                "query"
+                                "query",
+                                "EXPERIMENTAL_view_account",
+                                "EXPERIMENTAL_view_code",
+                                "EXPERIMENTAL_view_state",
+                                "EXPERIMENTAL_view_access_key",
+                                "EXPERIMENTAL_view_access_key_list",
+                                "EXPERIMENTAL_call_function"
                             ],
                             "contains": "UNINITIALIZED_ACCOUNT",
                             "error": "CHAIN_NEAR_ACCOUNT_UNINITIALIZED",
@@ -119,7 +141,9 @@
                             "id": "near.no_contract_code",
                             "interface": "jsonrpc",
                             "methods": [
-                                "query"
+                                "query",
+                                "EXPERIMENTAL_view_code",
+                                "EXPERIMENTAL_call_function"
                             ],
                             "regex": "NO_CONTRACT_CODE|NO_GLOBAL_CONTRACT_CODE",
                             "error": "CHAIN_NEAR_NO_CONTRACT_CODE",
@@ -132,7 +156,8 @@
                             "id": "near.too_large_contract_state",
                             "interface": "jsonrpc",
                             "methods": [
-                                "query"
+                                "query",
+                                "EXPERIMENTAL_view_state"
                             ],
                             "contains": "TOO_LARGE_CONTRACT_STATE",
                             "error": "CHAIN_NEAR_STATE_TOO_LARGE",
@@ -145,7 +170,8 @@
                             "id": "near.access_key_not_found",
                             "interface": "jsonrpc",
                             "methods": [
-                                "query"
+                                "query",
+                                "EXPERIMENTAL_view_access_key"
                             ],
                             "regex": "UNKNOWN_ACCESS_KEY|UNKNOWN_GAS_KEY",
                             "error": "CHAIN_NEAR_ACCESS_KEY_NOT_FOUND",
@@ -158,7 +184,8 @@
                             "id": "near.too_many_access_keys",
                             "interface": "jsonrpc",
                             "methods": [
-                                "query"
+                                "query",
+                                "EXPERIMENTAL_view_access_key_list"
                             ],
                             "contains": "TOO_MANY_ACCESS_KEYS",
                             "error": "CHAIN_NEAR_TOO_MANY_ACCESS_KEYS",
@@ -172,7 +199,8 @@
                             "interface": "jsonrpc",
                             "methods": [
                                 "tx",
-                                "EXPERIMENTAL_tx_status"
+                                "EXPERIMENTAL_tx_status",
+                                "tx_status"
                             ],
                             "contains": "UNKNOWN_TRANSACTION",
                             "error": "CHAIN_TX_NOT_FOUND",
@@ -186,7 +214,8 @@
                                 "tx",
                                 "EXPERIMENTAL_tx_status",
                                 "send_tx",
-                                "broadcast_tx_commit"
+                                "broadcast_tx_commit",
+                                "tx_status"
                             ],
                             "contains": "REQUEST_ROUTED",
                             "error": "CHAIN_NEAR_TX_ROUTED",
@@ -202,7 +231,8 @@
                                 "tx",
                                 "EXPERIMENTAL_tx_status",
                                 "send_tx",
-                                "broadcast_tx_commit"
+                                "broadcast_tx_commit",
+                                "tx_status"
                             ],
                             "contains": "TIMEOUT_ERROR",
                             "error": "CHAIN_NEAR_TX_TIMEOUT",
@@ -229,7 +259,8 @@
                             "id": "near.unknown_receipt",
                             "interface": "jsonrpc",
                             "methods": [
-                                "EXPERIMENTAL_receipt"
+                                "EXPERIMENTAL_receipt",
+                                "EXPERIMENTAL_receipt_to_tx"
                             ],
                             "contains": "UNKNOWN_RECEIPT",
                             "error": "CHAIN_NEAR_UNKNOWN_RECEIPT",
@@ -244,7 +275,8 @@
                             "methods": [
                                 "validators",
                                 "status",
-                                "next_light_client_block"
+                                "next_light_client_block",
+                                "EXPERIMENTAL_validators_ordered"
                             ],
                             "regex": "UNKNOWN_EPOCH|EPOCH_OUT_OF_BOUNDS",
                             "error": "CHAIN_NEAR_EPOCH_NOT_FOUND",
@@ -257,7 +289,8 @@
                             "id": "near.validator_info_unavailable",
                             "interface": "jsonrpc",
                             "methods": [
-                                "validators"
+                                "validators",
+                                "EXPERIMENTAL_validators_ordered"
                             ],
                             "contains": "VALIDATOR_INFO_UNAVAILABLE",
                             "error": "CHAIN_NEAR_VALIDATOR_INFO_UNAVAILABLE",
