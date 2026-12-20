@@ -663,6 +663,395 @@
                             "reason": "limit",
                             "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/core/txpool/blobpool/conversion.go#L38",
                             "note": "MAG-5268 decision 7: this node's pool or load (C3); on a write the copy may have run, the default."
+                        },
+                        {
+                            "id": "geth.block_not_found",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "answer": true,
+                            "methods": [
+                                "eth_getBlockByHash",
+                                "eth_getBlockByNumber",
+                                "eth_getBlockReceipts",
+                                "eth_getBlockTransactionCountByHash",
+                                "eth_getBlockTransactionCountByNumber",
+                                "eth_getUncleByBlockHashAndIndex",
+                                "eth_getUncleByBlockNumberAndIndex",
+                                "eth_getUncleCountByBlockHash",
+                                "eth_getUncleCountByBlockNumber"
+                            ],
+                            "at": "/result",
+                            "code": null,
+                            "error": "CHAIN_EVM_BLOCK_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/internal/ethapi/api.go#L529-L551",
+                            "note": "GetBlockByNumber/GetBlockByHash return (nil, nil) when the backend's BlockByNumber/BlockByHash find nothing: a 2xx reply with a null result, not a JSON-RPC error. The uncle and count variants share the same BlockByNumber/BlockByHash lookup (api.go L553-L591)."
+                        },
+                        {
+                            "id": "geth.tx_not_found",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "answer": true,
+                            "methods": [
+                                "eth_getTransactionByHash",
+                                "eth_getRawTransactionByHash",
+                                "eth_getTransactionByBlockHashAndIndex",
+                                "eth_getTransactionByBlockNumberAndIndex"
+                            ],
+                            "at": "/result",
+                            "code": null,
+                            "error": "CHAIN_EVM_TX_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/internal/ethapi/api.go#L1551-L1587",
+                            "note": "GetTransactionByHash/GetRawTransactionByHash return (nil, nil) once the tx indexer is done (TxIndexDone()) and the hash is in neither the chain nor the pool."
+                        },
+                        {
+                            "id": "geth.receipt_not_found",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "answer": true,
+                            "methods": [
+                                "eth_getTransactionReceipt"
+                            ],
+                            "at": "/result",
+                            "code": null,
+                            "error": "CHAIN_EVM_RECEIPT_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/internal/ethapi/api.go#L1592-L1604",
+                            "note": "GetTransactionReceipt returns (nil, nil) once the tx indexer is done and the hash names no canonical tx. Kept distinct from geth.tx_not_found because the router registers CHAIN_RECEIPT_NOT_FOUND (3203) separately from CHAIN_TX_NOT_FOUND (3202); see decision note in the report on this split."
+                        },
+                        {
+                            "id": "geth.header_not_found",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "regex": "header( for hash)? not found",
+                            "methods": [
+                                "eth_getBalance",
+                                "eth_getCode",
+                                "eth_getStorageAt",
+                                "eth_getTransactionCount",
+                                "eth_call",
+                                "eth_estimateGas",
+                                "eth_createAccessList"
+                            ],
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/eth/api_backend.go#L133,L243-L258,L280",
+                            "note": "StateAndHeaderByNumber/StateAndHeaderByNumberOrHash: an explicit block number or hash that does not resolve to a header fails every state-dependent read with an actual JSON-RPC error (code -32000, generic default), unlike the null answers above. Router-owned verdict, matching aleo/bitcoin/stacks precedent for CHAIN_BLOCK_NOT_FOUND; no class/reason on the row."
+                        },
+                        {
+                            "id": "geth.state_pruned",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "missing trie node",
+                            "methods": [
+                                "eth_getBalance",
+                                "eth_getCode",
+                                "eth_getStorageAt",
+                                "eth_getTransactionCount",
+                                "eth_call",
+                                "eth_estimateGas",
+                                "eth_getProof"
+                            ],
+                            "error": "CHAIN_STATE_PRUNED",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/trie/errors.go#L31-L39,L47-L52",
+                            "note": "trie.MissingNodeError.Error(): \"missing trie node %x (path %x) %v\" (or with \"(owner %x)\" for a two-layer trie), wrapped into a -32000 JSON-RPC error when a non-archive node is asked for state at a pruned height. Router-owned verdict, as CHAIN_STATE_PRUNED already is elsewhere in lava-specs (solana.block_cleaned_up, aleo.block_pruned)."
+                        },
+                        {
+                            "id": "geth.tx_indexing",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "transaction indexing is in progress",
+                            "methods": [
+                                "eth_getTransactionByHash",
+                                "eth_getRawTransactionByHash",
+                                "eth_getTransactionReceipt"
+                            ],
+                            "error": "NODE_EVM_TX_INDEXING",
+                            "class": "C3",
+                            "reason": "behind",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/internal/ethapi/errors.go#L67-L83",
+                            "note": "TxIndexingError (\"transaction indexing is in progress\", ErrorCode -32000) is returned instead of a null result while this node's --history.transactions reindex has not caught up; another node's index may already be current. New chain verdict (not yet in the registry), token EVM, same pattern as the existing NODE_EVM_TXPOOL_LIMIT rows."
+                        },
+                        {
+                            "id": "geth.getlogs_range_limit",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32602,
+                            "contains": "exceed maximum block range",
+                            "methods": [
+                                "eth_getLogs"
+                            ],
+                            "error": "NODE_EVM_LOG_RANGE_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/eth/filters/filter.go#L148-L149",
+                            "note": "--rpc.rangelimit (default 0 = unlimited) is an operator flag, so the cap differs per provider. NODE_LIMIT_EXCEEDED (2011) would fit the registry's own description (\"e.g., eth_getLogs range\") but is on the role prompt's forbidden-verdicts list, so a new chain verdict is used instead, token EVM, same pattern as NODE_EVM_CALL_TIMEOUT/NODE_EVM_GAS_CAP_EXCEEDED."
+                        },
+                        {
+                            "id": "geth.call_timeout",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "regex": "execution aborted \\(timeout",
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas",
+                                "eth_createAccessList",
+                                "eth_simulateV1"
+                            ],
+                            "error": "NODE_EVM_CALL_TIMEOUT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/internal/ethapi/api.go#L823-L836",
+                            "note": "applyMessageWithEVM aborts at --rpc.evmtimeout (default 5s, operator-configurable: RPCEVMTimeout() is \"DoS protection\"), returning \"execution aborted (timeout = %v)\". New chain verdict, token EVM."
+                        },
+                        {
+                            "id": "geth.gas_cap_exceeded",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "gas required exceeds allowance",
+                            "methods": [
+                                "eth_estimateGas"
+                            ],
+                            "error": "NODE_EVM_GAS_CAP_EXCEEDED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/ethereum/go-ethereum/blob/v1.17.11/eth/gasestimator/gasestimator.go#L140-L144",
+                            "note": "The binary search's high bound is capped at --rpc.gascap (default 50,000,000, operator-configurable); when even that cap reverts, estimateGas answers \"gas required exceeds allowance (%d)\". New chain verdict, token EVM."
+                        },
+                        {
+                            "id": "erigon.header_not_found",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "block not found:",
+                            "methods": [
+                                "eth_getBalance",
+                                "eth_getTransactionCount",
+                                "eth_getCode",
+                                "eth_getStorageAt",
+                                "eth_call",
+                                "eth_estimateGas"
+                            ],
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/rpc/errors.go#L137-L144",
+                            "note": "stateReaderAt -> GetCanonicalBlockNumber raises rpc.BlockNotFoundErr{BlockId}.Error() = \"block not found: %s\" (code -32000) when an explicit block number/hash does not resolve for a state read; unlike eth_getBlockByNumber/Hash, this path is not caught into a null result. Router-owned verdict, no class/reason."
+                        },
+                        {
+                            "id": "erigon.state_pruned",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "old data not available due to pruning",
+                            "methods": [
+                                "eth_getBalance",
+                                "eth_getCode",
+                                "eth_getStorageAt",
+                                "eth_getTransactionCount",
+                                "eth_call",
+                                "eth_estimateGas",
+                                "eth_getLogs",
+                                "eth_getBlockByNumber",
+                                "eth_getBlockByHash",
+                                "eth_getTransactionReceipt",
+                                "eth_getBlockReceipts"
+                            ],
+                            "error": "CHAIN_STATE_PRUNED",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/rpc/jsonrpc/eth_api.go#L490-L507,L755-L773 ; https://github.com/erigontech/erigon/blob/v3.8.3/execution/state/history_reader_v3.go#L32",
+                            "note": "checkPruneHistory/checkPruneBlocks/checkPruneField all wrap state.ErrPruned (\"old data not available due to pruning\") with \"requested block %d, <history|blocks are available> from block %d\". Router-owned verdict."
+                        },
+                        {
+                            "id": "erigon.not_executed",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "is not executed (last executed:",
+                            "methods": [
+                                "eth_getBalance",
+                                "eth_getCode",
+                                "eth_getStorageAt",
+                                "eth_getTransactionCount",
+                                "eth_call",
+                                "eth_estimateGas"
+                            ],
+                            "error": "NODE_SYNCING",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/rpc/rpchelper/helper.go#L48-L66",
+                            "note": "CheckBlockExecuted: \"block %d is not executed (last executed: %d)\" when the requested height is past the staged-sync Execution progress on this node. Router-owned verdict (NODE_SYNCING), already used elsewhere in lava-specs (ripple.json, aleo.json, filecoin.json)."
+                        },
+                        {
+                            "id": "erigon.beyond_latest_executed",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "is beyond latest executed block",
+                            "methods": [
+                                "eth_getLogs"
+                            ],
+                            "error": "NODE_SYNCING",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/rpc/jsonrpc/eth_receipts.go#L258-L263",
+                            "note": "\"requested block range [%d, %d] is beyond latest executed block %d (node is still syncing)\", raised before the log scan starts."
+                        },
+                        {
+                            "id": "erigon.getlogs_range_limit",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32602,
+                            "contains": "query block range exceeds server limit",
+                            "methods": [
+                                "eth_getLogs"
+                            ],
+                            "error": "NODE_EVM_LOG_RANGE_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/rpc/jsonrpc/eth_receipts.go#L52,L344-L347",
+                            "note": "--rpc.blockrange.limit (default 1000, 0 = unlimited, operator flag) rejects a wider eth_getLogs range as invalid params. New chain verdict (NODE_LIMIT_EXCEEDED is forbidden by the role prompt), same as geth.getlogs_range_limit."
+                        },
+                        {
+                            "id": "erigon.getlogs_result_limit",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32602,
+                            "regex": "requested logCount exceeds server limit|query returns too many logs",
+                            "methods": [
+                                "eth_getLogs",
+                                "erigon_getLogsByHash"
+                            ],
+                            "error": "CHAIN_LOG_RESPONSE_TOO_LARGE",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/rpc/jsonrpc/eth_receipts.go#L54,L439-L442",
+                            "note": "--rpc.logs.maxresults (default 20000, 0 = unlimited, operator flag): appendRPCLogs raises \"query returns too many logs, narrow your filter: %d\" mid-scan; erigon_getLogsByHash raises \"requested logCount exceeds server limit\" up front. Router-owned verdict (CHAIN_LOG_RESPONSE_TOO_LARGE), not yet used elsewhere in lava-specs."
+                        },
+                        {
+                            "id": "erigon.call_timeout",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "regex": "execution aborted \\(timeout",
+                            "methods": [
+                                "eth_callMany"
+                            ],
+                            "error": "NODE_EVM_CALL_TIMEOUT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/erigontech/erigon/blob/v3.8.3/rpc/jsonrpc/eth_callMany.go#L228,L272",
+                            "note": "--rpc.evmtimeout (same flag name as geth, default DefaultEvmCallTimeout, operator-configurable) aborts with \"execution aborted (timeout = %v)\". Confirmed on eth_callMany's own call sites (eth_simulateV1 gives the same words at eth_simulation.go L1136, and geth.call_timeout reads that reply first, so this row names eth_callMany only); eth_call/eth_estimateGas share the same api.evmCallTimeout field (eth_api.go L176,L216-L229) and very likely the same wording through turbo/transactions, which was not independently inspected -- scope kept to the confirmed method."
+                        },
+                        {
+                            "id": "nethermind.header_not_found",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "header not found",
+                            "methods": [
+                                "eth_getAccount",
+                                "eth_getAccountInfo"
+                            ],
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "source": "https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.JsonRpc/Modules/BlockFinderExtensions.cs#L16,L122-L145",
+                            "note": "SearchForHeader(allowNulls:false) returns HeaderNotFound (\"header not found\", code ErrorCodes.ResourceNotFound = -32000) for an explicit block parameter that does not resolve on a state-dependent read. Router-owned verdict, no class/reason. On eth_getBalance, eth_getCode, eth_getStorageAt, eth_getTransactionCount, eth_call, eth_estimateGas and eth_createAccessList geth.header_not_found reads the same reply first, so this row names only the methods that row does not."
+                        },
+                        {
+                            "id": "nethermind.state_unavailable",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32002,
+                            "contains": "No state available for block",
+                            "methods": [
+                                "eth_getBalance",
+                                "eth_getCode",
+                                "eth_getStorageAt",
+                                "eth_getTransactionCount",
+                                "eth_call",
+                                "eth_estimateGas",
+                                "eth_getProof",
+                                "eth_getAccount",
+                                "eth_getAccountInfo"
+                            ],
+                            "error": "CHAIN_STATE_PRUNED",
+                            "source": "https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.JsonRpc/Modules/Eth/EthRpcModule.cs#L1439-L1443",
+                            "note": "GetStateFailureResult: \"No state available for block {header}\" (ErrorCodes.ResourceUnavailable = -32002). WasStatePruned/HaveNotSyncedStateYet decide IsTemporary but not the wording: the SAME text and code fire both when the state behind this node's head was pruned and when the block is simply not yet synced. Classified here as CHAIN_STATE_PRUNED (the more common real-world cause for an archive-vs-full-node split); see report for the ambiguity."
+                        },
+                        {
+                            "id": "nethermind.pruned_history",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": 4444,
+                            "contains": "pruned history unavailable",
+                            "methods": [
+                                "eth_getBlockByHash",
+                                "eth_getBlockByNumber",
+                                "eth_getBlockReceipts",
+                                "eth_getTransactionReceipt",
+                                "eth_getLogs"
+                            ],
+                            "error": "CHAIN_STATE_PRUNED",
+                            "source": "https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.JsonRpc/ErrorMessages.cs#L13 ; https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.JsonRpc/ErrorCodes.cs#L136 ; https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.JsonRpc/Modules/BlockFinderExtensions.cs#L179-L184",
+                            "note": "ErrorMessages.PrunedHistoryUnavailable = \"Pruned history unavailable\", code 4444 (EIP-4444), used by SearchForBlock for a block below LowestServedBlock, and by GetMissingTransactionReceiptResult/GetLogsFailure for a pruned receipt/log gap. Same numeric convention (4444) as reth's PrunedHistory code."
+                        },
+                        {
+                            "id": "nethermind.getlogs_result_limit",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32005,
+                            "contains": "Too many logs requested",
+                            "methods": [
+                                "eth_getLogs",
+                                "eth_getFilterLogs"
+                            ],
+                            "error": "CHAIN_LOG_RESPONSE_TOO_LARGE",
+                            "source": "https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.JsonRpc/Modules/Eth/EthRpcModule.cs#L1353-L1357",
+                            "note": "JsonRpc.MaxLogsPerResponse (default 20000, operator config, 0 = unlimited): \"Too many logs requested. Max logs per response is {N}.\" (ErrorCodes.LimitExceeded = -32005). Not enforced for authenticated (Engine API) callers."
+                        },
+                        {
+                            "id": "nethermind.call_timeout",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32016,
+                            "contains": "request was canceled due to enabled timeout",
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas",
+                                "eth_getLogs",
+                                "eth_getBalance",
+                                "eth_getCode",
+                                "eth_getStorageAt",
+                                "eth_getTransactionCount",
+                                "eth_getBlockByNumber",
+                                "eth_getBlockByHash",
+                                "eth_getTransactionByHash",
+                                "eth_getTransactionReceipt"
+                            ],
+                            "error": "NODE_EVM_CALL_TIMEOUT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.JsonRpc/JsonRpcService.cs#L669-L671 ; https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.JsonRpc/JsonRpcConfig.cs#L18",
+                            "note": "JsonRpc.Timeout (default 20000ms, operator config): any method whose handler is cancelled by the per-request timeout answers \"{methodName} request was canceled due to enabled timeout.\" (ErrorCodes.Timeout = -32016). This is dispatch-wide, not eth_call-specific, so it would also fire on a write; scoped here to read methods only, per this run's brief -- see proposed_write_verdicts for the write-side note."
                         }
                     ]
                 },
