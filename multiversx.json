@@ -1270,6 +1270,7 @@
                 "POST /transaction/send",
                 "POST /transaction/send-multiple"
               ],
+              "status": 400,
               "error": "USER_PARSE_ERROR",
               "contains": "validation error",
               "source": "https://github.com/multiversx/mx-chain-proxy-go/blob/v1.5.4/api/groups/baseTransactionGroup.go#L58"
@@ -1278,9 +1279,9 @@
               "id": "multiversx.tx_invalid_address",
               "interface": "rest",
               "methods": [
-                "POST /transaction/send",
-                "POST /transaction/send-multiple"
+                "POST /transaction/send"
               ],
+              "status": 400,
               "error": "USER_INVALID_ADDRESS",
               "regex": "invalid (sender|receiver|guardian) address",
               "source": "https://github.com/multiversx/mx-chain-proxy-go/blob/v1.5.4/process/transactionProcessor.go#L1166-L1221"
@@ -1289,9 +1290,9 @@
               "id": "multiversx.tx_invalid_signature_hex",
               "interface": "rest",
               "methods": [
-                "POST /transaction/send",
-                "POST /transaction/send-multiple"
+                "POST /transaction/send"
               ],
+              "status": 400,
               "error": "USER_INVALID_HEX",
               "contains": "could not decode hex value",
               "source": "https://github.com/multiversx/mx-chain-proxy-go/blob/v1.5.4/process/transactionProcessor.go#L1194-L1207"
@@ -1300,9 +1301,9 @@
               "id": "multiversx.tx_missing_chain_id_or_version",
               "interface": "rest",
               "methods": [
-                "POST /transaction/send",
-                "POST /transaction/send-multiple"
+                "POST /transaction/send"
               ],
+              "status": 400,
               "error": "USER_INVALID_PARAMS",
               "regex": "transaction must contain (chainID|version)",
               "source": "https://github.com/multiversx/mx-chain-proxy-go/blob/v1.5.4/process/transactionProcessor.go#L1182-L1192"
@@ -1315,6 +1316,8 @@
                 "GET /transaction/{txHash}/status",
                 "GET /transaction/{txHash}/process-status"
               ],
+              "scope": "read",
+              "status": 500,
               "error": "CHAIN_TX_NOT_FOUND",
               "contains": "transaction not found",
               "source": "https://github.com/multiversx/mx-chain-proxy-go/blob/v1.5.4/process/transactionProcessor.go#L868-L870"
