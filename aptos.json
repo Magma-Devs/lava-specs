@@ -71,18 +71,6 @@
                             "note": "node_config.transaction_filters configures a per-operator allow/deny list (sender, module, etc.); another node may run no such filter. Reaches the client at HTTP 500 (the generic internal_from_aptos_error fallback, transactions.rs L1564-L1583), not the status its name suggests."
                         },
                         {
-                            "id": "aptos.tx_rate_limited",
-                            "interface": "rest",
-                            "methods": [
-                                "POST /transactions"
-                            ],
-                            "code": "rate_limited",
-                            "error": "NODE_APTOS_TX_RATE_LIMITED",
-                            "class": "C4",
-                            "source": "https://github.com/aptos-labs/aptos-core/blob/aptos-node-v1.50.1/mempool/src/shared_mempool/tasks.rs#L493-L551",
-                            "note": "node_config.mempool.shared_mempool_tps_limit (inbound_rate_limit_tps_per_peer) is an operator-set per-peer token bucket; added in aptos-node-v1.45.3 (AptosErrorCode::RateLimited did not exist before). Also reaches the client at HTTP 500, like rejected_by_filter."
-                        },
-                        {
                             "id": "aptos.batch_too_large",
                             "interface": "rest",
                             "methods": [
