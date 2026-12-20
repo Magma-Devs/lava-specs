@@ -265,8 +265,8 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          # On main (a push, the daily run) every chain boots, and every drop not declared fails: the
-          # next router image bundles main.
+          # On main (a push, the daily run) every chain boots, and every drop not declared fails: a
+          # router that loads main reads it on its next restart.
           if [ "$EVENT" != pull_request ]; then
             echo "chains=-" >> "$GITHUB_OUTPUT"
             echo "every chain in the catalog"

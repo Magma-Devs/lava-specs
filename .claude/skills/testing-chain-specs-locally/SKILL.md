@@ -195,7 +195,7 @@ A router lets only the error rows of the specs it **bundles** decide verdicts (P
 
    A removed row shows the reverse: hits on the base bundle and, on those six families, `code_only` on the candidate. No change, with a zero `smartrouter_spec_error_rows_hits_total{row_id="<id>"}`, has three causes: the row didn't match; its section was refused (step 1's `specvalidate`); or a stage ahead of the rows decided the reply (an HTTP status, a connection error, a rate limit, a write-safety signature). The last shows as the same router-owned `error_code` on both bundles, and no row can change that verdict. Report the pair per row (PR comment format).
 
-An image bundles the same folder: built from smart-router's `docker/Dockerfile.ci` with the stage at `lava-specs/` and the binary at `artifacts/linux/<arch>/smartrouter`, it boots on it from `/smart-router/specs` and gives the same verdicts (MAG-5617). The binary path above loads the bundle through the same loader, so build the image only to test the image itself. `health` has no `--bundled-spec-dir`: it checks api definitions and verifications, which rows don't change.
+An image takes the same folder mounted at `/smart-router/specs`, its default `--bundled-spec-dir`, and gives the same verdicts (MAG-5617); the released image carries no specs of its own. The binary path above loads the bundle through the same loader, so run the image only to test the image itself. `health` has no `--bundled-spec-dir`: it checks api definitions and verifications, which rows don't change.
 
 ## Rate-limited origins (the boot itself trips the limiter)
 

@@ -1,5 +1,5 @@
 // bootmatrix boots the chains of a lava-specs tree the way a smart-router release boots them from
-// the specs its image bundles, up to the point where an endpoint dials its first provider (smart-router
+// a bundle folder (--bundled-spec-dir), up to the point where an endpoint dials its first provider (smart-router
 // PRD for per-chain error classification, §5.6 and §8.2; MAG-5847).
 //
 // It is not built in this repository. spec_errors.yml copies it into a smart-router checkout at each
