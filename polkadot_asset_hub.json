@@ -449,6 +449,22 @@
               "note": "A block hash this node doesn't know, at the 4003 code of state/error.rs's catch-all arm. The storage reads and state_call carry sp_blockchain's 'Client error: UnknownBlock: ...'; the runtime-API reads (state_getRuntimeVersion, state_getMetadata) carry sp_api's 'Client error: Api called for an unknown Block: ...'. Both seen live on polkadot-stable2611, so the regex reads both. Must sit after substrate.state_pruned, which matches the same code plus the more specific 'already discarded' text."
             },
             {
+              "id": "substrate.state_unsafe_rpc_denied",
+              "interface": "jsonrpc",
+              "methods": [
+                "state_getKeys",
+                "state_queryStorage",
+                "childstate_getKeys"
+              ],
+              "code": 4003,
+              "contains": "unsafe to be called externally",
+              "error": "NODE_SUBSTRATE_UNSAFE_RPC_DENIED",
+              "class": "C3",
+              "reason": "method_off",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/state/mod.rs#L231-L239,L303-L312,L456-L465 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/state/error.rs#L50-L52,L87 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/policy.rs#L27-L33,L59-L63",
+              "note": "The state and child-state RPCs run check_if_safe themselves and return its denial as state's UnsafeRpcCalled, which state/error.rs sends through its catch-all arm as 4003 with policy.rs's text, not as the -32601 that substrate.unsafe_rpc_denied reads. A node started with --rpc-methods Unsafe serves these methods, so another provider may answer."
+            },
+            {
               "id": "substrate.chainhead_reached_limits",
               "interface": "jsonrpc",
               "methods": [
@@ -530,6 +546,45 @@
               "reason": "method_off",
               "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/policy.rs#L55-L70 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/system/mod.rs#L118-L130 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/utils/frame/rpc/system/src/lib.rs#L52,L121 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/utils/frame/rpc/state-trie-migration-rpc/src/lib.rs#L139,L168",
               "note": "check_if_safe denies these five methods when the node runs with --rpc-methods Safe/Auto (the default for a public-facing node); a node started with --rpc-methods Unsafe serves them. Reuses jsonrpsee's MethodNotFound code (-32601), so the message text is what distinguishes it from a genuinely absent method. Holds at every version checked."
+            },
+            {
+              "id": "substrate.bitswap_cid_invalid",
+              "interface": "jsonrpc",
+              "methods": [
+                "bitswap_unstable_get",
+                "bitswap_v1_get"
+              ],
+              "code": -32602,
+              "contains": "Invalid CID",
+              "error": "USER_INVALID_PARAMS",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/bitswap/bitswap.rs#L73-L104,L111-L119 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/bitswap/error.rs#L26-L28,L63-L64,L81 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/bitswap/api.rs#L57-L65",
+              "note": "parse_and_validate_cid refuses the cid argument: longer than the encoded-length cap, not a parseable CID, not CIDv1, or not a 32-byte SHA2-256, BLAKE2b-256 or Keccak-256 digest, the hash functions the bitswap RPC spec allows. error.rs sends InvalidCid with JSON-RPC's invalid-params code. Each check reads only the caller's string, so every node running this code refuses the same string."
+            },
+            {
+              "id": "substrate.bitswap_not_found",
+              "interface": "jsonrpc",
+              "methods": [
+                "bitswap_unstable_get",
+                "bitswap_v1_get"
+              ],
+              "code": -32810,
+              "contains": "Transaction not found",
+              "error": "NODE_DATA_NOT_HELD",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/bitswap/bitswap.rs#L121,L262-L290 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/bitswap/error.rs#L29-L31,L71-L72,L82",
+              "note": "lookup_by_digest found no indexed transaction with the CID's digest in this node's database, and the node is not major syncing (error.rs NotFound, sent with the bitswap spec's Fail code). Which indexed transactions a node holds depends on how it indexes and prunes block data, so another provider may hold it: the node's data, not the caller's request."
+            },
+            {
+              "id": "substrate.bitswap_major_syncing",
+              "interface": "jsonrpc",
+              "methods": [
+                "bitswap_unstable_get",
+                "bitswap_v1_get"
+              ],
+              "code": -32812,
+              "contains": "Node is major syncing",
+              "error": "NODE_SYNCING",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/bitswap/bitswap.rs#L121,L262-L290 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-spec-v2/src/bitswap/error.rs#L32-L34,L73-L74,L83",
+              "note": "lookup_by_digest found no indexed transaction with the CID's digest while the node is in a major sync (error.rs MajorSyncing, sent with the bitswap spec's FailRetryBackoff code). The node may hold it once synced; a synced provider can answer now."
             },
             {
               "id": "substrate.sidecar_block_id_malformed",
