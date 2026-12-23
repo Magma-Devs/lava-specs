@@ -499,6 +499,12 @@
             "why": "Imports KATANA, which reaches ETH1, whose section v1.8.0 drops for the reason declared there."
         },
         {
+            "chain": "KUSAMA",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 predates the polkadot-sdk origin (smart-router #963). It never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
             "chain": "KUSAMAASSETHUB",
             "reason": "rule_violation",
             "routers": ["v1.8.0"],
@@ -509,6 +515,12 @@
             "reason": "dependency_invalid",
             "routers": ["v1.8.0"],
             "why": "Imports KUSAMAASSETHUB, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "KUSAMAT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports KUSAMA, whose section v1.8.0 drops for the reason declared there."
         },
         {
             "chain": "LINEA",
