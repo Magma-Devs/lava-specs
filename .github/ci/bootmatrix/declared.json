@@ -457,6 +457,18 @@
             "why": "Imports ETH1, whose section v1.8.0 drops for the reason declared there."
         },
         {
+            "chain": "HYDRATION",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 predates the polkadot-sdk origin (smart-router #963). It never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
+            "chain": "HYDRATIONT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports HYDRATION, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
             "chain": "INJECTIVE",
             "reason": "dependency_invalid",
             "routers": ["v1.8.0"],
