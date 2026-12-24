@@ -111,6 +111,252 @@
                                     "deterministic": false,
                                     "stateful": 0
                                 }
+                            },
+                            {
+                                "name": "eth_getRawTransactionByBlockHashAndIndex",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getRawTransactionByBlockNumberAndIndex",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getAccount",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getAccountInfo",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getTransactionBySenderAndNonce",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_callMany",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1",
+                                        "blockNumber"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_callBundle",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "stateBlockNumber"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_sendPrivateRawTransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "timeout_ms": 10000,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 1,
+                                    "hanging_api": true
+                                }
+                            },
+                            {
+                                "name": "eth_sendPrivateTransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "timeout_ms": 10000,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 1,
+                                    "hanging_api": true
+                                }
+                            },
+                            {
+                                "name": "eth_cancelBundle",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 1
+                                }
+                            },
+                            {
+                                "name": "eth_cancelPrivateTransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 1
+                                }
+                            },
+                            {
+                                "name": "eth_baseFee",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_capabilities",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_compileLLL",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getCompilers",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getStorageValues",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": false,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
                             }
                         ],
                         "headers": [],
@@ -162,7 +408,287 @@
                             }
                         ]
                     }
-                ]
+                ],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "evm.reth_insufficient_funds",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "regex": "insufficient funds for (gas \\* price \\+ value|transfer)",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L527-L534"
+                        },
+                        {
+                            "id": "evm.reth_max_initcode_size_exceeded",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "max initcode size exceeded",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L526-L527,L899-L901"
+                        },
+                        {
+                            "id": "evm.reth_nonce_max",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "nonce has max value",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L520-L521"
+                        },
+                        {
+                            "id": "evm.reth_tx_type_not_supported",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "transaction type not supported",
+                            "error": "NODE_EVM_TX_TYPE_UNSUPPORTED",
+                            "class": "C3",
+                            "reason": "version",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L560-L561"
+                        },
+                        {
+                            "id": "evm.reth_tip_above_fee_cap",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "max priority fee per gas higher than max fee per gas",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L564-L565"
+                        },
+                        {
+                            "id": "evm.reth_tip_very_high",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "max priority fee per gas higher than 2^256-1",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L567-L568"
+                        },
+                        {
+                            "id": "evm.reth_txpool_full",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "txpool is full",
+                            "error": "CHAIN_MEMPOOL_FULL",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L872-L874,L929-L931"
+                        },
+                        {
+                            "id": "evm.reth_tx_gas_limit_exceeded",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "exceeds max transaction gas limit",
+                            "error": "CHAIN_GAS_LIMIT_EXCEEDED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L881-L882"
+                        },
+                        {
+                            "id": "evm.reth_invalid_sender",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "invalid sender",
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L866-L867"
+                        },
+                        {
+                            "id": "evm.reth_priority_fee_below_minimum",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "transaction priority fee below minimum required priority fee",
+                            "error": "CHAIN_TX_UNDERPRICED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L641-L643"
+                        },
+                        {
+                            "id": "evm.reth_blob_sidecar_not_found",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "blob sidecar not found for eip4844 transaction",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/transaction-pool/src/error.rs#L154-L156"
+                        },
+                        {
+                            "id": "evm.reth_too_many_blobs",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "too many blobs in transaction",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/transaction-pool/src/error.rs#L160-L162"
+                        },
+                        {
+                            "id": "evm.reth_blob_hash_version_mismatch",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "blob hash version mismatch",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L620-L621"
+                        },
+                        {
+                            "id": "evm.reth_auth_list_not_supported",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "eip-7702 authorization list not supported",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L635-L636"
+                        },
+                        {
+                            "id": "evm.reth_auth_list_invalid_fields",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "eip-7702 authorization list has invalid fields",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L638-L639"
+                        },
+                        {
+                            "id": "evm.reth_authority_already_reserved",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "authority already reserved",
+                            "error": "NODE_EVM_TXPOOL_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/transaction-pool/src/error.rs#L204-L206"
+                        },
+                        {
+                            "id": "evm.reth_inflight_limit_delegated",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction"
+                            ],
+                            "contains": "in-flight transaction limit reached for delegated accounts",
+                            "error": "NODE_EVM_TXPOOL_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/transaction-pool/src/error.rs#L199-L201"
+                        },
+                        {
+                            "id": "evm.reth_block_not_found",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_getBalance",
+                                "eth_getCode",
+                                "eth_getStorageAt",
+                                "eth_getTransactionCount",
+                                "eth_call",
+                                "eth_estimateGas",
+                                "eth_createAccessList",
+                                "eth_getProof"
+                            ],
+                            "contains": "block not found:",
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc-eth-types/src/error/mod.rs#L275-L279"
+                        },
+                        {
+                            "id": "evm.reth_log_range_limit",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_getLogs"
+                            ],
+                            "code": -32602,
+                            "contains": "query exceeds max block range",
+                            "error": "NODE_EVM_LOG_RANGE_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc/src/eth/filter.rs#L851-L853,L882-L886"
+                        },
+                        {
+                            "id": "evm.reth_log_result_limit",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_getLogs"
+                            ],
+                            "code": -32602,
+                            "contains": "query exceeds max results",
+                            "error": "CHAIN_LOG_RESPONSE_TOO_LARGE",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/rpc/rpc/src/eth/filter.rs#L854-L862,L882-L886"
+                        },
+                        {
+                            "id": "evm.reth_state_pruned",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_getBalance",
+                                "eth_getCode",
+                                "eth_getStorageAt",
+                                "eth_getTransactionCount",
+                                "eth_call",
+                                "eth_estimateGas",
+                                "eth_getProof"
+                            ],
+                            "regex": "state at block #\\d+ is pruned",
+                            "error": "CHAIN_STATE_PRUNED",
+                            "source": "https://github.com/0gfoundation/0g-reth/blob/aristotle-v1.0.8/crates/storage/errors/src/provider.rs#L100-L102"
+                        }
+                    ]
+                }
             },
             {
                 "index": "0GT",
