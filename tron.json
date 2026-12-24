@@ -10,6 +10,215 @@
                 "average_block_time": 3000,
                 "allowed_block_lag_for_qos_sync": 4,
                 "imports": [],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "tron.broadcast_sigerror",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "SIGERROR",
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L553-L557"
+                        },
+                        {
+                            "id": "tron.broadcast_no_connection",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "NO_CONNECTION",
+                            "error": "NODE_SERVICE_UNAVAILABLE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L511-L516"
+                        },
+                        {
+                            "id": "tron.broadcast_connection_preflight",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "NOT_ENOUGH_EFFECTIVE_CONNECTION",
+                            "contains": "lt mineffectiveconnection",
+                            "error": "NODE_SERVICE_UNAVAILABLE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L523-L529"
+                        },
+                        {
+                            "id": "tron.broadcast_connection_postbroadcast",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "NOT_ENOUGH_EFFECTIVE_CONNECTION",
+                            "contains": "p2p broadcast failed",
+                            "error": "NODE_SERVICE_UNAVAILABLE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.4.0/framework/src/main/java/org/tron/core/Wallet.java#L528-L531"
+                        },
+                        {
+                            "id": "tron.broadcast_block_unsolidified",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "BLOCK_UNSOLIDIFIED",
+                            "error": "NODE_SERVICE_UNAVAILABLE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.7.4/framework/src/main/java/org/tron/core/Wallet.java#L502-L506"
+                        },
+                        {
+                            "id": "tron.broadcast_server_busy",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "SERVER_BUSY",
+                            "error": "CHAIN_MEMPOOL_FULL",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L533-L536"
+                        },
+                        {
+                            "id": "tron.broadcast_too_big",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "TOO_BIG_TRANSACTION_ERROR",
+                            "error": "CHAIN_TX_TOO_LARGE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L583-L587"
+                        },
+                        {
+                            "id": "tron.broadcast_bandwidth_error",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "BANDWITH_ERROR",
+                            "error": "CHAIN_INSUFFICIENT_FEE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L568-L572"
+                        },
+                        {
+                            "id": "tron.broadcast_tapos_error",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "TAPOS_ERROR",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L578-L582"
+                        },
+                        {
+                            "id": "tron.broadcast_expired",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "TRANSACTION_EXPIRATION_ERROR",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L588-L592"
+                        },
+                        {
+                            "id": "tron.broadcast_contract_validate_error",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "CONTRACT_VALIDATE_ERROR",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L558-L562"
+                        },
+                        {
+                            "id": "tron.broadcast_contract_exe_error",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "CONTRACT_EXE_ERROR",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L563-L567"
+                        },
+                        {
+                            "id": "tron.jsonrpc_block_filter_limit",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_newBlockFilter"
+                            ],
+                            "code": -32005,
+                            "contains": "exceed max block filters",
+                            "error": "NODE_SUBSCRIPTION_LIMIT",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.1/framework/src/main/java/org/tron/core/services/jsonrpc/TronJsonRpcImpl.java#L1445"
+                        },
+                        {
+                            "id": "tron.jsonrpc_log_filter_limit",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_newFilter"
+                            ],
+                            "code": -32005,
+                            "contains": "exceed max log filters",
+                            "error": "NODE_SUBSCRIPTION_LIMIT",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.2/framework/src/main/java/org/tron/core/services/jsonrpc/TronJsonRpcImpl.java#L1459"
+                        },
+                        {
+                            "id": "tron.jsonrpc_block_range_limit",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_getLogs",
+                                "eth_getFilterLogs"
+                            ],
+                            "code": -32602,
+                            "contains": "exceed max block range",
+                            "error": "CHAIN_TRON_BLOCK_RANGE_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.0/framework/src/main/java/org/tron/core/services/jsonrpc/filters/LogFilterWrapper.java#L95"
+                        },
+                        {
+                            "id": "tron.jsonrpc_method_not_available",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_newFilter",
+                                "eth_newBlockFilter",
+                                "eth_uninstallFilter",
+                                "eth_getFilterChanges",
+                                "eth_getLogs",
+                                "eth_getFilterLogs",
+                                "buildTransaction"
+                            ],
+                            "code": -32601,
+                            "contains": "does not exist/is not available in",
+                            "error": "NODE_UNIMPLEMENTED",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.4.2/framework/src/main/java/org/tron/core/services/jsonrpc/TronJsonRpcImpl.java#L966-L1188"
+                        }
+                    ],
+                    "shapes": [
+                        {
+                            "id": "tron.broadcast_result",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "/code",
+                            "message": "/message",
+                            "when": {
+                                "at": "/result",
+                                "equals": false
+                            },
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/protocol/src/main/protos/api/api.proto#L950-L969"
+                        }
+                    ]
+                },
                 "api_collections": [
                     {
                         "enabled": true,
