@@ -156,6 +156,126 @@
                                     "deterministic": true,
                                     "stateful": 0
                                 }
+                            },
+                            {
+                                "name": "eth_pendingTransactions",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 1000,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_fillTransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_callMany",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getAccountInfo",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getBlockAccessList",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getBlockAccessListRaw",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getBlockAccessListByBlockNumber",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getBlockAccessListByBlockHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
                             }
                         ],
                         "headers": [],
@@ -165,7 +285,9 @@
                                 "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"eth_blockNumber\",\"params\":[],\"id\":1}",
                                 "function_tag": "GET_BLOCKNUM",
                                 "result_parsing": {
-                                    "parser_arg": ["0"],
+                                    "parser_arg": [
+                                        "0"
+                                    ],
                                     "parser_func": "PARSE_BY_ARG"
                                 },
                                 "api_name": "eth_blockNumber"
@@ -174,7 +296,10 @@
                                 "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x%x\", false],\"id\":1}",
                                 "function_tag": "GET_BLOCK_BY_NUM",
                                 "result_parsing": {
-                                    "parser_arg": ["0", "hash"],
+                                    "parser_arg": [
+                                        "0",
+                                        "hash"
+                                    ],
                                     "parser_func": "PARSE_CANONICAL",
                                     "encoding": "hex"
                                 },
@@ -184,7 +309,10 @@
                                 "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"earliest\", false],\"id\":1}",
                                 "function_tag": "GET_EARLIEST_BLOCK",
                                 "result_parsing": {
-                                    "parser_arg": ["0", "number"],
+                                    "parser_arg": [
+                                        "0",
+                                        "number"
+                                    ],
                                     "parser_func": "PARSE_CANONICAL",
                                     "encoding": "hex"
                                 },
@@ -266,10 +394,19 @@
                                 "parse_directive": {
                                     "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"trace_block\",\"params\":[\"latest\"],\"id\":1}",
                                     "function_tag": "VERIFICATION",
-                                    "result_parsing": { "parser_arg": ["0"], "parser_func": "PARSE_BY_ARG" },
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0"
+                                        ],
+                                        "parser_func": "PARSE_BY_ARG"
+                                    },
                                     "api_name": "trace_block"
                                 },
-                                "values": [ { "expected_value": "*" } ]
+                                "values": [
+                                    {
+                                        "expected_value": "*"
+                                    }
+                                ]
                             },
                             {
                                 "name": "pruning",
@@ -277,15 +414,23 @@
                                     "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"earliest\", false],\"id\":1}",
                                     "function_tag": "VERIFICATION",
                                     "result_parsing": {
-                                        "parser_arg": ["0", "number"],
+                                        "parser_arg": [
+                                            "0",
+                                            "number"
+                                        ],
                                         "parser_func": "PARSE_CANONICAL",
                                         "encoding": "hex"
                                     },
                                     "api_name": "eth_getBlockByNumber"
                                 },
                                 "values": [
-                                    { "latest_distance": 86400 },
-                                    { "extension": "archive", "expected_value": "0x0" }
+                                    {
+                                        "latest_distance": 86400
+                                    },
+                                    {
+                                        "extension": "archive",
+                                        "expected_value": "0x0"
+                                    }
                                 ]
                             }
                         ],
@@ -293,7 +438,9 @@
                             {
                                 "name": "archive",
                                 "cu_multiplier": 5,
-                                "rule": { "block": 86400 }
+                                "rule": {
+                                    "block": 86400
+                                }
                             }
                         ]
                     },
@@ -350,6 +497,21 @@
                                     "deterministic": false,
                                     "stateful": 0
                                 }
+                            },
+                            {
+                                "name": "txpool_contentFrom",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
                             }
                         ],
                         "verifications": [
@@ -358,15 +520,815 @@
                                 "parse_directive": {
                                     "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"txpool_status\",\"params\":[],\"id\":1}",
                                     "function_tag": "VERIFICATION",
-                                    "result_parsing": { "parser_arg": ["0"], "parser_func": "PARSE_BY_ARG" },
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0"
+                                        ],
+                                        "parser_func": "PARSE_BY_ARG"
+                                    },
                                     "api_name": "txpool_status"
                                 },
-                                "values": [ { "expected_value": "*" } ]
+                                "values": [
+                                    {
+                                        "expected_value": "*"
+                                    }
+                                ]
                             }
                         ],
                         "extensions": []
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "",
+                            "type": "POST",
+                            "add_on": "debug"
+                        },
+                        "apis": [
+                            {
+                                "name": "debug_getRawTransactions",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_getRawBlockAccessList",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_traceCallMany",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_executionWitness",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_executionWitnessByBlockHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_accountAt",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_accountRange",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_chainConfig",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_codeByHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_getModifiedAccountsByNumber",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_getModifiedAccountsByHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_intermediateRoots",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "pruning",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"earliest\", false],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0",
+                                            "number"
+                                        ],
+                                        "parser_func": "PARSE_CANONICAL",
+                                        "encoding": "hex"
+                                    },
+                                    "api_name": "eth_getBlockByNumber"
+                                },
+                                "values": [
+                                    {
+                                        "latest_distance": 86400
+                                    },
+                                    {
+                                        "extension": "archive",
+                                        "expected_value": "0x0"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": [
+                            {
+                                "name": "archive",
+                                "cu_multiplier": 5,
+                                "rule": {
+                                    "block": 86400
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "",
+                            "type": "POST",
+                            "add_on": "ots"
+                        },
+                        "apis": [
+                            {
+                                "name": "ots_getApiLevel",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "ots_getBlockDetails",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "ots_getBlockDetailsByHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "ots_getBlockTransactions",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "ots_hasCode",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "ots_getTransactionBySenderAndNonce",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "ots_getContractCreator",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "ots_getInternalOperations",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "ots_traceTransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 200,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "ots_getTransactionError",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "otterscan",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"ots_getApiLevel\",\"params\":[],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0"
+                                        ],
+                                        "parser_func": "PARSE_BY_ARG"
+                                    },
+                                    "api_name": "ots_getApiLevel"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "*"
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "pruning",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"earliest\", false],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0",
+                                            "number"
+                                        ],
+                                        "parser_func": "PARSE_CANONICAL",
+                                        "encoding": "hex"
+                                    },
+                                    "api_name": "eth_getBlockByNumber"
+                                },
+                                "values": [
+                                    {
+                                        "latest_distance": 86400
+                                    },
+                                    {
+                                        "extension": "archive",
+                                        "expected_value": "0x0"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": [
+                            {
+                                "name": "archive",
+                                "cu_multiplier": 5,
+                                "rule": {
+                                    "block": 86400
+                                }
+                            }
+                        ]
                     }
-                ]
+                ],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "evm.execution_reverted",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": 3,
+                            "contains": "execution reverted",
+                            "error": "CHAIN_EXECUTION_REVERTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L920-L925",
+                            "note": "reth's RevertError uses EthRpcErrorCode::ExecutionError (code 3), not geth's -32000, for eth_call/eth_estimateGas reverts. Confirmed live on mainnet (multicall3 at 0xcA11bde05977b3631167028862bE2a173976CA11, bogus selector 0xdeadbeef): {\"error\":{\"code\":3,\"message\":\"execution reverted\",\"data\":\"0x\"}}. Ahead of the transaction rows, same reasoning as ETH1's geth.execution_reverted."
+                        },
+                        {
+                            "id": "evm.gas_required_exceeds_allowance",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "gas required exceeds allowance",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L667-L677,L810",
+                            "note": "Overrides inherited geth.gas_cap_exceeded (NODE_EVM_GAS_CAP_EXCEEDED/C3/limit), which matches the same code and text. reth's own doc comment (L667-671) says this variant exists 'with a different error message...used in eth_estimateCall when the highest available gas limit, capped with the allowance of the caller, is too low': the caller's balance, not a node-operator RPC gas cap, so CHAIN_INSUFFICIENT_FUNDS fits reth's meaning better. See existing[] below."
+                        },
+                        {
+                            "id": "evm.header_not_found",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32001,
+                            "contains": "block not found:",
+                            "methods": [
+                                "eth_getBalance",
+                                "eth_getCode",
+                                "eth_getStorageAt",
+                                "eth_getTransactionCount",
+                                "eth_call",
+                                "eth_estimateGas",
+                                "eth_createAccessList"
+                            ],
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L71,L90,L365-L375",
+                            "note": "A state-dependent read against an explicit block number/hash that doesn't resolve is an actual JSON-RPC error for reth (EthRpcErrorCode::ResourceNotFound, -32001), unlike geth's bare 'header not found' regex at -32000 (erigon also differs: -32000). Confirmed live on mainnet: eth_getBalance/eth_call with block 0xFFFFFFFF -> {\"error\":{\"code\":-32001,\"message\":\"block not found: 0xffffffff\"}}; with an unknown blockHash -> {\"error\":{\"code\":-32001,\"message\":\"block not found: hash 0x...\"}}. The null-answer rows for eth_getBlockByNumber/eth_getTransactionByHash/eth_getTransactionReceipt (geth.block_not_found/tx_not_found/receipt_not_found) are confirmed still correct for reth -- see existing[]."
+                        },
+                        {
+                            "id": "evm.invalid_transaction_signature",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32602,
+                            "contains": "invalid transaction signature",
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L65,L324-L333,L596",
+                            "note": "Raw-transaction signature recovery failure (RecoveryError). reth answers the standard JSON-RPC INVALID_PARAMS code (-32602), unlike geth's 'invalid sender: ...' regex at -32000."
+                        },
+                        {
+                            "id": "evm.failed_to_decode_signed_transaction",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32602,
+                            "contains": "failed to decode signed transaction",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L62,L324-L333",
+                            "note": "RLP-decode failure for eth_sendRawTransaction; replaces geth's 'rlp: ...' regex and 'typed transaction too short' rows. Confirmed live on Plasma mainnet: eth_sendRawTransaction([\"0xdeadbeef\"]) -> {\"error\":{\"code\":-32602,\"message\":\"failed to decode signed transaction\"}}."
+                        },
+                        {
+                            "id": "evm.empty_raw_transaction_data",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32602,
+                            "contains": "empty transaction data",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L59,L324-L333",
+                            "note": "reth refuses a zero-length raw transaction payload before decoding; no equivalent row in ETH1. Confirmed live on Plasma mainnet: eth_sendRawTransaction([\"0x\"]) -> {\"error\":{\"code\":-32602,\"message\":\"empty transaction data\"}}."
+                        },
+                        {
+                            "id": "evm.invalid_sender",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "invalid sender",
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L966,L1036-L1051",
+                            "note": "RpcPoolError::InvalidSender's bare text ('invalid sender', no detail suffix); reth never emits geth's colon-detail wording ('invalid sender: invalid chain id for signer'...), so this never actually collides with the inherited geth.invalid_sender regex row."
+                        },
+                        {
+                            "id": "evm.insufficient_funds",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "insufficient funds",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L655,L660-L665,L805-L811",
+                            "note": "Covers both 'insufficient funds for transfer' (L655) and 'insufficient funds for gas * price + value: have {balance} want {cost}' (L660). Same meaning as geth.insufficient_funds, but reth answers -32003 (EthRpcErrorCode::TransactionRejected, the error_code() default arm), not -32000, so the inherited geth row's code never matches."
+                        },
+                        {
+                            "id": "evm.nonce_max",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "nonce has max value",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L651-L653,L805-L811",
+                            "note": "Same wording as geth.nonce_max, but reth's NonceMaxValue isn't in the error_code() InvalidInput list, so it carries -32003 instead of geth's -32000."
+                        },
+                        {
+                            "id": "evm.gas_uint64_overflow",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "gas uint64 overflow",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L678-L679,L805-L811",
+                            "note": "Overflow computing a transaction's total payment (fee*gas+value); rare in practice, no equivalent row exists in ETH1."
+                        },
+                        {
+                            "id": "evm.intrinsic_gas_too_high",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "intrinsic gas too high",
+                            "error": "CHAIN_GAS_LIMIT_EXCEEDED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L685-L686,L805-L811",
+                            "note": "GasTooHigh is in the error_code() InvalidInput list (-32000); no equivalent wording in ETH1's rows (erigon's 'IntrinsicGas' row is text-only generic, from a different codebase)."
+                        },
+                        {
+                            "id": "evm.gas_limit_too_high",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "gas limit too high",
+                            "error": "CHAIN_GAS_LIMIT_EXCEEDED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L688-L689,L805-L811",
+                            "note": "'Thrown if the transaction gas limit exceeds the maximum' (static pool validation); different wording from geth's 'transaction gas limit too high (cap: ...)' row, and GasLimitTooHigh isn't in the InvalidInput list so it carries -32003."
+                        },
+                        {
+                            "id": "evm.max_tx_gas_limit_exceeded",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "exceeds max transaction gas limit",
+                            "error": "CHAIN_GAS_LIMIT_EXCEEDED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L981-L982,L1036-L1051",
+                            "note": "RpcPoolError::MaxTxGasLimitExceeded (EIP-7825 per-transaction gas cap); different wording from geth.gas_limit_too_high, no equivalent row in ETH1."
+                        },
+                        {
+                            "id": "evm.transaction_type_not_supported",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "transaction type not supported",
+                            "error": "NODE_EVM_TX_TYPE_UNSUPPORTED",
+                            "class": "C3",
+                            "reason": "version",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L691-L692,L805-L811",
+                            "note": "Same wording and verdict as ETH1's geth.transaction_type_not_supported (reused class/reason as the rules require), but reth answers -32003 since TxTypeNotSupported isn't in the InvalidInput list."
+                        },
+                        {
+                            "id": "evm.authorization_list_not_supported",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "EIP-7702 authorization list not supported",
+                            "error": "NODE_EVM_TX_TYPE_UNSUPPORTED",
+                            "class": "C3",
+                            "reason": "version",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L769-L770,L805-L811",
+                            "note": "Fires when Prague/EIP-7702 isn't active; same version-gating meaning as the row above, reuses its verdict/class/reason."
+                        },
+                        {
+                            "id": "evm.authorization_list_invalid_fields",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "EIP-7702 authorization list has invalid fields",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L772-L773,L898,L805-L811",
+                            "note": "Covers both AuthorizationListInvalidFields and HandlerError::EmptyAuthorizationList (L898); covers geth.empty_auth_list's and geth.set_code_tx_without_authorization's cases under one reth message."
+                        },
+                        {
+                            "id": "evm.authorization_list_missing",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "no items in authorization list for EIP7702 transaction",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/transaction-pool/src/error.rs#L231-L232 ; https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L1047-L1051",
+                            "note": "Pool-level check (Eip7702PoolTransactionError::MissingEip7702AuthorizationList), different wording and code path from evm.authorization_list_invalid_fields above (that one is in-block/call validation via HandlerError)."
+                        },
+                        {
+                            "id": "evm.tip_above_fee_cap",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "max priority fee per gas higher than max fee per gas",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L695-L696,L805-L811",
+                            "note": "Same wording as geth.tip_above_fee_cap, but TipAboveFeeCap isn't in the InvalidInput list so reth answers -32003, not geth's -32000."
+                        },
+                        {
+                            "id": "evm.tip_very_high",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "max priority fee per gas higher than 2^256-1",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L698-L699,L805-L811",
+                            "note": "Same wording as geth.max_priority_fee_too_high, but -32003 since TipVeryHigh isn't in the InvalidInput list."
+                        },
+                        {
+                            "id": "evm.priority_fee_below_minimum",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "transaction priority fee below minimum required priority fee",
+                            "error": "CHAIN_TX_UNDERPRICED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L775-L780,L805-L811",
+                            "note": "reth-specific minimum-tip policy (also reachable via the pool's InvalidPoolTransactionError::PriorityFeeBelowMinimum, L1101-L1104 of the same file); no equivalent row in ETH1."
+                        },
+                        {
+                            "id": "evm.sender_not_eoa",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "sender is not an EOA",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L707-L708,L805-L811",
+                            "note": "EIP-3607: sender account has code. No row in ETH1 answers this; every EVM client enforces it but with different wording."
+                        },
+                        {
+                            "id": "evm.out_of_gas",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "regex": "^(?:HTTP \\d+: )?out of (?:gas|memory):",
+                            "error": "CHAIN_OUT_OF_GAS",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L711,L715,L718,L722,L726",
+                            "note": "Covers BasicOutOfGas/MemoryOutOfGas/MemoryLimitOutOfGas/PrecompileOutOfGas/InvalidOperandOutOfGas ('out of gas: ...'/'out of memory: ...'); router-owned verdict, no class/reason."
+                        },
+                        {
+                            "id": "evm.invalid_chain_id",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "invalid chain ID",
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L735-L736,L805-L811",
+                            "note": "InvalidChainId is in the InvalidInput list (-32000). Different wording from erigon.invalid_chain_id's regex ('invalid chain id, expected: X got: Y'), which requires 'expected:'/'got:' substrings reth never emits."
+                        },
+                        {
+                            "id": "evm.negative_value",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "negative value",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L993-L994,L1036-L1051",
+                            "note": "RpcPoolError::NegativeValue; not reachable from well-formed RLP (value is unsigned on the wire) but the node does define it. No equivalent row in ETH1."
+                        },
+                        {
+                            "id": "evm.txpool_full",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32003,
+                            "contains": "txpool is full",
+                            "error": "CHAIN_MEMPOOL_FULL",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L972-L973,L1033-L1035",
+                            "note": "Same wording as geth.txpool_is_full (reth deliberately mirrors geth's text), but reth's TxPoolOverflow is the one RpcPoolError variant singled out for -32003 instead of -32000, so the inherited row never matches."
+                        },
+                        {
+                            "id": "evm.blob_too_many_blobs",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "too many blobs in transaction",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/transaction-pool/src/error.rs#L197-L198 ; https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L1047-L1051",
+                            "note": "Pool-level EIP-4844 blob-count check; different wording from geth.blob_commitment_count/geth.blob_limit_exceeded (which cover different reth-absent checks)."
+                        },
+                        {
+                            "id": "evm.out_of_order_tx_from_delegated",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "gapped-nonce tx from delegated accounts",
+                            "error": "NODE_EVM_TXPOOL_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/transaction-pool/src/error.rs#L235-L236 ; https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L1047-L1051",
+                            "note": "EIP-7702 pool policy: a 7702-delegated account may not submit a gapped-nonce tx. Operator-configurable pool behaviour, same verdict family as ETH1's geth.account_limit_exceeded/geth.address_already_reserved."
+                        },
+                        {
+                            "id": "evm.inflight_tx_limit_reached_delegated",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "in-flight transaction limit reached for delegated accounts",
+                            "error": "NODE_EVM_TXPOOL_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/transaction-pool/src/error.rs#L239-L240 ; https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L1047-L1051",
+                            "note": "EIP-7702 pool policy cap on in-flight transactions per delegated account."
+                        },
+                        {
+                            "id": "evm.authority_already_reserved",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "code": -32000,
+                            "contains": "authority already reserved",
+                            "error": "NODE_EVM_TXPOOL_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/transaction-pool/src/error.rs#L244-L245 ; https://github.com/PlasmaLaboratories/reth/blob/v2.9.0.1/crates/rpc/rpc-eth-types/src/error/mod.rs#L1047-L1051",
+                            "note": "EIP-7702 authority-exclusivity pool check; different wording from geth.address_already_reserved (same verdict family, different trigger: a 7702 authority rather than a sender address)."
+                        }
+                    ]
+                }
             },
             {
                 "index": "PLASMAT",
