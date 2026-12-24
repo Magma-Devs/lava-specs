@@ -191,11 +191,12 @@
                                 "name": "eth_callMany",
                                 "block_parsing": {
                                     "parser_arg": [
-                                        "latest"
+                                        "1",
+                                        "blockNumber"
                                     ],
-                                    "parser_func": "DEFAULT"
+                                    "parser_func": "PARSE_CANONICAL"
                                 },
-                                "compute_units": 40,
+                                "compute_units": 100,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
@@ -206,11 +207,12 @@
                                 "name": "eth_callBundle",
                                 "block_parsing": {
                                     "parser_arg": [
-                                        "latest"
+                                        "0",
+                                        "stateBlockNumber"
                                     ],
-                                    "parser_func": "DEFAULT"
+                                    "parser_func": "PARSE_CANONICAL"
                                 },
-                                "compute_units": 40,
+                                "compute_units": 100,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
@@ -226,10 +228,12 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
+                                "timeout_ms": 10000,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
-                                    "stateful": 1
+                                    "stateful": 1,
+                                    "hanging_api": true
                                 }
                             },
                             {
@@ -241,10 +245,12 @@
                                     "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
+                                "timeout_ms": 10000,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": false,
-                                    "stateful": 1
+                                    "stateful": 1,
+                                    "hanging_api": true
                                 }
                             },
                             {
