@@ -10,8 +10,158 @@
                 ],
                 "block_distance_for_finalized_data": 1,
                 "blocks_in_finalization_proof": 3,
-                "average_block_time": 5000,
-                "allowed_block_lag_for_qos_sync": 2,
+                "average_block_time": 1000,
+                "allowed_block_lag_for_qos_sync": 10,
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "evm.fee_currency_not_registered",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendRawTransactionSync",
+                                "eth_sendTransaction"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "unregistered fee-currency address",
+                            "error": "CHAIN_EVM_FEE_CURRENCY_NOT_WHITELISTED",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/celo-org/celo-kona/blob/f7ffac934cb9a40e767a8861cf990234d304a8f8/crates/celo-reth/src/pool.rs#L1429-L1473 (CeloPoolRejection::UnregisteredCurrency, Display), raised at #L1676 when the FeeCurrencyDirectory lookup returns no exchange rate during mempool admission",
+                            "note": "Replaces the prior (wrongly-sourced) candidate. Raised by celo-reth's own txpool validator (apply_exchange_rates_to_pool_tx), before the tx pool admits the transaction — every synced node reads the same on-chain FeeCurrencyDirectory, so this is deterministic (C2). Wrapped as InvalidPoolTransactionError::other(..) -> RpcPoolError::PoolTransactionError(_), which paradigmxyz/reth@7680d6d/crates/rpc/rpc-eth-types/src/error/mod.rs#L1023-L1046 maps to EthRpcErrorCode::InvalidInput = -32000 (confirmed against alloy-rs/alloy crates/rpc-types-eth/src/error.rs's EthRpcErrorCode::code()). is_bad_transaction() marks this variant 'true' (pool.rs#L1608-L1610) since registration only changes by governance."
+                        },
+                        {
+                            "id": "evm.fee_currency_not_registered_simulation",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_call",
+                                "eth_estimateGas"
+                            ],
+                            "code": -32603,
+                            "contains": "fee currency not registered",
+                            "error": "CHAIN_EVM_FEE_CURRENCY_NOT_WHITELISTED",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/celo-org/celo-kona/blob/f7ffac934cb9a40e767a8861cf990234d304a8f8/crates/celo-revm/src/fee_currency_context.rs#L16-L36 (FeeCurrencyError::NotRegistered, Display uses FEE_CURRENCY_NOT_REGISTERED_PREFIX from constants.rs#L35 = \"fee currency not registered\"), reached from handler.rs#L220-L229 (cip64_get_base_fee_in_erc20, called for every CIP-64 eth_call/eth_estimateGas regardless of balance-check mode) via .map_err(|e| InvalidTransaction::from(e.to_string())); mapped to code -32603 by paradigmxyz/reth@7680d6d/crates/rpc/rpc-eth-types/src/error/mod.rs#L1053-L1054 (InvalidTransaction::Str(_) => Self::other(internal_rpc_err(err.to_string())), using jsonrpsee's generic INTERNAL_ERROR_CODE)",
+                            "note": "Same underlying cause as evm.fee_currency_not_registered, but reached through the EVM simulation path (eth_call/eth_estimateGas with a feeCurrency request field; celo-reth's CeloTransactionRequestHelper in rpc.rs accepts it) rather than the txpool, with different wording and a different JSON-RPC code. celo-revm propagates this as a generic 'stringly-typed' revm error (InvalidTransaction::Str), which reth's conversion treats as an opaque internal failure (-32603) rather than a client-input error — this looks like an upstream classification gap in celo-revm, not a deliberate design choice, but it is what the source does today at every version checked."
+                        },
+                        {
+                            "id": "evm.fee_currency_gas_fee_cap_below_floor",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendRawTransactionSync",
+                                "eth_sendTransaction"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "below base fee floor",
+                            "error": "CHAIN_EVM_GAS_FEE_CAP_BELOW_FLOOR",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/celo-org/celo-kona/blob/f7ffac934cb9a40e767a8861cf990234d304a8f8/crates/celo-reth/src/pool.rs#L1441,L1489-L1495 (CeloPoolRejection::BelowBaseFeeFloor, Display), raised at #L1731-L1740 when the tx's max fee, converted to the fee currency, is under the base fee floor also converted to that currency",
+                            "note": "Replaces the prior candidate's text and source (prior pass matched op-geth's \"gas fee cap is below the minimum base fee\", which does not exist in celo-reth). This is celo-reth's txpool-admission-time check; code -32000 via the same InvalidPoolTransactionError::other(..) path as the row above. is_bad_transaction() marks this 'false' (transient — the live exchange rate and base-fee floor can move), which only affects p2p peer-banning, not this row's class: at the moment of admission every synced node computes the identical floor from identical consensus state, so C2/invalid still holds. The EVM-layer equivalent for a plain (non-admission) base-fee check uses revm's generic EIP-1559 path (InvalidTransaction::GasPriceLessThanBasefee -> reth's RpcInvalidTransactionError::FeeCapTooLow -> \"max fee per gas less than block base fee\"); that text is shared by every reth/revm chain, already covered by ETH1's own geth.max_fee_below_base_fee row (confirmed byte-for-byte identical on celo-reth — see existing[] below), so no separate Celo row is written for it."
+                        },
+                        {
+                            "id": "evm.fee_currency_priority_fee_below_minimum",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendRawTransactionSync",
+                                "eth_sendTransaction"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "below minimum",
+                            "error": "CHAIN_EVM_PRIORITY_FEE_BELOW_MINIMUM",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/celo-org/celo-kona/blob/f7ffac934cb9a40e767a8861cf990234d304a8f8/crates/celo-reth/src/pool.rs#L1443,L1496-L1502 (CeloPoolRejection::BelowMinTip, Display), raised at #L1756-L1765 when the effective priority fee, converted to the fee currency, is under the minimum tip floor also converted to that currency",
+                            "note": "New row the prior pass missed entirely: celo-reth's fee-currency-denominated analogue of a minimum-tip floor, txpool-admission-time only, mirroring op-geth's native EffectiveGasTipIntCmp(minTip, baseFeeFloor) per the source comment at pool.rs#L1750-L1751. Same code path/-32000 as the rows above."
+                        },
+                        {
+                            "id": "evm.fee_currency_insufficient_balance",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendRawTransactionSync",
+                                "eth_sendTransaction"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "insufficient fee-currency balance",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/celo-org/celo-kona/blob/f7ffac934cb9a40e767a8861cf990234d304a8f8/crates/celo-reth/src/pool.rs#L1432-L1439,L1474-L1488 (CeloPoolRejection::InsufficientBalance, non-cumulative branch of Display)",
+                            "note": "New row: the sender's ERC20 balance in the chosen fee currency can't cover this tx's gas cost. Reuses the router's own CHAIN_INSUFFICIENT_FUNDS (3003) — same meaning as geth.insufficient_funds, just in a fee-currency denomination celo-reth tracks separately from native-CELO balance."
+                        },
+                        {
+                            "id": "evm.fee_currency_insufficient_balance_cumulative",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendRawTransactionSync",
+                                "eth_sendTransaction"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "cumulative fee-currency cost",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/celo-org/celo-kona/blob/f7ffac934cb9a40e767a8861cf990234d304a8f8/crates/celo-reth/src/pool.rs#L1432-L1439,L1474-L1488 (CeloPoolRejection::InsufficientBalance, cumulative branch of Display)",
+                            "note": "New row: distinct wire text from evm.fee_currency_insufficient_balance above, raised when the sender's balance can't cover the summed cost of every pooled tx using the same fee currency (not just this one). Same verdict, different fixed substring, so a separate row."
+                        },
+                        {
+                            "id": "evm.fee_currency_intrinsic_gas_too_low",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendRawTransactionSync",
+                                "eth_sendTransaction"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "intrinsic gas too low: gas limit",
+                            "error": "CHAIN_GAS_TOO_LOW",
+                            "source": "https://github.com/celo-org/celo-kona/blob/f7ffac934cb9a40e767a8861cf990234d304a8f8/crates/celo-reth/src/pool.rs#L1460-L1463,L1538-L1544 (CeloPoolRejection::IntrinsicGasTooLow, Display), raised at #L1699-L1704 when the gas limit can't cover standard intrinsic gas plus the fee currency's own extra intrinsic gas",
+                            "note": "New row: a build-time-only check celo-reth's own comment says exists because the generic intrinsic-gas check only covers the standard amount, and a tx that passes it but not this one is otherwise silently dropped by the block builder with no trace. Reuses CHAIN_GAS_TOO_LOW (same verdict as geth.intrinsic_gas_too_low, which also inherits and would independently catch this text via its own, shorter 'intrinsic gas too low' substring — this row is strictly more specific and, as the chain's own row, is placed ahead of that inherited one per PRD §2.5)."
+                        },
+                        {
+                            "id": "evm.fee_currency_debit_simulation_failed",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "methods": [
+                                "eth_sendRawTransaction",
+                                "eth_sendRawTransactionSync",
+                                "eth_sendTransaction"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "debitGasFees simulation failed",
+                            "error": "CHAIN_EVM_FEE_CURRENCY_DEBIT_FAILED",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/celo-org/celo-kona/blob/f7ffac934cb9a40e767a8861cf990234d304a8f8/crates/celo-reth/src/pool.rs#L1446,L1503-L1508 (CeloPoolRejection::DebitSimulationFailed, Display)",
+                            "note": "New row: the admission-time simulated call to the fee-currency token's debitGasFees() reverted or failed (the token comment names pause/blacklist as the common cause). Deterministic given current on-chain token state, same across every synced node, so C2/invalid; mints a new verdict since no existing one names a fee-currency contract-level refusal."
+                        }
+                    ],
+                    "shapes": []
+                },
                 "api_collections": [
                     {
                         "enabled": true,
@@ -21,7 +171,128 @@
                             "type": "POST",
                             "add_on": ""
                         },
-                        "apis": [],
+                        "apis": [
+                            {
+                                "name": "eth_getRawTransactionByHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getRawTransactionByBlockHashAndIndex",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getRawTransactionByBlockNumberAndIndex",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getTransactionBySenderAndNonce",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getBlockAccessListByBlockHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getBlockAccessListByBlockNumber",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getBlockAccessList",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getBlockAccessListRaw",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
                         "headers": [],
                         "inheritance_apis": [],
                         "parse_directives": [],
@@ -59,6 +330,154 @@
                         },
                         "apis": [],
                         "verifications": [],
+                        "extensions": []
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "",
+                            "type": "POST",
+                            "add_on": "debug"
+                        },
+                        "apis": [
+                            {
+                                "name": "debug_chainConfig",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "debug_codeByHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 100,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "enabled",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"debug_getRawHeader\",\"params\":[\"latest\"],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0"
+                                        ],
+                                        "parser_func": "PARSE_BY_ARG",
+                                        "encoding": "hex"
+                                    },
+                                    "api_name": "debug_getRawHeader"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "*"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": []
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "",
+                            "type": "POST",
+                            "add_on": "txpool"
+                        },
+                        "apis": [
+                            {
+                                "name": "txpool_status",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "txpool_inspect",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "txpool_contentFrom",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "txpool",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"txpool_status\",\"params\":[],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0"
+                                        ],
+                                        "parser_func": "PARSE_BY_ARG"
+                                    },
+                                    "api_name": "txpool_status"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "*"
+                                    }
+                                ]
+                            }
+                        ],
                         "extensions": []
                     }
                 ]
