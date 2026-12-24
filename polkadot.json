@@ -484,8 +484,8 @@
               ],
               "code": 4004,
               "error": "NODE_METHOD_NOT_SUPPORTED",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/state/error.rs#L53-L55,L64-L66,L81-L83 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/state/state_full.rs#L500-L520",
-              "note": "CallRecordedUnsupported ('Recorded runtime calls are not supported by this node'), BASE_ERROR(4000)+4, a code polkadot-sdk keeps stable for clients to decide on a fallback. state_full.rs raises it when the node registers no proof-size recorder, or when its block executor reports that it cannot record the call: a capability of this node, so another provider's node may serve it."
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/state/error.rs#L53-L55,L64-L66,L81-L83 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/state/state_full.rs#L500-L520 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/polkadot/node/service/src/builder/mod.rs#L537",
+              "note": "CallRecordedUnsupported ('Recorded runtime calls are not supported by this node'), BASE_ERROR(4000)+4, a code polkadot-sdk keeps stable for clients to decide on a fallback. state_full.rs raises it when the node registers no proof-size recorder, or when its block executor reports that it cannot record the call: a capability of the node's build. The relay chain's node registers none (tracing_execute_block: None), so a relay node that allows unsafe calls answers 4004 and one that does not answers 4005."
             },
             {
               "id": "substrate.state_call_recorded_denied",
