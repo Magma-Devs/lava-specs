@@ -1,425 +1,787 @@
 {
-  "proposal": {
-    "specs": [
-      {
-        "index": "MONERO",
-        "name": "monero mainnet",
-        "enabled": true,
-        "block_distance_for_finalized_data": 10,
-        "blocks_in_finalization_proof": 3,
-        "average_block_time": 120000,
-        "allowed_block_lag_for_qos_sync": 1,
-        "api_collections": [
-          {
-            "enabled": true,
-            "collection_data": {
-              "api_interface": "jsonrpc",
-              "internal_path": "/json_rpc",
-              "type": "POST",
-              "add_on": ""
-            },
-            "apis": [
-              {
-                "name": "get_block_count",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 10,
+    "proposal": {
+        "specs": [
+            {
+                "index": "MONERO",
+                "name": "monero mainnet",
                 "enabled": true,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "on_get_block_hash",
-                "block_parsing": {
-                  "parser_arg": [
-                    "0"
-                  ],
-                  "parser_func": "PARSE_BY_ARG"
-                },
-                "compute_units": 20,
-                "enabled": true,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_block_template",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 10,
-                "enabled": true,
-                "category": {
-                  "deterministic": false,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_last_block_header",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 10,
-                "enabled": true,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_block_header_by_hash",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 20,
-                "enabled": true,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_block_header_by_height",
-                "block_parsing": {
-                  "parser_arg": [
-                    "height"
-                  ],
-                  "parser_func": "PARSE_CANONICAL"
-                },
-                "compute_units": 20,
-                "enabled": true,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_block_headers_range",
-                "block_parsing": {
-                  "parser_arg": [
-                    "end_height"
-                  ],
-                  "parser_func": "PARSE_CANONICAL"
-                },
-                "compute_units": 60,
-                "enabled": true,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_block",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 20,
-                "enabled": true,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_info",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 10,
-                "enabled": true,
-                "category": {
-                  "deterministic": false,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "hard_fork_info",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 10,
-                "enabled": true,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_fee_estimate",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 10,
-                "enabled": true,
-                "category": {
-                  "deterministic": false,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_output_distribution",
-                "block_parsing": {
-                  "parser_arg": [
-                    "to_height"
-                  ],
-                  "parser_func": "PARSE_CANONICAL"
-                },
-                "compute_units": 20,
-                "enabled": true,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_output_histogram",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 20,
-                "enabled": true,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_version",
-                "block_parsing": {
-                  "parser_arg": [
-                    ""
-                  ],
-                  "parser_func": "EMPTY"
-                },
-                "compute_units": 10,
-                "enabled": true,
-                "category": {
-                  "deterministic": false,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_txpool_backlog",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 20,
-                "enabled": false,
-                "category": {
-                  "deterministic": false,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "get_miner_data",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 10,
-                "enabled": true,
-                "category": {
-                  "deterministic": false,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "calc_pow",
-                "block_parsing": {
-                  "parser_arg": [
-                    "height"
-                  ],
-                  "parser_func": "PARSE_CANONICAL"
-                },
-                "compute_units": 20,
-                "enabled": true,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0
-                }
-              },
-              {
-                "name": "sync_info",
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT"
-                },
-                "compute_units": 10,
-                "enabled": true,
-                "category": {
-                  "deterministic": false,
-                  "stateful": 0
-                }
-              }
-            ],
-            "headers": [],
-            "inheritance_apis": [],
-            "parse_directives": [
-              {
-                "function_template": "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"method\":\"get_last_block_header\"}",
-                "function_tag": "GET_BLOCKNUM",
-                "result_parsing": {
-                  "parser_arg": [
-                    "0",
-                    "block_header",
-                    "height"
-                  ],
-                  "parser_func": "PARSE_CANONICAL"
-                },
-                "api_name": "get_last_block_header"
-              },
-              {
-                "function_tag": "GET_BLOCK_BY_NUM",
-                "function_template": "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"method\":\"get_block_header_by_height\",\"params\":{\"height\":%d}}",
-                "result_parsing": {
-                  "parser_arg": [
-                    "0",
-                    "block_header",
-                    "hash"
-                  ],
-                  "parser_func": "PARSE_CANONICAL"
-                },
-                "api_name": "get_block_header_by_height"
-              },
-              {
-                "function_tag": "GET_EARLIEST_BLOCK",
-                "function_template": "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"method\":\"get_block_header_by_height\",\"params\":{\"height\":1}}",
-                "result_parsing": {
-                  "parser_arg": [
-                    "0",
-                    "block_header",
-                    "height"
-                  ],
-                  "parser_func": "PARSE_CANONICAL"
-                },
-                "api_name": "get_block_header_by_height"
-              }
-            ],
-            "verifications": [
-              {
-                "name": "chain-id",
-                "parse_directive": {
-                  "function_template": "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"method\":\"get_info\",\"params\":{}}",
-                  "function_tag": "VERIFICATION",
-                  "result_parsing": {
-                    "parser_arg": [
-                      "0",
-                      "nettype"
+                "block_distance_for_finalized_data": 10,
+                "blocks_in_finalization_proof": 3,
+                "average_block_time": 120000,
+                "allowed_block_lag_for_qos_sync": 1,
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "monero.height_beyond_tip",
+                            "interface": "jsonrpc",
+                            "code": -2,
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L2637-L2640"
+                        },
+                        {
+                            "id": "monero.block_missing",
+                            "interface": "jsonrpc",
+                            "code": -5,
+                            "regex": "(?i)can.t get (block by (hash|height)|last block)\\b",
+                            "error": "CHAIN_BLOCK_NOT_FOUND",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L2483,L2530,L2598,L2647,L2698"
+                        },
+                        {
+                            "id": "monero.payment_required_wrapped",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "get_info"
+                            ],
+                            "code": -5,
+                            "contains": "payment required",
+                            "error": "NODE_MONERO_PAYMENT_REQUIRED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L2741-L2747"
+                        },
+                        {
+                            "id": "monero.wrong_param_hex",
+                            "interface": "jsonrpc",
+                            "code": -1,
+                            "regex": "(?i)(failed to parse hex representation|should be a hex string|wrong seed hash)",
+                            "error": "USER_INVALID_HEX",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L2518,L2698,L2049"
+                        },
+                        {
+                            "id": "monero.wrong_param",
+                            "interface": "jsonrpc",
+                            "code": -1,
+                            "error": "USER_INVALID_PARAMS",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L1807-L1811,L1914-L1918"
+                        },
+                        {
+                            "id": "monero.reserve_too_large",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "get_block_template"
+                            ],
+                            "code": -3,
+                            "error": "USER_REQUEST_TOO_LARGE",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L1905-L1920"
+                        },
+                        {
+                            "id": "monero.wrong_wallet_address",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "get_block_template"
+                            ],
+                            "code": -4,
+                            "error": "USER_INVALID_ADDRESS",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L1924-L1928"
+                        },
+                        {
+                            "id": "monero.wrong_blockblob",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "calc_pow"
+                            ],
+                            "code": -6,
+                            "error": "USER_INVALID_HEX",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L2030-L2034"
+                        },
+                        {
+                            "id": "monero.wrong_blockblob_size",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "calc_pow"
+                            ],
+                            "code": -10,
+                            "error": "USER_REQUEST_TOO_LARGE",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L2036-L2040"
+                        },
+                        {
+                            "id": "monero.core_busy_error",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "get_block_template",
+                                "get_miner_data"
+                            ],
+                            "code": -9,
+                            "error": "NODE_SYNCING",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L1898-L1902,L1990-L1994"
+                        },
+                        {
+                            "id": "monero.restricted",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "get_block_header_by_hash",
+                                "get_block_headers_range",
+                                "get_output_distribution"
+                            ],
+                            "code": -19,
+                            "error": "NODE_MONERO_RESTRICTED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L2509-L2513,L2583-L2587,L3376-L3380"
+                        },
+                        {
+                            "id": "monero.internal_error",
+                            "interface": "jsonrpc",
+                            "code": -5,
+                            "error": "NODE_INTERNAL_ERROR",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server_error_codes.h#L34"
+                        },
+                        {
+                            "id": "monero.busy_in_band",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "get_last_block_header"
+                            ],
+                            "contains": "busy",
+                            "error": "NODE_SYNCING",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L477,L2474"
+                        },
+                        {
+                            "id": "monero.payment_required_in_band",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "get_block_header_by_hash",
+                                "get_block_header_by_height",
+                                "get_block_headers_range",
+                                "get_block",
+                                "hard_fork_info",
+                                "get_fee_estimate",
+                                "get_output_distribution",
+                                "get_output_histogram",
+                                "get_txpool_backlog",
+                                "sync_info"
+                            ],
+                            "contains": "payment required",
+                            "error": "NODE_MONERO_PAYMENT_REQUIRED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L440-L461"
+                        },
+                        {
+                            "id": "monero.histogram_restricted_whole_chain",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "get_output_histogram"
+                            ],
+                            "contains": "will not serve histograms",
+                            "error": "NODE_MONERO_RESTRICTED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L2946-L2950"
+                        },
+                        {
+                            "id": "monero.histogram_cutoff_too_old",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "get_output_histogram"
+                            ],
+                            "contains": "recent cutoff is too old",
+                            "error": "NODE_MONERO_RESTRICTED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L2956-L2960"
+                        },
+                        {
+                            "id": "monero.histogram_failed",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "get_output_histogram"
+                            ],
+                            "contains": "failed to get output histogram",
+                            "error": "NODE_INTERNAL_ERROR",
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L2963-L2967"
+                        }
                     ],
-                    "parser_func": "PARSE_CANONICAL"
-                  },
-                  "api_name": "get_info"
+                    "shapes": [
+                        {
+                            "id": "monero.result_status",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "get_last_block_header",
+                                "get_block_header_by_hash",
+                                "get_block_header_by_height",
+                                "get_block_headers_range",
+                                "get_block",
+                                "hard_fork_info",
+                                "get_fee_estimate",
+                                "get_output_distribution",
+                                "get_output_histogram",
+                                "get_txpool_backlog",
+                                "sync_info"
+                            ],
+                            "code": "/result/status",
+                            "message": "/result/status",
+                            "when": {
+                                "at": "/result/status",
+                                "not": "OK"
+                            },
+                            "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server.cpp#L446-L449,L477,L2946-L2967",
+                            "note": "CHECK_PAYMENT/CHECK_PAYMENT_MIN1/CHECK_CORE_READY() `return true` with res.status set to something other than OK, so these methods can answer a 2xx JSON-RPC result whose status field carries the refusal instead of the error object. Only get_last_block_header additionally uses CHECK_CORE_READY(); the others listed use CHECK_PAYMENT/CHECK_PAYMENT_MIN1 only. get_output_histogram also short-circuits here for its two restricted-mode/cutoff refusals and its own catch block, none of which touch error_resp despite the function taking one."
+                        }
+                    ]
                 },
-                "values": [
-                  {
-                    "expected_value": "mainnet"
-                  }
+                "api_collections": [
+                    {
+                        "enabled": true,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "/json_rpc",
+                            "type": "POST",
+                            "add_on": ""
+                        },
+                        "apis": [
+                            {
+                                "name": "get_block_count",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "on_get_block_hash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_block_template",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_last_block_header",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_block_header_by_hash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_block_header_by_height",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "height"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_block_headers_range",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "end_height"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "compute_units": 60,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_block",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_info",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "hard_fork_info",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_fee_estimate",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_output_distribution",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "to_height"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_output_histogram",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_version",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        ""
+                                    ],
+                                    "parser_func": "EMPTY"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_txpool_backlog",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "get_miner_data",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "calc_pow",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "height"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "sync_info",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "getblockcount",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "on_getblockhash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "getlastblockheader",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "getblockheaderbyhash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "getblockheaderbyheight",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "height"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "getblockheadersrange",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "end_height"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "compute_units": 60,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "getblock",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "submit_block",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 1
+                                }
+                            },
+                            {
+                                "name": "submitblock",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 1
+                                }
+                            },
+                            {
+                                "name": "relay_tx",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 1
+                                }
+                            }
+                        ],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [
+                            {
+                                "function_template": "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"method\":\"get_last_block_header\"}",
+                                "function_tag": "GET_BLOCKNUM",
+                                "result_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "block_header",
+                                        "height"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "api_name": "get_last_block_header"
+                            },
+                            {
+                                "function_tag": "GET_BLOCK_BY_NUM",
+                                "function_template": "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"method\":\"get_block_header_by_height\",\"params\":{\"height\":%d}}",
+                                "result_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "block_header",
+                                        "hash"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "api_name": "get_block_header_by_height"
+                            },
+                            {
+                                "function_tag": "GET_EARLIEST_BLOCK",
+                                "function_template": "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"method\":\"get_block_header_by_height\",\"params\":{\"height\":1}}",
+                                "result_parsing": {
+                                    "parser_arg": [
+                                        "0",
+                                        "block_header",
+                                        "height"
+                                    ],
+                                    "parser_func": "PARSE_CANONICAL"
+                                },
+                                "api_name": "get_block_header_by_height"
+                            }
+                        ],
+                        "verifications": [
+                            {
+                                "name": "chain-id",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"method\":\"get_info\",\"params\":{}}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0",
+                                            "nettype"
+                                        ],
+                                        "parser_func": "PARSE_CANONICAL"
+                                    },
+                                    "api_name": "get_info"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "mainnet"
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "pruning",
+                                "parse_directive": {
+                                    "function_tag": "GET_EARLIEST_BLOCK"
+                                },
+                                "values": [
+                                    {
+                                        "latest_distance": 5500
+                                    },
+                                    {
+                                        "extension": "archive",
+                                        "expected_value": "1"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": [
+                            {
+                                "name": "archive",
+                                "cu_multiplier": 5,
+                                "rule": {
+                                    "block": 5500
+                                }
+                            }
+                        ]
+                    }
                 ]
-              },
-              {
-                "name": "pruning",
-                "parse_directive": {
-                  "function_tag": "GET_EARLIEST_BLOCK"
-                },
-                "values": [
-                  {
-                    "latest_distance": 5500
-                  },
-                  {
-                    "extension": "archive",
-                    "expected_value": "1"
-                  }
-                ]
-              }
-            ],
-            "extensions": [
-              {
-                "name": "archive",
-                "cu_multiplier": 5,
-                "rule": {
-                  "block": 5500
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "index": "MONEROT",
-        "name": "monero testnet",
-        "enabled": true,
-        "imports": [
-          "MONERO"
-        ],
-        "block_distance_for_finalized_data": 10,
-        "blocks_in_finalization_proof": 3,
-        "average_block_time": 120000,
-        "allowed_block_lag_for_qos_sync": 1,
-        "api_collections": [
-          {
-            "enabled": true,
-            "collection_data": {
-              "api_interface": "jsonrpc",
-              "internal_path": "/json_rpc",
-              "type": "POST",
-              "add_on": ""
             },
-            "apis": [],
-            "headers": [],
-            "inheritance_apis": [],
-            "parse_directives": [],
-            "verifications": [
-              {
-                "name": "chain-id",
-                "values": [
-                  {
-                    "expected_value": "testnet"
-                  }
+            {
+                "index": "MONEROT",
+                "name": "monero testnet",
+                "enabled": true,
+                "imports": [
+                    "MONERO"
+                ],
+                "block_distance_for_finalized_data": 10,
+                "blocks_in_finalization_proof": 3,
+                "average_block_time": 120000,
+                "allowed_block_lag_for_qos_sync": 1,
+                "api_collections": [
+                    {
+                        "enabled": true,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "/json_rpc",
+                            "type": "POST",
+                            "add_on": ""
+                        },
+                        "apis": [],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "chain-id",
+                                "values": [
+                                    {
+                                        "expected_value": "testnet"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": []
+                    }
                 ]
-              }
-            ],
-            "extensions": []
-          }
+            }
         ]
-      }
-    ]
-  }
+    }
 }
