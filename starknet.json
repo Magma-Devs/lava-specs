@@ -201,7 +201,17 @@
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_chainId",
@@ -224,7 +234,7 @@
                                     "parser_arg": [
                                         "block_number",
                                         ":",
-                                        "1"
+                                        "2"
                                     ],
                                     "parser_func": "PARSE_DICTIONARY_OR_ORDERED",
                                     "default_value": "latest"
@@ -234,7 +244,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getBlockTransactionCount",
@@ -252,7 +272,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getBlockWithTxHashes",
@@ -270,7 +300,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getBlockWithTxs",
@@ -288,7 +328,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getClass",
@@ -306,7 +356,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getClassAt",
@@ -324,7 +384,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getClassHashAt",
@@ -342,7 +412,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getEvents",
@@ -363,16 +443,29 @@
                                 "name": "starknet_getNonce",
                                 "block_parsing": {
                                     "parser_arg": [
-                                        "latest"
+                                        "block_number",
+                                        ":",
+                                        "0"
                                     ],
-                                    "parser_func": "DEFAULT"
+                                    "parser_func": "PARSE_DICTIONARY_OR_ORDERED",
+                                    "default_value": "latest"
                                 },
                                 "compute_units": 10,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getStateUpdate",
@@ -390,7 +483,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getStorageAt",
@@ -408,7 +511,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getTransactionByBlockIdAndIndex",
@@ -426,7 +539,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getTransactionByHash",
@@ -540,16 +663,29 @@
                                 "name": "starknet_estimateMessageFee",
                                 "block_parsing": {
                                     "parser_arg": [
-                                        "latest"
+                                        "block_number",
+                                        ":",
+                                        "1"
                                     ],
-                                    "parser_func": "DEFAULT"
+                                    "parser_func": "PARSE_DICTIONARY_OR_ORDERED",
+                                    "default_value": "latest"
                                 },
                                 "compute_units": 10,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_specVersion",
@@ -597,7 +733,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getMessagesStatus",
@@ -630,7 +776,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getCompiledCasm",
@@ -1259,7 +1415,17 @@
                                 "category": {
                                     "deterministic": false,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_chainId",
@@ -1282,7 +1448,7 @@
                                     "parser_arg": [
                                         "block_number",
                                         ":",
-                                        "1"
+                                        "2"
                                     ],
                                     "parser_func": "PARSE_DICTIONARY_OR_ORDERED",
                                     "default_value": "latest"
@@ -1292,7 +1458,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getBlockTransactionCount",
@@ -1310,7 +1486,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getBlockWithTxHashes",
@@ -1328,7 +1514,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getBlockWithTxs",
@@ -1346,7 +1542,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getClass",
@@ -1364,7 +1570,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getClassAt",
@@ -1382,7 +1598,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getClassHashAt",
@@ -1400,7 +1626,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getEvents",
@@ -1421,16 +1657,29 @@
                                 "name": "starknet_getNonce",
                                 "block_parsing": {
                                     "parser_arg": [
-                                        "latest"
+                                        "block_number",
+                                        ":",
+                                        "0"
                                     ],
-                                    "parser_func": "DEFAULT"
+                                    "parser_func": "PARSE_DICTIONARY_OR_ORDERED",
+                                    "default_value": "latest"
                                 },
                                 "compute_units": 10,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getStateUpdate",
@@ -1448,7 +1697,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getStorageAt",
@@ -1466,7 +1725,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getTransactionByBlockIdAndIndex",
@@ -1484,7 +1753,17 @@
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_getTransactionByHash",
@@ -1598,16 +1877,29 @@
                                 "name": "starknet_estimateMessageFee",
                                 "block_parsing": {
                                     "parser_arg": [
-                                        "latest"
+                                        "block_number",
+                                        ":",
+                                        "1"
                                     ],
-                                    "parser_func": "DEFAULT"
+                                    "parser_func": "PARSE_DICTIONARY_OR_ORDERED",
+                                    "default_value": "latest"
                                 },
                                 "compute_units": 10,
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
                                     "stateful": 0
-                                }
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.block_id.block_number",
+                                        "parse_type": "BLOCK_LATEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.block_id",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             },
                             {
                                 "name": "starknet_specVersion",
