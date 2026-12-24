@@ -21,7 +21,98 @@
                             "type": "POST",
                             "add_on": ""
                         },
-                        "apis": [],
+                        "apis": [
+                            {
+                                "name": "arb_findBatchContainingBlock",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "arb_getL1Confirmations",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "arb_getRawBlockMetadata",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getRawTransactionByBlockHashAndIndex",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getRawTransactionByBlockNumberAndIndex",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "eth_getRawTransactionByHash",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
                         "headers": [],
                         "inheritance_apis": [],
                         "parse_directives": [],
@@ -179,12 +270,163 @@
                                 "name": "archive",
                                 "cu_multiplier": 5,
                                 "rule": {
-                                    "block": 127
+                                    "block": 345600
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "enabled": true,
+                        "collection_data": {
+                            "api_interface": "jsonrpc",
+                            "internal_path": "",
+                            "type": "POST",
+                            "add_on": "arbdebug"
+                        },
+                        "apis": [
+                            {
+                                "name": "arbdebug_pricingModel",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "1"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 50,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "arbdebug_timeoutQueue",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "0"
+                                    ],
+                                    "parser_func": "PARSE_BY_ARG"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            }
+                        ],
+                        "headers": [],
+                        "inheritance_apis": [],
+                        "parse_directives": [],
+                        "verifications": [
+                            {
+                                "name": "enabled",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"arbdebug_timeoutQueue\",\"params\":[\"latest\"],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {},
+                                    "parsers": [
+                                        {
+                                            "parse_path": ".result.blockNumber",
+                                            "value": "*",
+                                            "parse_type": "RESULT"
+                                        }
+                                    ],
+                                    "api_name": "arbdebug_timeoutQueue"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "*"
+                                    }
+                                ]
+                            }
+                        ],
+                        "extensions": [
+                            {
+                                "name": "archive",
+                                "cu_multiplier": 5,
+                                "rule": {
+                                    "block": 345600
                                 }
                             }
                         ]
                     }
-                ]
+                ],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "evm.chain_policy_rejected",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32000,
+                            "contains": "Transaction rejected by chain policy",
+                            "error": "NODE_EVM_ADDRESS_FILTERED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/OffchainLabs/go-ethereum/blob/282af63b9086edbad2ec015ab27dfac48b1ac483/core/state/statedb_arbitrum.go#L343-L345",
+                            "note": "Nitro's optional address-filter (execution/gethexec/addressfilter, a static or S3-synced blocked-address list an operator opts into; https://github.com/OffchainLabs/nitro/blob/v3.13.0/execution/gethexec/tx_filterer.go#L46-L54) rejects a tx touching a filtered address before it is queued. Judgment call: not every provider runs the same list (some run none), so C3 fits better than a protocol-wide C2; reason 'limit' is the nearest fit among the five ('an operator limit that differs per provider') though this is a policy list, not a numeric limit - flag for product review. Floor v3.11.5: v3.10.0's go-ethereum pin said only the generic text \"internal error\" (core/state/statedb.go#L1318-L1319 at commit 934a55fd1b4e81101c51b81095cb1a7299748357), too generic to match; the wording above first appears at commit dff2aadcd2e75e33923b13acce6468d847477e79 (Nitro v3.11.5's go-ethereum pin)."
+                        },
+                        {
+                            "id": "evm.no_sequencer",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "contains": "sequencer temporarily not available",
+                            "error": "NODE_EVM_SEQUENCER_UNAVAILABLE",
+                            "class": "C5",
+                            "source": "https://github.com/OffchainLabs/nitro/blob/v3.13.0/execution/gethexec/sequencer.go#L1157-L1164",
+                            "note": "Returned when this node's own forwarder/sequencer path is down (disabled, stopped, or has no configured target - execution/gethexec/forwarder.go#L121,209,227,247,402,410,418,426); the code comment is explicit that 'ErrNoSequencer means the tx was not sent'. Message text is unchanged back to v3.6.6; only the numeric JSON-RPC code changed (generic -32000 through v3.12.4, typed -32010 from v3.13.0 - execution/gethexec/sequencer.go#L1026 at the v3.12.4 tag has the same string as a plain errors.New). Matched on text only, with no code, so the row holds on every checked version."
+                        },
+                        {
+                            "id": "evm.sequencer_queue_full",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "code": -32011,
+                            "contains": "sequencer transaction queue is full",
+                            "error": "CHAIN_MEMPOOL_FULL",
+                            "source": "https://github.com/OffchainLabs/nitro/blob/v3.13.0/execution/gethexec/sequencer.go#L1166-L1173",
+                            "note": "Fires at admission, before the tx enters the sequencer's own queue channel (txRejectedQueueFullCounter, sequencer.go#L793-L798), so the tx was never sent. New in v3.13.0 (absent from v3.12.4's sequencer.go, which has no ErrQueueFull/queueFullError at all). This is Arbitrum's own answer for 'too many pending txs right now' and should be read ahead of the inherited geth.txpool_is_full, which cannot fire on Arbitrum - see existing[] / inherited_mismatch."
+                        },
+                        {
+                            "id": "evm.too_many_pending_conditional_txs",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "methods": [
+                                "eth_sendRawTransactionConditional"
+                            ],
+                            "code": -32012,
+                            "contains": "too many pending conditional transactions",
+                            "error": "NODE_EVM_TXPOOL_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/OffchainLabs/nitro/blob/v3.13.0/execution/gethexec/tx_pre_checker.go#L81-L92",
+                            "note": "tx-pre-checker.max-pending-conditional-txs is an operator-set cap (0 disables it) on in-flight eth_sendRawTransactionConditional calls, so another provider's cap differs - the same class/reason ETH1 already uses for NODE_EVM_TXPOOL_LIMIT (geth.account_limit_exceeded and siblings). Checked in PublishTransaction before admit()/precheck, so the tx was never sent. New in v3.12.4 (absent from v3.12.2)."
+                        },
+                        {
+                            "id": "evm.tx_sync_timeout",
+                            "interface": [
+                                "jsonrpc"
+                            ],
+                            "scope": "write",
+                            "methods": [
+                                "eth_sendRawTransactionSync"
+                            ],
+                            "code": 4,
+                            "contains": "the transaction was submitted but did not execute within",
+                            "error": "NODE_GATEWAY_TIMEOUT",
+                            "source": "https://github.com/OffchainLabs/nitro/blob/v3.13.0/execution/gethexec/sequencer.go#L1175-L1191,L802",
+                            "note": "Code 4 is EIP-7966's own sync-send timeout code (comment: 'the EIP-7966 timeout code'). It is only reached after publishTransactionToQueue already admitted the tx (sequencer.go#L738-L800), so the tx may still execute - same reasoning stellar.transaction_submission_timeout already uses for NODE_GATEWAY_TIMEOUT. New in v3.13.0 (absent from v3.12.4, which has no txSyncTimeoutError/eth_sendRawTransactionSync at all)."
+                        }
+                    ]
+                }
             },
             {
                 "index": "ARBITRUMN",
