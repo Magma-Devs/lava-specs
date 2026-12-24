@@ -532,15 +532,16 @@
                 "system_peers",
                 "system_unstable_networkState",
                 "system_dryRun",
-                "system_dryRunAt"
+                "system_dryRunAt",
+                "babe_epochAuthorship"
               ],
               "code": -32601,
               "contains": "unsafe to be called externally",
               "error": "NODE_SUBSTRATE_UNSAFE_RPC_DENIED",
               "class": "C3",
               "reason": "method_off",
-              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/policy.rs#L55-L70 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/system/mod.rs#L118-L130 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/utils/frame/rpc/system/src/lib.rs#L52,L121 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/utils/frame/rpc/state-trie-migration-rpc/src/lib.rs#L139,L168",
-              "note": "check_if_safe denies these four methods when the node runs with --rpc-methods Safe/Auto (the default for a public-facing node); a node started with --rpc-methods Unsafe serves them. Reuses jsonrpsee's MethodNotFound code (-32601), so the message text is what distinguishes it from a genuinely absent method. Holds at every version checked. Polymesh's live rpc_methods list (143 methods, read 2026-12-23) has no state_trieMigrationStatus entry at all -- its build doesn't compile in the state-trie-migration RPC extension, so that method is absent on every connection, safe or unsafe, and is left out of this row's methods (polkadot.json's and polkadot_asset_hub.json's rows both still carry it; Polymesh's doesn't)."
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/policy.rs#L55-L70 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/system/mod.rs#L118-L130 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/utils/frame/rpc/system/src/lib.rs#L52,L121 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/consensus/babe/rpc/src/lib.rs#L94,L188",
+              "note": "check_if_safe denies these five methods when the node runs with --rpc-methods Safe/Auto (the default for a public-facing node); a node started with --rpc-methods Unsafe serves them. Reuses jsonrpsee's MethodNotFound code (-32601), so the message text is what distinguishes it from a genuinely absent method. Holds at every version checked. Polymesh's live rpc_methods list (143 methods, read 2026-12-23) has no state_trieMigrationStatus entry at all -- its build doesn't compile in the state-trie-migration RPC extension, so that method is absent on every connection, safe or unsafe, and is left out of this row's methods (polkadot.json's and polkadot_asset_hub.json's rows both still carry it; Polymesh's doesn't). babe_epochAuthorship runs check_if_safe first and passes policy.rs's error on unchanged, so its denial is the same -32601."
             },
             {
               "id": "substrate.sidecar_block_id_malformed",
