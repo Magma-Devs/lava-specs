@@ -633,6 +633,7 @@ testnet: <comma-separated testnet RPC URLs, or blank>
 
 ### Guard output
 <the RESULT line from check_update_diff.sh>
+<when the updater's `layout:` count is above 0: "The write also changed the layout of <count> lines that no row names. Their values are the same.">
 ```
 
 In a **CI run** (`create_spec.yml` with `mode: update`) stop here: the workflow
