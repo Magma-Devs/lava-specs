@@ -21,8 +21,8 @@
 #   fails      the endpoint doesn't boot (the spec doesn't expand, or the parser refuses it): WARN
 #              when base-dir's doesn't either, otherwise FAIL. No declaration covers it
 #
-# The bundle itself not loading fails whatever the base: an image bundling the catalog would not
-# start. A declaration for this router that matches no drop is a warning, it can go: its chain booted
+# The bundle itself not loading fails whatever the base: a router given the catalog as its bundle
+# would not start. A declaration for this router that matches no drop is a warning, it can go: its chain booted
 # here with its section kept, on its interface if it names one; the catalog has no such chain
 # (reported absent, or missing from a run over every chain); or the chain serves no such interface.
 # Left in place, it would cover the drop of a chain or interface that comes back.
@@ -87,7 +87,7 @@ boot() { # dir, report: the boot's own lines go to a file, shown only when bootm
 boot "$DIR" "$TMP/head.json"
 if bundle_error=$(jq -e -r '.error // empty | select(length > 0)' "$TMP/head.json"); then
   echo "FAIL|||bundle||$bundle_error"
-  [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::error title=boot matrix, smart-router $ROUTER::the specs don't load as a bundle, so an image bundling them would not start: $bundle_error"
+  [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::error title=boot matrix, smart-router $ROUTER::the specs don't load as a bundle, so a router given them as one would not start: $bundle_error"
   echo "RESULT: FAIL (smart-router $ROUTER can't load the specs as its bundle)"
   exit 1
 fi

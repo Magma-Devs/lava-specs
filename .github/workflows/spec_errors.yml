@@ -17,8 +17,8 @@
 #   boot matrix                      per router release: a self-test that the check fails on
 #                                    known-bad mutations of the fixture catalog; then every chain
 #                                    the change reaches (on main, every chain) boots on each
-#                                    interface it serves, with the specs loaded as the release's
-#                                    image loads its bundle, and keeps its errors section unless
+#                                    interface it serves, with the specs loaded as the release
+#                                    loads a bundle folder, and keeps its errors section unless
 #                                    .github/ci/bootmatrix/declared.json declares the drop (a drop
 #                                    the base has too, undeclared there, is a warning)
 #
@@ -265,8 +265,8 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          # On main (a push, the daily run) every chain boots, and every drop not declared fails: the
-          # next router image bundles main.
+          # On main (a push, the daily run) every chain boots, and every drop not declared fails: a
+          # router that loads main reads it on its next restart.
           if [ "$EVENT" != pull_request ]; then
             echo "chains=-" >> "$GITHUB_OUTPUT"
             echo "every chain in the catalog"

@@ -82,6 +82,96 @@
                   "deterministic": true,
                   "stateful": 0
                 }
+              },
+              {
+                "name": "eth_getRawTransactionByHash",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "eth_getRawTransactionByBlockHashAndIndex",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "eth_getRawTransactionByBlockNumberAndIndex",
+                "block_parsing": {
+                  "parser_arg": [
+                    "0"
+                  ],
+                  "parser_func": "PARSE_BY_ARG"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "linea_sendBundle",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 1
+                }
+              },
+              {
+                "name": "linea_cancelBundle",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 1
+                }
+              },
+              {
+                "name": "linea_sendForcedRawTransaction",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 1
+                }
               }
             ],
             "headers": [],
@@ -136,7 +226,52 @@
               }
             ]
           }
-        ]
+        ],
+        "errors": {
+          "schema_version": 1,
+          "rows": [
+            {
+              "id": "evm.tx_exclusion_status_not_found",
+              "interface": "jsonrpc",
+              "answer": true,
+              "methods": [
+                "linea_getTransactionExclusionStatusV1"
+              ],
+              "at": "/result",
+              "code": null,
+              "error": "CHAIN_EVM_TX_EXCLUSION_UNKNOWN",
+              "class": "C3",
+              "reason": "not_found",
+              "source": "https://github.com/LFDT-Lineth/lineth-monorepo/blob/v4.0-rc17.0/transaction-exclusion-api/app/src/main/kotlin/net/consensys/linea/transactionexclusion/app/api/RequestHandlersV1.kt"
+            },
+            {
+              "id": "evm.module_line_count_overflow",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_sendRawTransaction",
+                "linea_estimateGas",
+                "linea_sendBundle"
+              ],
+              "contains": "line count for module",
+              "error": "CHAIN_ZKEVM_OUT_OF_COUNTERS",
+              "source": "https://github.com/LFDT-Lineth/lineth-monorepo/blob/v4.0-rc17.0/besu-plugins/linea-sequencer/sequencer/src/main/java/net/consensys/linea/sequencer/txpoolvalidation/validators/SimulationValidator.java#L163-L172 ; https://github.com/LFDT-Lineth/lineth-monorepo/blob/v4.0-rc17.0/besu-plugins/linea-sequencer/sequencer/src/main/java/net/consensys/linea/rpc/methods/LineaEstimateGas.java#L464-L470",
+              "note": "the sequencer's zk-circuit module line-count limit (plugin-linea-module-limit-file-path, config/trace-limits.mainnet.toml); same wording whether hit via eth_sendRawTransaction's txpool simulation check, linea_estimateGas, or a transaction inside a linea_sendBundle bundle"
+            },
+            {
+              "id": "evm.tx_not_profitable",
+              "interface": "jsonrpc",
+              "methods": [
+                "eth_sendRawTransaction"
+              ],
+              "contains": "gas price too low",
+              "error": "CHAIN_EVM_TX_NOT_PROFITABLE",
+              "class": "C3",
+              "reason": "limit",
+              "source": "https://github.com/LFDT-Lineth/lineth-monorepo/blob/v4.0-rc17.0/besu-plugins/linea-sequencer/sequencer/src/main/java/net/consensys/linea/sequencer/txpoolvalidation/validators/ProfitabilityValidator.java#L59-L62",
+              "note": "rejects a tx whose fee would not cover the sequencer's own L1 data-posting cost margin (plugin-linea-tx-pool-min-margin); a Linea economic policy, not an EVM protocol rule"
+            }
+          ]
+        }
       },
       {
         "index": "LINEAT",

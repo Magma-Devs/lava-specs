@@ -7,8 +7,8 @@
         "enabled": true,
         "block_distance_for_finalized_data": 0,
         "blocks_in_finalization_proof": 1,
-        "average_block_time": 6000,
-        "allowed_block_lag_for_qos_sync": 2,
+        "average_block_time": 600,
+        "allowed_block_lag_for_qos_sync": 17,
         "imports": [],
         "api_collections": [
           {
@@ -949,6 +949,36 @@
                   "deterministic": false,
                   "stateful": 0
                 }
+              },
+              {
+                "name": "/network/enable-rounds",
+                "block_parsing": {
+                  "parser_arg": [
+                    ""
+                  ],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/transaction/pool/count",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
               }
             ],
             "headers": [],
@@ -1013,7 +1043,7 @@
                 },
                 "values": [
                   {
-                    "latest_distance": 43200
+                    "latest_distance": 576000
                   },
                   {
                     "extension": "archive",
@@ -1027,7 +1057,7 @@
                 "name": "archive",
                 "cu_multiplier": 5,
                 "rule": {
-                  "block": 43200
+                  "block": 576000
                 }
               }
             ]
@@ -1229,7 +1259,80 @@
             "inheritance_apis": [],
             "parse_directives": []
           }
-        ]
+        ],
+        "errors": {
+          "schema_version": 1,
+          "rows": [
+            {
+              "id": "multiversx.tx_malformed_body",
+              "interface": "rest",
+              "methods": [
+                "POST /transaction/send",
+                "POST /transaction/send-multiple"
+              ],
+              "status": 400,
+              "error": "USER_PARSE_ERROR",
+              "contains": "validation error",
+              "source": "https://github.com/multiversx/mx-chain-proxy-go/blob/v1.5.4/api/groups/baseTransactionGroup.go#L58"
+            },
+            {
+              "id": "multiversx.tx_invalid_address",
+              "interface": "rest",
+              "methods": [
+                "POST /transaction/send"
+              ],
+              "status": 400,
+              "error": "USER_INVALID_ADDRESS",
+              "regex": "invalid (sender|receiver|guardian) address",
+              "source": "https://github.com/multiversx/mx-chain-proxy-go/blob/v1.5.4/process/transactionProcessor.go#L1166-L1221"
+            },
+            {
+              "id": "multiversx.tx_invalid_signature_hex",
+              "interface": "rest",
+              "methods": [
+                "POST /transaction/send"
+              ],
+              "status": 400,
+              "error": "USER_INVALID_HEX",
+              "contains": "could not decode hex value",
+              "source": "https://github.com/multiversx/mx-chain-proxy-go/blob/v1.5.4/process/transactionProcessor.go#L1194-L1207"
+            },
+            {
+              "id": "multiversx.tx_missing_chain_id_or_version",
+              "interface": "rest",
+              "methods": [
+                "POST /transaction/send"
+              ],
+              "status": 400,
+              "error": "USER_INVALID_PARAMS",
+              "regex": "transaction must contain (chainID|version)",
+              "source": "https://github.com/multiversx/mx-chain-proxy-go/blob/v1.5.4/process/transactionProcessor.go#L1182-L1192"
+            },
+            {
+              "id": "multiversx.transaction_not_found",
+              "interface": "rest",
+              "methods": [
+                "GET /transaction/{txHash}",
+                "GET /transaction/{txHash}/status",
+                "GET /transaction/{txHash}/process-status"
+              ],
+              "scope": "read",
+              "status": 500,
+              "error": "CHAIN_TX_NOT_FOUND",
+              "contains": "transaction not found",
+              "source": "https://github.com/multiversx/mx-chain-proxy-go/blob/v1.5.4/process/transactionProcessor.go#L868-L870"
+            }
+          ],
+          "shapes": [
+            {
+              "id": "multiversx.gateway_envelope",
+              "interface": "rest",
+              "code": "/code",
+              "message": "/error",
+              "source": "https://github.com/multiversx/mx-chain-proxy-go/blob/v1.5.4/data/api.go#L9-L37"
+            }
+          ]
+        }
       },
       {
         "index": "MULTIVERSXT",
@@ -4275,6 +4378,141 @@
               },
               {
                 "name": "/websocket/config",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/auctions",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/auctions/count",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/auctions/{id}",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/accounts/{address}/auction/stats",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/accounts/{address}/auctions",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/accounts/{address}/auctions/count",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/collections/{collection}/auction/stats",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/collections/{collection}/auctions",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 20,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "/collections/{collection}/auctions/count",
                 "block_parsing": {
                   "parser_arg": [
                     "latest"
