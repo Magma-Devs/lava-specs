@@ -40,7 +40,12 @@ Read `phase2-network-params.md` → `END-OF-PHASE2-SENTINEL` only if the plan co
      && if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>; \
         else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
    ```
-   jq still spreads out an array or object that a file keeps on one line (22 specs have some). The diff then shows those lines too: name them in your return.
+   jq writes one entry on a line and every line at one indent, so it cannot give back a file that is laid out any other way. On 2026-12-16, 22 root specs were: 14 keep some array or object on one line, 7 have lines at an indent of their own, and `kakarot.json` has both. In most that is a few lines. In `stride.json`, `side.json` and `kakarot.json` it is almost every line, at either indent. Before your first edit, count the lines the write changes by itself:
+   ```bash
+   IND=$(sed -n 2p <SPEC_FILE> | awk '{ match($0, /^ */); print RLENGTH }')
+   jq --indent "$IND" . <SPEC_FILE> | diff <(awk 1 <SPEC_FILE>) - | grep -c '^<'   # 0: the write gives the file back as it is
+   ```
+   Above 0, the diff of your run shows that many lines no plan row names. `check_update_diff.sh` does not report them: it compares the parsed files. Give the count in your return (`layout:`), so that the PR can say they changed in layout only.
 6. **Additions land in the right collection.** An api goes in the collection whose `collection_data` tuple matches the plan's TARGET exactly. If that collection does not exist, the plan has an `ADD` row for it — create the collection first, with all eight keys (`enabled`, `collection_data`, `apis`, `headers`, `inheritance_apis`, `parse_directives`, `verifications`, `extensions`), then add its apis.
 7. **Never introduce a removed field.** The 15 fields dropped from the model (`title`/`description`/`deposit`, the nine governance fields, `extra_compute_units`, `category.local`, `category.subscription`) must not appear in anything you write. A method is a subscription IFF it carries a `FUNCTION_TAG_SUBSCRIBE` parse directive.
 8. **Match the neighbours.** A new api's CU, `category`, and `block_parsing` should be consistent with comparable methods already in that collection. Read two or three siblings before writing a new entry; a `eth_getX` that reads state should look like the other state readers, not like a fresh guess.
@@ -180,6 +185,7 @@ refused:
 <each refused row with the rule it violated, or "none">
 noticed-but-not-changed:
 <anything you saw that looks wrong and has no plan row, or "none">
+layout: <rule 5's count: the lines the write changed by itself>
 path: <SPEC_FILE>
 jq: valid
 guard: <the RESULT line from check_update_diff.sh>

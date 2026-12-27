@@ -140,11 +140,11 @@ Write that block to `/tmp/<chain>_testnet_block.json`, then append it with a **s
 
 ```bash
 IND=$(sed -n 2p <SPEC_FILE> | awk '{ match($0, /^ */); print RLENGTH }')   # the file's own indent: 2 or 4
+# the ending keeps the file's last byte, a newline or none, and runs only when jq wrote the new file
 jq --indent "$IND" --slurpfile t /tmp/<chain>_testnet_block.json \
-   '.proposal.specs += $t' <SPEC_FILE> > <SPEC_FILE>.new
-# keep the file's last byte: a newline if it ended in one, none if it did not
-if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>
-else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
+   '.proposal.specs += $t' <SPEC_FILE> > <SPEC_FILE>.new \
+  && if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>; \
+     else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
 ```
 
 ### A4 — Gate: BOTH guards must pass before you continue
@@ -203,12 +203,12 @@ Write each new collection to its own file, then append with a single `jq` write 
 
 ```bash
 IND=$(sed -n 2p <SPEC_FILE> | awk '{ match($0, /^ */); print RLENGTH }')   # the file's own indent: 2 or 4
+# the ending keeps the file's last byte, a newline or none, and runs only when jq wrote the new file
 jq --indent "$IND" --slurpfile c /tmp/<chain>_new_collections.json \
    '.proposal.specs |= map(if .index == "<INDEX>" then .api_collections += $c[0] else . end)' \
-   <SPEC_FILE> > <SPEC_FILE>.new
-# keep the file's last byte: a newline if it ended in one, none if it did not
-if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>
-else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
+   <SPEC_FILE> > <SPEC_FILE>.new \
+  && if [ -z "$(tail -c1 <SPEC_FILE>)" ]; then mv <SPEC_FILE>.new <SPEC_FILE>; \
+     else printf '%s' "$(cat <SPEC_FILE>.new)" > <SPEC_FILE> && rm -f <SPEC_FILE>.new; fi
 ```
 
 Do NOT round-trip the file through a formatter. A whole-file rewrite re-indents lines you did not touch, which turns a purely additive diff into one a reviewer has to audit.
