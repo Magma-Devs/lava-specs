@@ -36,28 +36,15 @@
                             "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L511-L516"
                         },
                         {
-                            "id": "tron.broadcast_connection_preflight",
+                            "id": "tron.broadcast_not_enough_connection",
                             "interface": "rest",
                             "methods": [
                                 "POST /wallet/broadcasttransaction",
                                 "POST /wallet/broadcasthex"
                             ],
                             "code": "NOT_ENOUGH_EFFECTIVE_CONNECTION",
-                            "contains": "lt mineffectiveconnection",
                             "error": "NODE_SERVICE_UNAVAILABLE",
-                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L523-L529"
-                        },
-                        {
-                            "id": "tron.broadcast_connection_postbroadcast",
-                            "interface": "rest",
-                            "methods": [
-                                "POST /wallet/broadcasttransaction",
-                                "POST /wallet/broadcasthex"
-                            ],
-                            "code": "NOT_ENOUGH_EFFECTIVE_CONNECTION",
-                            "contains": "p2p broadcast failed",
-                            "error": "NODE_SERVICE_UNAVAILABLE",
-                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.4.0/framework/src/main/java/org/tron/core/Wallet.java#L528-L531"
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.3/framework/src/main/java/org/tron/core/Wallet.java#L542-L604"
                         },
                         {
                             "id": "tron.broadcast_block_unsolidified",
