@@ -1000,7 +1000,7 @@
                             "code": 3,
                             "contains": "execution reverted",
                             "error": "CHAIN_EXECUTION_REVERTED",
-                            "source": "https://github.com/paradigmxyz/reth/blob/v2.9.0/crates/rpc/rpc-eth-types/src/error/mod.rs#L920-L925",
+                            "source": "https://github.com/paradigmxyz/reth/blob/v2.9.0/crates/rpc/rpc-eth-types/src/error/mod.rs#L937-L945",
                             "note": "reth's RevertError uses EthRpcErrorCode::ExecutionError (code 3), not geth's -32000, for eth_call/eth_estimateGas reverts. Confirmed live on mainnet (multicall3 at 0xcA11bde05977b3631167028862bE2a173976CA11, bogus selector 0xdeadbeef): {\"error\":{\"code\":3,\"message\":\"execution reverted\",\"data\":\"0x\"}}. Ahead of the transaction rows, same reasoning as ETH1's geth.execution_reverted."
                         },
                         {
@@ -1042,7 +1042,7 @@
                             "code": -32602,
                             "contains": "invalid transaction signature",
                             "error": "CHAIN_INVALID_SIGNATURE",
-                            "source": "https://github.com/paradigmxyz/reth/blob/v2.9.0/crates/rpc/rpc-eth-types/src/error/mod.rs#L65,L324-L333,L596",
+                            "source": "https://github.com/paradigmxyz/reth/blob/v2.9.0/crates/rpc/rpc-eth-types/src/error/mod.rs#L64-L65,L324-L335,L596",
                             "note": "Raw-transaction signature recovery failure (RecoveryError). reth answers the standard JSON-RPC INVALID_PARAMS code (-32602), unlike geth's 'invalid sender: ...' regex at -32000."
                         },
                         {
@@ -1053,7 +1053,7 @@
                             "code": -32602,
                             "contains": "failed to decode signed transaction",
                             "error": "CHAIN_TX_REJECTED",
-                            "source": "https://github.com/paradigmxyz/reth/blob/v2.9.0/crates/rpc/rpc-eth-types/src/error/mod.rs#L62,L324-L333",
+                            "source": "https://github.com/paradigmxyz/reth/blob/v2.9.0/crates/rpc/rpc-eth-types/src/error/mod.rs#L61-L62,L324-L335",
                             "note": "RLP-decode failure for eth_sendRawTransaction; replaces geth's 'rlp: ...' regex and 'typed transaction too short' rows. Confirmed live on Plasma mainnet: eth_sendRawTransaction([\"0xdeadbeef\"]) -> {\"error\":{\"code\":-32602,\"message\":\"failed to decode signed transaction\"}}."
                         },
                         {
@@ -1064,7 +1064,7 @@
                             "code": -32602,
                             "contains": "empty transaction data",
                             "error": "CHAIN_TX_REJECTED",
-                            "source": "https://github.com/paradigmxyz/reth/blob/v2.9.0/crates/rpc/rpc-eth-types/src/error/mod.rs#L59,L324-L333",
+                            "source": "https://github.com/paradigmxyz/reth/blob/v2.9.0/crates/rpc/rpc-eth-types/src/error/mod.rs#L58-L59,L324-L335",
                             "note": "reth refuses a zero-length raw transaction payload before decoding; no equivalent row in ETH1. Confirmed live on Plasma mainnet: eth_sendRawTransaction([\"0x\"]) -> {\"error\":{\"code\":-32602,\"message\":\"empty transaction data\"}}."
                         },
                         {
