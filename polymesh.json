@@ -461,6 +461,20 @@
               "note": "A block hash this node doesn't know, at the 4003 code of state/error.rs's catch-all arm. The storage reads and state_call carry sp_blockchain's 'Client error: UnknownBlock: ...'; the runtime-API reads (state_getRuntimeVersion, state_getMetadata) carry sp_api's 'Client error: Api called for an unknown Block: ...'. Both seen live on polkadot-stable2611, so the regex reads both. Must sit after substrate.state_pruned, which matches the same code plus the more specific 'already discarded' text."
             },
             {
+              "id": "substrate.state_unsafe_rpc_denied",
+              "interface": "jsonrpc",
+              "methods": [
+                "state_queryStorage"
+              ],
+              "code": 4003,
+              "contains": "unsafe to be called externally",
+              "error": "NODE_SUBSTRATE_UNSAFE_RPC_DENIED",
+              "class": "C3",
+              "reason": "method_off",
+              "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/state/mod.rs#L303-L312 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/state/error.rs#L50-L52,L87 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/policy.rs#L27-L33,L59-L63",
+              "note": "state_queryStorage runs check_if_safe itself and returns its denial as state's UnsafeRpcCalled, which state/error.rs sends through its catch-all arm as 4003 with policy.rs's text, not as the -32601 that substrate.unsafe_rpc_denied reads. Polymesh's node (8.2.1, checked 2026-12-29) answers state_getKeys and childstate_getKeys without that check, so this row names state_queryStorage alone. A node started with --rpc-methods Unsafe serves it, so another provider may answer."
+            },
+            {
               "id": "substrate.chainhead_reached_limits",
               "interface": "jsonrpc",
               "methods": [
