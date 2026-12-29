@@ -661,6 +661,18 @@
             "why": "Imports NEOX, which reaches ETH1, whose section v1.8.0 drops for the reason declared there."
         },
         {
+            "chain": "NEUTRON",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 predates the neutron, neutron-cosmos-sdk and neutron-wasmd origins (smart-router #1123). It never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
+            "chain": "NEUTRONT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports NEUTRON, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
             "chain": "OASIS",
             "reason": "dependency_invalid",
             "routers": ["v1.8.0"],
