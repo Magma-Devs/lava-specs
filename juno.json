@@ -2407,9 +2407,9 @@
                                 "tendermintrpc"
                             ],
                             "contains": "wasmvm error",
-                            "error": "NODE_COSMOS_WASM_VM_ERROR",
+                            "error": "NODE_INTERNAL_ERROR",
                             "source": "https://github.com/CosmWasm/wasmd/blob/v0.61.15/x/wasm/types/errors.go#L91",
-                            "note": "The host VM itself failed (not the contract's own Err), e.g. keeper.go#L448-L459: a wasmvm Execute call error or a nil/malformed VM response. No class: a router-owned verdict would fit (NODE_INTERNAL_ERROR) just as well; named CosmosSDK-specific here only because it is Juno's own codespace text."
+                            "note": "The host VM itself failed (not the contract's own Err), e.g. keeper.go#L448-L459: a wasmvm Execute call error or a nil/malformed VM response. A failure inside the node, not in the caller's request, so the row gives the router's own NODE_INTERNAL_ERROR (retryable), which takes no class; its siblings' C2/invalid would blame the caller."
                         },
                         {
                             "id": "cosmossdk.feemarket_no_fee_coins",
