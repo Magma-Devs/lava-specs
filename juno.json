@@ -2367,11 +2367,9 @@
                                 "tendermintrpc"
                             ],
                             "contains": "no such contract",
-                            "error": "CHAIN_COSMOS_WASM_NO_SUCH_CONTRACT",
-                            "class": "C2",
-                            "reason": "invalid",
+                            "error": "CHAIN_ACCOUNT_NOT_FOUND",
                             "source": "https://github.com/CosmWasm/wasmd/blob/v0.61.15/x/wasm/types/errors.go#L76",
-                            "note": "Contract state is consensus state, so a missing address is agreed by every node at the queried height; every node gives the same answer."
+                            "note": "The address holds no contract at the queried height. The router's registered verdict for an account or contract that does not exist, so the row gives no class."
                         },
                         {
                             "id": "cosmossdk.wasm_no_such_code",
@@ -2381,9 +2379,9 @@
                                 "tendermintrpc"
                             ],
                             "contains": "no such code",
-                            "error": "CHAIN_COSMOS_WASM_NO_SUCH_CODE",
-                            "class": "C2",
-                            "reason": "invalid",
+                            "error": "CHAIN_COSMOS_CONTRACT_CODE_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
                             "source": "https://github.com/CosmWasm/wasmd/blob/v0.61.15/x/wasm/types/errors.go#L86"
                         },
                         {
