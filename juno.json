@@ -2458,11 +2458,11 @@
                                 "tendermintrpc"
                             ],
                             "contains": "denom does not exist",
-                            "error": "CHAIN_COSMOS_TOKENFACTORY_DENOM_NOT_FOUND",
-                            "class": "C2",
-                            "reason": "invalid",
+                            "error": "CHAIN_COSMOS_DENOM_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
                             "source": "https://github.com/CosmosContracts/juno/blob/v31.1.0/x/tokenfactory/types/errors.go#L19",
-                            "note": "Module state (denom authority metadata) is consensus state, so every node agrees; raised e.g. on MsgMint for a denom nobody created (keeper/msg_server.go#L61)."
+                            "note": "Raised e.g. on MsgMint for a denom nobody created (keeper/msg_server.go#L61)."
                         },
                         {
                             "id": "cosmossdk.tokenfactory_subdenom_too_long",
