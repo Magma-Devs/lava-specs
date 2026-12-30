@@ -3351,7 +3351,7 @@
               },
               {
                 "enabled": true,
-                "name": "neutron.transfer.Query/Denom",
+                "name": "ibc.applications.transfer.v1.Query/DenomHash",
                 "compute_units": 10,
                 "category": {
                   "deterministic": true,
@@ -3369,43 +3369,7 @@
               },
               {
                 "enabled": true,
-                "name": "neutron.transfer.Query/DenomHash",
-                "compute_units": 10,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0,
-                  "hanging_api": false
-                },
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT",
-                  "default_value": "",
-                  "encoding": ""
-                }
-              },
-              {
-                "enabled": true,
-                "name": "neutron.transfer.Query/Denoms",
-                "compute_units": 10,
-                "category": {
-                  "deterministic": true,
-                  "stateful": 0,
-                  "hanging_api": false
-                },
-                "block_parsing": {
-                  "parser_arg": [
-                    "latest"
-                  ],
-                  "parser_func": "DEFAULT",
-                  "default_value": "",
-                  "encoding": ""
-                }
-              },
-              {
-                "enabled": true,
-                "name": "neutron.transfer.Query/Params",
+                "name": "ibc.applications.transfer.v1.Query/Params",
                 "compute_units": 10,
                 "category": {
                   "deterministic": true,
@@ -3720,7 +3684,8 @@
                 "grpc"
               ],
               "methods": [
-                "/cosmwasm.wasm.v1.Query/SmartContractState"
+                "cosmwasm.wasm.v1.Query/SmartContractState",
+                "GET /cosmwasm/wasm/v1/contract/{address}/smart/{query_data}"
               ],
               "contains": "query wasm contract failed",
               "error": "CHAIN_COSMOS_WASM_QUERY_FAILED",
