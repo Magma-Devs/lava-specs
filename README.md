@@ -185,6 +185,8 @@ The three approval checks need an approval of the PR's current head from someone
 /rerun-from 8   # re-run from phase N onward (8|9|10|11)
 ```
 
+A command runs only when its author has write access to this repository and the PR's branch is in it, not in a fork. The agent reads only the comments the pipeline posted (`.github/scripts/pipeline_comments.sh`), so put a correction in the command itself, as free text after it.
+
 > ⚠️ A URL passed inline to `/rerun-probe` (e.g. `mainnet=https://node/?key=...`) lands in the PUBLIC PR comment and run log. If it embeds a token/API key, treat it as leaked and rotate it after the run — or reference a stored secret instead (`mainnet=use=PAID_RPC_1`).
 
 ### Required GitHub secrets
@@ -192,7 +194,7 @@ The three approval checks need an approval of the PR's current head from someone
 | Secret | Required | Used for |
 |---|---|---|
 | `CLAUDE_CODE_OAUTH_TOKEN` | yes | Claude auth — generate with `claude setup-token` (expires, rotate periodically). Swap to `ANTHROPIC_API_KEY` if subscription quotas throttle. |
-| `BOT_PAT` | yes | Classic PAT with `repo` + `workflow` + `read:packages`. Opens the PR (so `pull_request` events fire) and pulls the smart-router image from GHCR. |
+| `BOT_PAT` | yes | The bot account's fine-grained PAT, for this repository alone, with Contents and Pull requests: read and write. Opens the PR (so `pull_request` events fire), comments on it and pushes the fix pass. The agent does not get it. |
 | `PAID_RPC_1` / `PAID_RPC_2` / `PAID_RPC_3` | no | Paid RPC node URLs for boot/probe (Phase 8). |
 | `PAID_WS_1` | no | Paid WebSocket URL for subscription probing. |
 

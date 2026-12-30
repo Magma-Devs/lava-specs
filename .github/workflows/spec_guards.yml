@@ -41,7 +41,7 @@ jobs:
       - name: Run the guard test suites
         run: |
           rc=0
-          for t in .claude/skills/create-spec/scripts/test_*.sh; do
+          for t in .claude/skills/create-spec/scripts/test_*.sh .github/scripts/tests/test_*.sh; do
             echo "::group::$t"
             bash "$t" || { echo "::error file=$t::guard self-test failed"; rc=1; }
             echo "::endgroup::"
