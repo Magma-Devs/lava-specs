@@ -1601,6 +1601,42 @@
                 "name": "/cosmos/group/v1/votes_by_proposal/{proposal_id}",
                 "compute_units": 10,
                 "enabled": false
+              },
+              {
+                "enabled": true,
+                "name": "/ibc/apps/transfer/v1/total_escrow/{denom=**}",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": true,
+                "name": "/ibc/core/client/v1/client_creator/{client_id}",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
               }
             ],
             "headers": [],
@@ -1646,6 +1682,24 @@
               {
                 "enabled": true,
                 "name": "/cosmos/tx/v1beta1/decode/amino",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": true,
+                "name": "/ibc/core/client/v1/verify_membership",
                 "compute_units": 10,
                 "category": {
                   "deterministic": true,
@@ -1985,6 +2039,24 @@
               {
                 "enabled": true,
                 "name": "ibc.core.client.v1.Query/ClientCreator",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": true,
+                "name": "ibc.core.client.v1.Query/VerifyMembership",
                 "compute_units": 10,
                 "category": {
                   "deterministic": true,
@@ -3276,6 +3348,42 @@
                 "name": "cosmos.group.v1.Query/VotesByVoter",
                 "compute_units": 10,
                 "enabled": false
+              },
+              {
+                "enabled": true,
+                "name": "ibc.applications.transfer.v1.Query/DenomHash",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
+              },
+              {
+                "enabled": true,
+                "name": "ibc.applications.transfer.v1.Query/Params",
+                "compute_units": 10,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0,
+                  "hanging_api": false
+                },
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT",
+                  "default_value": "",
+                  "encoding": ""
+                }
               }
             ],
             "headers": [],
@@ -3353,7 +3461,586 @@
               }
             ]
           }
-        ]
+        ],
+        "errors": {
+          "schema_version": 1,
+          "rows": [
+            {
+              "id": "cosmossdk.mempool_is_full",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "mempool is full",
+              "error": "CHAIN_MEMPOOL_FULL",
+              "source": "https://github.com/solva-solutions/neutron-cosmos-sdk/blob/v0.53.4-neutron/client/broadcast.go#L67"
+            },
+            {
+              "id": "cosmossdk.tx_too_large",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "tx too large",
+              "error": "CHAIN_TX_TOO_LARGE",
+              "source": "https://github.com/solva-solutions/neutron-cosmos-sdk/blob/v0.53.4-neutron/client/broadcast.go#L73"
+            },
+            {
+              "id": "cosmossdk.out_of_gas",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "out of gas in location",
+              "error": "CHAIN_OUT_OF_GAS",
+              "source": "https://github.com/solva-solutions/neutron-cosmos-sdk/blob/v0.53.4-neutron/baseapp/recovery.go#L59"
+            },
+            {
+              "id": "cosmossdk.tx_timeout_height",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "regex": "timeout height: \\d+",
+              "error": "CHAIN_COSMOS_TX_TIMEOUT_HEIGHT",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/solva-solutions/neutron-cosmos-sdk/blob/v0.53.4-neutron/x/auth/ante/basic.go#L213"
+            },
+            {
+              "id": "cosmossdk.insufficient_funds_spendable",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "spendable balance",
+              "error": "CHAIN_INSUFFICIENT_FUNDS",
+              "source": "https://github.com/solva-solutions/neutron-cosmos-sdk/blob/v0.53.4-neutron/x/bank/keeper/send.go#L341"
+            },
+            {
+              "id": "cosmossdk.tx_indexing_disabled",
+              "interface": "tendermintrpc",
+              "methods": [
+                "tx",
+                "tx_search"
+              ],
+              "contains": "transaction indexing is disabled",
+              "error": "NODE_UNIMPLEMENTED",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/tx.go#L23"
+            },
+            {
+              "id": "cosmossdk.block_indexing_disabled",
+              "interface": "tendermintrpc",
+              "methods": [
+                "block_search"
+              ],
+              "contains": "block indexing is disabled",
+              "error": "NODE_UNIMPLEMENTED",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/blocks.go#L216"
+            },
+            {
+              "id": "cosmossdk.tx_not_found",
+              "interface": "tendermintrpc",
+              "methods": [
+                "tx"
+              ],
+              "regex": "tx \\([0-9A-Fa-f]+\\) not found",
+              "error": "CHAIN_TX_NOT_FOUND",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/tx.go#L32"
+            },
+            {
+              "id": "cosmossdk.tx_search_query_too_long",
+              "interface": "tendermintrpc",
+              "methods": [
+                "tx_search"
+              ],
+              "contains": "maximum query length exceeded",
+              "error": "CHAIN_COSMOS_QUERY_LENGTH_EXCEEDED",
+              "class": "C2",
+              "reason": "over_limit",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/tx.go#L67"
+            },
+            {
+              "id": "cosmossdk.invalid_order_by",
+              "interface": "tendermintrpc",
+              "methods": [
+                "tx_search",
+                "block_search"
+              ],
+              "contains": "expected order_by to be either",
+              "error": "CHAIN_COSMOS_INVALID_PARAMETER",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/tx.go#L97"
+            },
+            {
+              "id": "cosmossdk.height_not_positive",
+              "interface": "tendermintrpc",
+              "methods": [
+                "header",
+                "block",
+                "commit",
+                "block_results",
+                "validators",
+                "consensus_params"
+              ],
+              "contains": "height must be greater than 0",
+              "error": "CHAIN_COSMOS_INVALID_PARAMETER",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/env.go#L177"
+            },
+            {
+              "id": "cosmossdk.blockchain_range_invalid",
+              "interface": "tendermintrpc",
+              "methods": [
+                "blockchain"
+              ],
+              "contains": "can't be greater than max height",
+              "error": "CHAIN_COSMOS_INVALID_PARAMETER",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/blocks.go#L84"
+            },
+            {
+              "id": "cosmossdk.height_ahead_of_chain",
+              "interface": "tendermintrpc",
+              "methods": [
+                "header",
+                "block",
+                "commit",
+                "block_results",
+                "validators",
+                "consensus_params"
+              ],
+              "contains": "must be less than or equal to the current blockchain height",
+              "error": "CHAIN_BLOCK_NOT_FOUND",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/env.go#L180"
+            },
+            {
+              "id": "cosmossdk.height_pruned",
+              "interface": "tendermintrpc",
+              "methods": [
+                "header",
+                "block",
+                "commit",
+                "block_results",
+                "validators",
+                "consensus_params"
+              ],
+              "contains": "is not available, lowest height is",
+              "error": "CHAIN_STATE_PRUNED",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/env.go#L185"
+            },
+            {
+              "id": "cosmossdk.broadcast_confirmation_timeout",
+              "interface": "tendermintrpc",
+              "methods": [
+                "broadcast_tx_commit"
+              ],
+              "contains": "broadcast confirmation not received",
+              "error": "NODE_SERVICE_UNAVAILABLE",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/mempool.go#L100"
+            },
+            {
+              "id": "cosmossdk.commit_wait_timeout",
+              "interface": "tendermintrpc",
+              "methods": [
+                "broadcast_tx_commit"
+              ],
+              "contains": "timed out waiting for tx to be included in a block",
+              "error": "NODE_SERVICE_UNAVAILABLE",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/mempool.go#L135"
+            },
+            {
+              "id": "cosmossdk.max_subscription_clients",
+              "interface": "tendermintrpc",
+              "methods": [
+                "subscribe"
+              ],
+              "contains": "max_subscription_clients",
+              "error": "NODE_SUBSCRIPTION_LIMIT",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/mempool.go#L65"
+            },
+            {
+              "id": "cosmossdk.max_subscriptions_per_client",
+              "interface": "tendermintrpc",
+              "methods": [
+                "subscribe"
+              ],
+              "contains": "max_subscriptions_per_client",
+              "error": "NODE_SUBSCRIPTION_LIMIT",
+              "source": "https://github.com/cometbft/cometbft/blob/v0.38.19/rpc/core/mempool.go#L67"
+            },
+            {
+              "id": "cosmossdk.wasm_query_failed",
+              "interface": [
+                "rest",
+                "grpc"
+              ],
+              "methods": [
+                "cosmwasm.wasm.v1.Query/SmartContractState",
+                "GET /cosmwasm/wasm/v1/contract/{address}/smart/{query_data}"
+              ],
+              "contains": "query wasm contract failed",
+              "error": "CHAIN_COSMOS_WASM_QUERY_FAILED",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/solva-solutions/neutron-wasmd/blob/v0.61.17-neutron/x/wasm/keeper/keeper.go#L913"
+            },
+            {
+              "id": "cosmossdk.wasm_contract_not_found",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "no such contract",
+              "error": "CHAIN_ACCOUNT_NOT_FOUND",
+              "source": "https://github.com/solva-solutions/neutron-wasmd/blob/v0.61.17-neutron/x/wasm/types/errors.go#L76"
+            },
+            {
+              "id": "cosmossdk.wasm_code_not_found",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "no such code",
+              "error": "CHAIN_COSMOS_CONTRACT_CODE_NOT_FOUND",
+              "class": "C3",
+              "reason": "not_found",
+              "source": "https://github.com/solva-solutions/neutron-wasmd/blob/v0.61.17-neutron/x/wasm/types/errors.go#L86"
+            },
+            {
+              "id": "cosmossdk.wasm_execute_failed",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "execute wasm contract failed",
+              "error": "CHAIN_COSMOS_WASM_EXECUTE_FAILED",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/solva-solutions/neutron-wasmd/blob/v0.61.17-neutron/x/wasm/keeper/keeper.go#L461"
+            },
+            {
+              "id": "cosmossdk.wasm_instantiate_failed",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "instantiate wasm contract failed",
+              "error": "CHAIN_COSMOS_WASM_INSTANTIATE_FAILED",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/solva-solutions/neutron-wasmd/blob/v0.61.17-neutron/x/wasm/keeper/keeper.go#L369"
+            },
+            {
+              "id": "cosmossdk.wasm_migrate_failed",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "migrate wasm contract failed",
+              "error": "CHAIN_COSMOS_WASM_MIGRATE_FAILED",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/solva-solutions/neutron-wasmd/blob/v0.61.17-neutron/x/wasm/keeper/keeper.go#L635"
+            },
+            {
+              "id": "cosmossdk.wasm_query_stack_exceeded",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "max query stack size exceeded",
+              "error": "CHAIN_COSMOS_WASM_LIMIT_EXCEEDED",
+              "class": "C2",
+              "reason": "over_limit",
+              "source": "https://github.com/solva-solutions/neutron-wasmd/blob/v0.61.17-neutron/x/wasm/keeper/keeper.go#L929"
+            },
+            {
+              "id": "cosmossdk.wasm_call_depth_exceeded",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "max call depth exceeded",
+              "error": "CHAIN_COSMOS_WASM_LIMIT_EXCEEDED",
+              "class": "C2",
+              "reason": "over_limit",
+              "source": "https://github.com/solva-solutions/neutron-wasmd/blob/v0.61.17-neutron/x/wasm/keeper/keeper.go#L947"
+            },
+            {
+              "id": "cosmossdk.icq_not_found",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "there is no query with id",
+              "error": "CHAIN_COSMOS_ICQ_NOT_FOUND",
+              "class": "C3",
+              "reason": "not_found",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/interchainqueries/keeper/keeper.go#L102"
+            },
+            {
+              "id": "cosmossdk.icq_result_not_found",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "no query result",
+              "error": "CHAIN_COSMOS_ICQ_RESULT_NOT_FOUND",
+              "class": "C3",
+              "reason": "not_found",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/interchainqueries/keeper/keeper.go#L222"
+            },
+            {
+              "id": "cosmossdk.interchain_account_not_found",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "no interchain account found for portid",
+              "error": "CHAIN_COSMOS_INTERCHAIN_ACCOUNT_NOT_FOUND",
+              "class": "C3",
+              "reason": "not_found",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/interchaintxs/keeper/grpc_query_interchainaccount.go#L33"
+            },
+            {
+              "id": "cosmossdk.pagination_limit_exceeded",
+              "interface": [
+                "rest",
+                "grpc"
+              ],
+              "contains": "is more than maximum allowed",
+              "error": "CHAIN_COSMOS_PAGINATION_LIMIT_EXCEEDED",
+              "class": "C2",
+              "reason": "over_limit",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/contractmanager/keeper/grpc_query_failure.go#L28"
+            },
+            {
+              "id": "cosmossdk.dex_pool_not_found",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "pool not found",
+              "error": "CHAIN_COSMOS_POOL_NOT_FOUND",
+              "class": "C3",
+              "reason": "not_found",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/dex/types/errors.go#L277"
+            },
+            {
+              "id": "cosmossdk.dex_tranche_not_found",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "limit order tranche not found",
+              "error": "CHAIN_COSMOS_TRANCHE_NOT_FOUND",
+              "class": "C3",
+              "reason": "not_found",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/dex/types/errors.go#L29"
+            },
+            {
+              "id": "cosmossdk.dex_paused",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "dex has been paused",
+              "error": "CHAIN_COSMOS_DEX_PAUSED",
+              "class": "C3",
+              "reason": "method_off",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/dex/types/errors.go#L179"
+            },
+            {
+              "id": "cosmossdk.dex_withdraw_only",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "dex is in withdraw only mode",
+              "error": "CHAIN_COSMOS_DEX_WITHDRAW_ONLY",
+              "class": "C3",
+              "reason": "method_off",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/dex/types/errors.go#L292"
+            },
+            {
+              "id": "cosmossdk.dex_jit_limit_reached",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "maximum jit limitorders per block has already been reached",
+              "error": "CHAIN_COSMOS_DEX_JIT_LIMIT_REACHED",
+              "class": "C2",
+              "reason": "over_limit",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/dex/types/errors.go#L184"
+            },
+            {
+              "id": "cosmossdk.dex_routes_per_request_exceeded",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "number of routes per request must be less or equal to",
+              "error": "CHAIN_COSMOS_DEX_ROUTE_LIMIT_EXCEEDED",
+              "class": "C2",
+              "reason": "over_limit",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/dex/types/errors.go#L282"
+            },
+            {
+              "id": "cosmossdk.dex_hops_per_route_exceeded",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "number of hops per route must be less or equal to",
+              "error": "CHAIN_COSMOS_DEX_ROUTE_LIMIT_EXCEEDED",
+              "class": "C2",
+              "reason": "over_limit",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/dex/types/errors.go#L287"
+            },
+            {
+              "id": "cosmossdk.dex_fok_not_filled",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "fill or kill limit order couldn't be executed in its entirety",
+              "error": "CHAIN_COSMOS_DEX_ORDER_NOT_FILLED",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/dex/types/errors.go#L89"
+            },
+            {
+              "id": "cosmossdk.dex_all_routes_failed",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "all multihop routes failed limitprice check",
+              "error": "CHAIN_COSMOS_DEX_ORDER_NOT_FILLED",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/dex/types/errors.go#L119"
+            },
+            {
+              "id": "cosmossdk.dex_limit_price_not_satisfied",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "trade cannot be filled at the specified limitprice",
+              "error": "CHAIN_COSMOS_DEX_ORDER_NOT_FILLED",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/dex/types/errors.go#L174"
+            },
+            {
+              "id": "cosmossdk.dex_no_liquidity",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "no tradable liquidity below limitsellprice",
+              "error": "CHAIN_COSMOS_DEX_ORDER_NOT_FILLED",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/dex/types/errors.go#L224"
+            },
+            {
+              "id": "cosmossdk.denom_already_exists",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "attempting to create a denom that already exists",
+              "error": "CHAIN_COSMOS_DENOM_ALREADY_EXISTS",
+              "class": "C2",
+              "reason": "invalid",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/tokenfactory/types/errors.go#L11"
+            },
+            {
+              "id": "cosmossdk.denom_does_not_exist",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "denom does not exist",
+              "error": "CHAIN_COSMOS_DENOM_NOT_FOUND",
+              "class": "C3",
+              "reason": "not_found",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/tokenfactory/types/errors.go#L19"
+            },
+            {
+              "id": "cosmossdk.globalfee_fee_not_subset",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "fee is not a subset of required fees",
+              "error": "CHAIN_INSUFFICIENT_FEE",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/globalfee/ante/fee.go#L84"
+            },
+            {
+              "id": "cosmossdk.globalfee_bypass_gas_exceeded",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "exceeds the maximum allowed gas value of",
+              "error": "CHAIN_COSMOS_BYPASS_GAS_EXCEEDED",
+              "class": "C2",
+              "reason": "over_limit",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/globalfee/ante/fee.go#L133"
+            },
+            {
+              "id": "cosmossdk.ibc_rate_limit_exceeded",
+              "interface": [
+                "rest",
+                "grpc",
+                "tendermintrpc"
+              ],
+              "contains": "rate limit exceeded",
+              "error": "CHAIN_COSMOS_IBC_RATE_LIMIT_EXCEEDED",
+              "class": "C2",
+              "reason": "over_limit",
+              "source": "https://github.com/solva-solutions/neutron/blob/v11.5.0/x/ibc-rate-limit/rate_limit.go#L39"
+            }
+          ]
+        }
       },
       {
         "index": "NEUTRONT",

@@ -556,7 +556,7 @@ One `sonnet` subagent in clean context, again with no worktree, for the same sta
 
 Prior reports are archived to `docs/<chain>/_archive/` first, and any stale un-suffixed `SPEC_REVIEW_GAPS.md` is removed, so the reviewer's `/review-spec` (whose Phase 1 scans `docs/<CHAIN_NAME>/`) cannot anchor on them.
 
-Same `/review-spec` audit and same three settled-decision exclusions as Phase 9, **plus one check unique to this phase**: enumerate every `enabled: false` api/collection with `jq` and confirm each has a positive-evidence row (docs-explicit or client-source, with URL) in the **Disabled-API Justifications PR comment** (read via `gh pr view --json comments`, falling back to the ledger carried in the PR body). **Any disabled entry without one is a CRITICAL finding.**
+Same `/review-spec` audit and same three settled-decision exclusions as Phase 9, **plus one check unique to this phase**: enumerate every `enabled: false` api/collection with `jq` and confirm each has a positive-evidence row (docs-explicit or client-source, with URL) in the **Disabled-API Justifications PR comment** (read via `.github/scripts/pipeline_comments.sh`, falling back to the ledger carried in the PR body). **Any disabled entry without one is a CRITICAL finding.**
 
 Unlike Phase 9, this reviewer returns the **full report body** plus its TALLY.
 

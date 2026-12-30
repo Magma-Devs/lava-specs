@@ -10,10 +10,10 @@
 #        gh api -X PUT /repos/<owner>/<repo>/actions/permissions/workflow \
 #          -f default_workflow_permissions=write -F can_approve_pull_request_reviews=true
 #   3. The create-spec skill must be present on `main`.
-#   4. Secret BOT_PAT — a consolidated classic PAT with repo + workflow +
-#      read:packages scopes. THIS workflow uses BOT_PAT only to open the PR
-#      (so pull_request events fire for spec_pipeline.yml). The read:packages
-#      scope is used by spec_pipeline.yml when it pulls the smart-router image.
+#   4. Secret BOT_PAT — the bot account's token: a fine-grained PAT for this
+#      repository alone, with Contents and Pull requests: read and write. THIS
+#      workflow uses BOT_PAT only to open the PR (so pull_request events fire
+#      for spec_pipeline.yml).
 #
 # The PR is opened with BOT_PAT so that pull_request events fire and
 # spec_pipeline.yml (boot/probe/review phases) triggers automatically.
@@ -112,7 +112,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::error::BOT_PAT secret is empty/unset. Store a classic PAT with scopes: repo + workflow + read:packages."
+            echo "::error::BOT_PAT secret is empty/unset. Store a fine-grained PAT for this repository with Contents and Pull requests: read and write."
             exit 1
           fi
           # 1) Token authenticates at all.
@@ -144,9 +144,8 @@ jobs:
           if [ -n "$scopes" ]; then
             case "$norm" in
               *",repo,"*) echo "OK: classic 'repo' scope present — can create PRs." ;;
-              *) echo "::error::BOT_PAT (classic) is missing the 'repo' scope — gh pr create will fail with 'Resource not accessible by personal access token (createPullRequest)'. Regenerate with repo + workflow + read:packages."; exit 1 ;;
+              *) echo "::error::BOT_PAT (classic) is missing the 'repo' scope — gh pr create will fail with 'Resource not accessible by personal access token (createPullRequest)'. Replace it with a fine-grained PAT for this repository, with Contents and Pull requests: read and write."; exit 1 ;;
             esac
-            case "$norm" in *",read:packages,"*) : ;; *) echo "::warning::BOT_PAT missing 'read:packages' — spec_pipeline.yml needs it to pull the smart-router image from GHCR." ;; esac
             case "$norm" in *",workflow,"*) : ;; *) echo "::warning::BOT_PAT missing 'workflow' scope — only needed if it must push workflow-file changes." ;; esac
           else
             echo "::warning::BOT_PAT is a fine-grained PAT (no OAuth scopes header). Auth + write access are confirmed, but this preflight cannot non-mutatingly verify 'Pull requests: write'. If gh pr create later fails with 'createPullRequest', grant 'Pull requests: Read and write' for $REPO."
@@ -789,9 +788,7 @@ jobs:
       - name: Open pull request
         env:
           # PAT (not GITHUB_TOKEN): a GITHUB_TOKEN-opened PR does NOT fire
-          # pull_request events, which spec_pipeline.yml needs. One consolidated
-          # classic PAT is stored as BOT_PAT (repo + workflow here; the
-          # read:packages scope is used by spec_pipeline.yml, not this step).
+          # pull_request events, which spec_pipeline.yml needs.
           GH_TOKEN: ${{ secrets.BOT_PAT }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           CHAIN: ${{ github.event.inputs.chain_name }}
