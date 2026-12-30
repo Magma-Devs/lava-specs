@@ -141,21 +141,6 @@
                                 }
                             },
                             {
-                                "name": "archive_v1_stopStorageDiff",
-                                "block_parsing": {
-                                    "parser_arg": [
-                                        ""
-                                    ],
-                                    "parser_func": "EMPTY"
-                                },
-                                "compute_units": 10,
-                                "enabled": true,
-                                "category": {
-                                    "deterministic": false,
-                                    "stateful": 0
-                                }
-                            },
-                            {
                                 "name": "archive_v1_storage",
                                 "block_parsing": {
                                     "parser_arg": [
@@ -2765,7 +2750,407 @@
                             }
                         ]
                     }
-                ]
+                ],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "substrate.tx_bad_format",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1001,
+                            "error": "CHAIN_SUBSTRATE_BAD_FORMAT",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L104-L108",
+                            "note": "BAD_FORMAT = AUTHOR base 1000 + 1; submit_and_watch_extrinsic decodes the bytes itself and answers this when they are not an extrinsic. Same client code as Polkadot/Asset Hub; ACA serves author_submitAndWatchExtrinsic."
+                        },
+                        {
+                            "id": "substrate.tx_undecodable",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic"
+                            ],
+                            "code": 1040,
+                            "contains": "Client error:",
+                            "error": "CHAIN_SUBSTRATE_BAD_FORMAT",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L196-L200",
+                            "note": "submit_extrinsic wraps its own decode failure in Error::Client, which falls to OTHER_ERR = 1040. Live-confirmed on Acala mainnet 2026-12-23: author_submitExtrinsic([\"0xdeadbeef\"]) answered code 1040, message \"Client error: Could not decode `OpaqueExtrinsic.0`: ...\"."
+                        },
+                        {
+                            "id": "substrate.tx_stale",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1010,
+                            "field": "detail",
+                            "contains": "Transaction is outdated",
+                            "error": "CHAIN_NONCE_TOO_LOW",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/runtime/src/transaction_validity.rs#L113",
+                            "note": "InvalidTransaction::Stale: the account's nonce has already passed this extrinsic's nonce. code 1010 is POOL_INVALID_TX and the validity message sits in the error's data (author/error.rs#L128-L135)."
+                        },
+                        {
+                            "id": "substrate.tx_future",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1010,
+                            "field": "detail",
+                            "contains": "Transaction will be valid in the future",
+                            "error": "CHAIN_NONCE_TOO_HIGH",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/runtime/src/transaction_validity.rs#L112",
+                            "note": "InvalidTransaction::Future: the transaction is not yet valid (e.g. nonce too high). code 1010 is POOL_INVALID_TX, message in the error's data."
+                        },
+                        {
+                            "id": "substrate.tx_payment",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1010,
+                            "field": "detail",
+                            "contains": "Inability to pay some fees",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/runtime/src/transaction_validity.rs#L117-L119",
+                            "note": "InvalidTransaction::Payment: the account cannot pay the fees (Acala's multi-currency fee pallet runs through the same SignedExtension pipeline and the same validity enum)."
+                        },
+                        {
+                            "id": "substrate.tx_bad_proof",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1010,
+                            "field": "detail",
+                            "contains": "Transaction has a bad signature",
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/runtime/src/transaction_validity.rs#L114",
+                            "note": "InvalidTransaction::BadProof: the signature or signed extra data does not verify."
+                        },
+                        {
+                            "id": "substrate.tx_ancient_birth_block",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1010,
+                            "field": "detail",
+                            "contains": "Transaction has an ancient birth block",
+                            "error": "CHAIN_SUBSTRATE_ANCIENT_BIRTH_BLOCK",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/runtime/src/transaction_validity.rs#L115",
+                            "note": "InvalidTransaction::AncientBirthBlock: the mortal era has passed and the extrinsic must be rebuilt."
+                        },
+                        {
+                            "id": "substrate.tx_exhausts_resources",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1010,
+                            "field": "detail",
+                            "contains": "Transaction would exhaust the block limits",
+                            "error": "CHAIN_SUBSTRATE_EXHAUSTS_RESOURCES",
+                            "class": "C2",
+                            "reason": "over_limit",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/runtime/src/transaction_validity.rs#L116",
+                            "note": "InvalidTransaction::ExhaustsResources: the extrinsic alone is over the runtime's per-extrinsic weight/length limit; validated on an empty block, so every node running the runtime answers the same."
+                        },
+                        {
+                            "id": "substrate.tx_call_not_expected",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1010,
+                            "field": "detail",
+                            "contains": "Transaction call is not expected",
+                            "error": "CHAIN_SUBSTRATE_CALL_NOT_EXPECTED",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/runtime/src/transaction_validity.rs#L111",
+                            "note": "InvalidTransaction::Call: the runtime does not expect this call."
+                        },
+                        {
+                            "id": "substrate.tx_bad_signer",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1010,
+                            "field": "detail",
+                            "contains": "Invalid signing address",
+                            "error": "CHAIN_SUBSTRATE_BAD_SIGNER",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/runtime/src/transaction_validity.rs#L127",
+                            "note": "InvalidTransaction::BadSigner: the sending address is disabled or known invalid."
+                        },
+                        {
+                            "id": "substrate.tx_invalid",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1010,
+                            "error": "CHAIN_SUBSTRATE_INVALID_TRANSACTION",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L114-L135",
+                            "note": "Catch-all for every other InvalidTransaction the runtime declares, Custom(u8) and Module{palletIndex,error} included — this is where an Acala-specific pallet validity reason (e.g. its fee-pool or custom-currency SignedExtensions) lands; AcalaNetwork/Acala itself is not a usable source (hard rule 3), but the wrapping code and class are polkadot-sdk's own. Keep after the rows that read /detail."
+                        },
+                        {
+                            "id": "substrate.tx_unknown_validity",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1011,
+                            "error": "NODE_SUBSTRATE_UNKNOWN_VALIDITY",
+                            "class": "C5",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L136-L142",
+                            "note": "UnknownTransaction: the node could not determine validity (CannotLookup, NoUnsignedValidator, Custom)."
+                        },
+                        {
+                            "id": "substrate.tx_temporarily_banned",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1012,
+                            "error": "CHAIN_SUBSTRATE_TX_BANNED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L143-L148",
+                            "note": "This node's pool banned the hash for its ban_time (30 min default); another node's ban list is its own."
+                        },
+                        {
+                            "id": "substrate.tx_priority_too_low",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1014,
+                            "contains": "Priority is too low",
+                            "error": "CHAIN_TX_REPLACEMENT_UNDERPRICED",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L155-L159",
+                            "note": "The pool holds a transaction with the same tags and higher priority."
+                        },
+                        {
+                            "id": "substrate.tx_cycle_detected",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1015,
+                            "error": "CHAIN_SUBSTRATE_CYCLE_DETECTED",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L160-L165",
+                            "note": "The transaction's provides/requires tags would close a dependency cycle in the pool."
+                        },
+                        {
+                            "id": "substrate.tx_immediately_dropped",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1016,
+                            "error": "CHAIN_MEMPOOL_FULL",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L166-L170",
+                            "note": "ImmediatelyDropped: the transaction could not enter the pool because of the pool's limits."
+                        },
+                        {
+                            "id": "substrate.tx_unactionable",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1018,
+                            "error": "CHAIN_SUBSTRATE_UNACTIONABLE",
+                            "class": "C3",
+                            "reason": "method_off",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L171-L176",
+                            "note": "The transaction is not propagable and this node authors no blocks; only a block-authoring node can act on it."
+                        },
+                        {
+                            "id": "substrate.tx_no_tags",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1019,
+                            "error": "CHAIN_SUBSTRATE_NO_TAGS",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L177-L181",
+                            "note": "The runtime returned no provides tags for the transaction, so the pool cannot identify it."
+                        },
+                        {
+                            "id": "substrate.tx_invalid_block_id",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1020,
+                            "error": "CHAIN_SUBSTRATE_INVALID_BLOCK_ID",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L182-L187",
+                            "note": "The pool was asked to validate at a block this node does not have; a node with that block answers normally."
+                        },
+                        {
+                            "id": "substrate.tx_future_rejected",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "author_submitExtrinsic",
+                                "author_submitAndWatchExtrinsic"
+                            ],
+                            "code": 1021,
+                            "error": "CHAIN_SUBSTRATE_FUTURE_TX_REJECTED",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/author/error.rs#L188-L194",
+                            "note": "RejectedFutureTransaction: this pool is configured to take no future transactions; another node may take it."
+                        },
+                        {
+                            "id": "substrate.chain_header_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "chain_getHeader"
+                            ],
+                            "answer": true,
+                            "at": "/result",
+                            "code": null,
+                            "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/chain/chain_full.rs#L65-L67",
+                            "note": "FullChain::header maps HeaderBackend::header straight through, None for an unknown hash. Live-confirmed on Acala mainnet 2026-12-23: chain_getHeader on an all-zero hash answered {\"result\":null}."
+                        },
+                        {
+                            "id": "substrate.chain_block_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "chain_getBlock"
+                            ],
+                            "answer": true,
+                            "at": "/result",
+                            "code": null,
+                            "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/chain/chain_full.rs#L69-L71",
+                            "note": "FullChain::block maps BlockBackend::block straight through, None for an unknown hash."
+                        },
+                        {
+                            "id": "substrate.chain_block_hash_not_found",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "chain_getBlockHash"
+                            ],
+                            "answer": true,
+                            "at": "/result",
+                            "code": null,
+                            "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/chain/mod.rs#L72-L85",
+                            "note": "block_hash(number) for a number past this node's chain calls HeaderBackend::hash, None if not in the chain."
+                        },
+                        {
+                            "id": "substrate.chain_block_num_overflow",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "chain_getBlockHash"
+                            ],
+                            "code": 3001,
+                            "contains": "the max block number is u32",
+                            "error": "CHAIN_SUBSTRATE_BLOCK_NUMBER_INVALID",
+                            "class": "C2",
+                            "reason": "over_limit",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/chain/mod.rs#L76-L82",
+                            "note": "chain_getBlockHash with a number above u32::MAX; the chain DB indexes blocks by u32 on every node, so this holds everywhere."
+                        },
+                        {
+                            "id": "substrate.chain_unknown_block",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "chain_getHeader",
+                                "chain_getBlock"
+                            ],
+                            "code": 3002,
+                            "contains": "UnknownBlock:",
+                            "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/chain/error.rs#L36-L43",
+                            "note": "The rarer path where header()/block() return Err rather than Ok(None): sp_blockchain::Error::UnknownBlock wrapped as chain::Error::Client. Kept after the null-result rows above, which answer the common case."
+                        },
+                        {
+                            "id": "substrate.state_pruned",
+                            "interface": "jsonrpc",
+                            "code": 4003,
+                            "contains": "already discarded",
+                            "error": "CHAIN_STATE_PRUNED",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/db/src/lib.rs#L2714,L2822,L2887",
+                            "note": "state_getStorage/state_call/state_getRuntimeVersion etc at a block whose state this node already pruned. Router-owned CHAIN_STATE_PRUNED already covers this meaning elsewhere in the catalog, so no class/reason here."
+                        },
+                        {
+                            "id": "substrate.state_unknown_block",
+                            "interface": "jsonrpc",
+                            "code": 4003,
+                            "regex": "(?i)UnknownBlock:|unknown Block:",
+                            "error": "CHAIN_SUBSTRATE_BLOCK_NOT_FOUND",
+                            "class": "C3",
+                            "reason": "not_found",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/state/error.rs#L87 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/blockchain/src/error.rs#L59-L60 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/api/src/lib.rs#L578-L579",
+                            "note": "A block hash this node doesn't know, at the 4003 catch-all code. Storage reads carry sp_blockchain's 'UnknownBlock:'; runtime-API reads carry sp_api's 'Api called for an unknown Block:'. Must sit after substrate.state_pruned, which matches the same code plus the more specific 'already discarded' text."
+                        },
+                        {
+                            "id": "substrate.unsafe_rpc_denied",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "system_peers",
+                                "system_unstable_networkState",
+                                "system_dryRun",
+                                "system_dryRunAt",
+                                "state_trieMigrationStatus"
+                            ],
+                            "code": -32601,
+                            "contains": "unsafe to be called externally",
+                            "error": "NODE_SUBSTRATE_UNSAFE_RPC_DENIED",
+                            "class": "C3",
+                            "reason": "method_off",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/policy.rs#L55-L70 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/system/mod.rs#L118-L130 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/utils/frame/rpc/system/src/lib.rs#L52,L121 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/utils/frame/rpc/state-trie-migration-rpc/src/lib.rs#L139,L168",
+                            "note": "check_if_safe denies these five methods when the node runs with --rpc-methods Safe/Auto (the default for a public-facing node); a node started with --rpc-methods Unsafe serves them. Reuses jsonrpsee's MethodNotFound code (-32601), so the message text is what distinguishes it from a genuinely absent method. Holds at every version checked."
+                        }
+                    ]
+                }
             }
         ]
     }

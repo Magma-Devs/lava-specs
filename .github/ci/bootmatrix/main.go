@@ -1,5 +1,5 @@
 // bootmatrix boots the chains of a lava-specs tree the way a smart-router release boots them from
-// the specs its image bundles, up to the point where an endpoint dials its first provider (smart-router
+// a bundle folder (--bundled-spec-dir), up to the point where an endpoint dials its first provider (smart-router
 // PRD for per-chain error classification, §5.6 and §8.2; MAG-5847).
 //
 // It is not built in this repository. spec_errors.yml copies it into a smart-router checkout at each
@@ -34,8 +34,8 @@
 //	no_interface   the chain's spec serves no interface in an enabled collection: no endpoint
 //	absent         the chain is not in the catalog (the change deleted it)
 //
-// or {"error": "..."} when the bundle itself does not load: a router image bundling DIR would not
-// start, whatever its chains.
+// or {"error": "..."} when the bundle itself does not load: a router given DIR as its bundle would
+// not start, whatever its chains.
 package main
 
 import (
@@ -56,9 +56,9 @@ import (
 	"github.com/magma-Devs/smart-router/utils"
 )
 
-// specCommit is the SPEC_COMMIT the staged bundle carries. The image build writes the lava-specs
-// commit it fetched; the loader only needs a commit id, and what this run boots is DIR, whatever
-// its commit.
+// specCommit is the SPEC_COMMIT the staged bundle carries. scripts/fetch-lava-specs.sh writes the
+// lava-specs commit it fetched; the loader only needs a commit id, and what this run boots is DIR,
+// whatever its commit.
 const specCommit = "0000000000000000000000000000000000000000"
 
 type entry struct {
@@ -139,8 +139,9 @@ func run(dir, chainsFile string) (report, error) {
 	return out, nil
 }
 
-// stage copies dir's top-level *.json files into bundle with a SPEC_COMMIT beside them, as the image
-// build stages lava-specs: what sits below the top level is tooling, never the catalog.
+// stage copies dir's top-level *.json files into bundle with a SPEC_COMMIT beside them, as
+// scripts/fetch-lava-specs.sh stages lava-specs: what sits below the top level is tooling, never the
+// catalog.
 func stage(dir, bundle string) error {
 	files, err := filepath.Glob(filepath.Join(dir, "*.json"))
 	if err != nil {

@@ -10,6 +10,193 @@
                 "average_block_time": 3000,
                 "allowed_block_lag_for_qos_sync": 4,
                 "imports": [],
+                "errors": {
+                    "schema_version": 1,
+                    "rows": [
+                        {
+                            "id": "tron.broadcast_sigerror",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "SIGERROR",
+                            "error": "CHAIN_INVALID_SIGNATURE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L553-L557"
+                        },
+                        {
+                            "id": "tron.broadcast_no_connection",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "NO_CONNECTION",
+                            "error": "NODE_SERVICE_UNAVAILABLE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L511-L516"
+                        },
+                        {
+                            "id": "tron.broadcast_not_enough_connection",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "NOT_ENOUGH_EFFECTIVE_CONNECTION",
+                            "regex": "(?i)effective connection:|(?:45|65)666665637469766520636f6e6e656374696f6e3a",
+                            "error": "NODE_SERVICE_UNAVAILABLE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.3/framework/src/main/java/org/tron/core/Wallet.java#L542-L604",
+                            "note": "Reads only the refusal a node with too few peers gives before it takes the transaction, 'Effective connection:N lt minEffectiveConnection:M', as text or as the hex /wallet/broadcasttransaction prints. The same code with 'P2P broadcast failed.' comes after pushTransaction has put the transaction in the node's pool, so no row reads it: the router's own rule reads it as CHAIN_TX_ALREADY_KNOWN."
+                        },
+                        {
+                            "id": "tron.broadcast_block_unsolidified",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "BLOCK_UNSOLIDIFIED",
+                            "error": "NODE_SERVICE_UNAVAILABLE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.7.4/framework/src/main/java/org/tron/core/Wallet.java#L502-L506"
+                        },
+                        {
+                            "id": "tron.broadcast_too_big",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "TOO_BIG_TRANSACTION_ERROR",
+                            "error": "CHAIN_TX_TOO_LARGE",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L583-L587"
+                        },
+                        {
+                            "id": "tron.broadcast_bandwidth_error",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "BANDWITH_ERROR",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L568-L572"
+                        },
+                        {
+                            "id": "tron.broadcast_tapos_error",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "TAPOS_ERROR",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L578-L582"
+                        },
+                        {
+                            "id": "tron.broadcast_expired",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "TRANSACTION_EXPIRATION_ERROR",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L588-L592"
+                        },
+                        {
+                            "id": "tron.broadcast_contract_validate_error",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "CONTRACT_VALIDATE_ERROR",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L558-L562"
+                        },
+                        {
+                            "id": "tron.broadcast_contract_exe_error",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "CONTRACT_EXE_ERROR",
+                            "error": "CHAIN_TX_REJECTED",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L563-L567"
+                        },
+                        {
+                            "id": "tron.jsonrpc_block_filter_limit",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_newBlockFilter"
+                            ],
+                            "code": -32005,
+                            "contains": "exceed max block filters",
+                            "error": "NODE_SUBSCRIPTION_LIMIT",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.1/framework/src/main/java/org/tron/core/services/jsonrpc/TronJsonRpcImpl.java#L1445"
+                        },
+                        {
+                            "id": "tron.jsonrpc_log_filter_limit",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_newFilter"
+                            ],
+                            "code": -32005,
+                            "contains": "exceed max log filters",
+                            "error": "NODE_SUBSCRIPTION_LIMIT",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.2/framework/src/main/java/org/tron/core/services/jsonrpc/TronJsonRpcImpl.java#L1459"
+                        },
+                        {
+                            "id": "tron.jsonrpc_block_range_limit",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_getLogs",
+                                "eth_getFilterLogs"
+                            ],
+                            "code": -32602,
+                            "contains": "exceed max block range",
+                            "error": "CHAIN_TRON_BLOCK_RANGE_LIMIT",
+                            "class": "C3",
+                            "reason": "limit",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.0/framework/src/main/java/org/tron/core/services/jsonrpc/filters/LogFilterWrapper.java#L95"
+                        },
+                        {
+                            "id": "tron.jsonrpc_method_not_available",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "eth_newFilter",
+                                "eth_newBlockFilter",
+                                "eth_uninstallFilter",
+                                "eth_getFilterChanges",
+                                "eth_getLogs",
+                                "eth_getFilterLogs",
+                                "buildTransaction"
+                            ],
+                            "code": -32601,
+                            "contains": "does not exist/is not available in",
+                            "error": "NODE_UNIMPLEMENTED",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.4.2/framework/src/main/java/org/tron/core/services/jsonrpc/TronJsonRpcImpl.java#L966-L1188"
+                        }
+                    ],
+                    "shapes": [
+                        {
+                            "id": "tron.broadcast_result",
+                            "interface": "rest",
+                            "methods": [
+                                "POST /wallet/broadcasttransaction",
+                                "POST /wallet/broadcasthex"
+                            ],
+                            "code": "/code",
+                            "message": "/message",
+                            "when": {
+                                "at": "/code",
+                                "not": "SUCCESS"
+                            },
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.3/framework/src/main/java/org/tron/core/services/http/servlets/BroadcastServlet.java#L58-L62"
+                        }
+                    ]
+                },
                 "api_collections": [
                     {
                         "enabled": true,
@@ -267,6 +454,36 @@
                                         ""
                                     ],
                                     "parser_func": "EMPTY"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/wallet/getmemofee",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/wallet/totaltransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
                                 },
                                 "compute_units": 10,
                                 "enabled": true,
@@ -2070,6 +2287,51 @@
                                     "deterministic": false,
                                     "stateful": 0
                                 }
+                            },
+                            {
+                                "name": "/wallet/getmemofee",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/wallet/totaltransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/wallet/createCommonTransaction",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
                             }
                         ],
                         "headers": [],
@@ -2304,6 +2566,21 @@
                                 "enabled": true,
                                 "category": {
                                     "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/walletsolidity/listexchanges",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
                                     "stateful": 0
                                 }
                             }
@@ -2858,6 +3135,176 @@
                                     "deterministic": true,
                                     "stateful": 0
                                 }
+                            },
+                            {
+                                "name": "/walletsolidity/listexchanges",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 10,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/walletsolidity/getexchangebyid",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/walletsolidity/getmarketorderbyaccount",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/walletsolidity/getmarketorderbyid",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/walletsolidity/getmarketorderlistbypair",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/walletsolidity/getmarketpairlist",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/walletsolidity/getmarketpricebypair",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": true,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/walletsolidity/isshieldedtrc20contractnotespent",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 20,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                }
+                            },
+                            {
+                                "name": "/walletsolidity/scanshieldedtrc20notesbyivk",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 60,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.start_block_index",
+                                        "parse_type": "BLOCK_EARLIEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.end_block_index",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "/walletsolidity/scanshieldedtrc20notesbyovk",
+                                "block_parsing": {
+                                    "parser_arg": [
+                                        "latest"
+                                    ],
+                                    "parser_func": "DEFAULT"
+                                },
+                                "compute_units": 60,
+                                "enabled": true,
+                                "category": {
+                                    "deterministic": false,
+                                    "stateful": 0
+                                },
+                                "parsers": [
+                                    {
+                                        "parse_path": ".params.start_block_index",
+                                        "parse_type": "BLOCK_EARLIEST"
+                                    },
+                                    {
+                                        "parse_path": ".params.end_block_index",
+                                        "parse_type": "BLOCK_LATEST"
+                                    }
+                                ]
                             }
                         ],
                         "headers": [],
