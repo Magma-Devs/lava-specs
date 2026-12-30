@@ -16,6 +16,22 @@
                     "schema_version": 1,
                     "rows": [
                         {
+                            "id": "celestia.rest_broadcast_tx_decode_refused",
+                            "interface": [
+                                "rest"
+                            ],
+                            "methods": [
+                                "POST /cosmos/tx/v1beta1/txs"
+                            ],
+                            "scope": "write",
+                            "status": 500,
+                            "regex": "^codespace sdk code 2: tx parse error(:|$)",
+                            "error": "CHAIN_TX_REJECTED",
+                            "write": "refused_it",
+                            "source": "https://github.com/cosmos/cosmos-sdk/blob/v0.50.13/x/auth/tx/decoder.go#L18-L24",
+                            "note": "The SDK's decoder refuses bytes that do not decode as a transaction with ErrTxDecode (sdk 2, \"tx parse error\"). celestia-app's CheckTx (app/check_tx.go in celestia-app v11.0.0) returns that error before the SDK's own CheckTx runs, so nothing reaches the mempool, and the gateway answers the broadcast with HTTP 500 and the error's status as the message: {\"code\":2, \"message\":\"codespace sdk code 2: tx parse error: invalid length; proto: invalid field number\", \"details\":[]} (Celestia mainnet, celestia-app 11.0.0). Read on the broadcast only: the decode api and a GET of a stored transaction answer the same 500, and those reads are asked of another node. It decides a write's outcome only where this spec's write_rows names rest."
+                        },
+                        {
                             "id": "cosmossdk.account_sequence_mismatch",
                             "interface": [
                                 "rest",
