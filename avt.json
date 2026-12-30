@@ -2393,6 +2393,27 @@
                             "note": "The state and child-state RPCs run check_if_safe themselves and return its denial as state's UnsafeRpcCalled, which state/error.rs sends through its catch-all arm as 4003 with policy.rs's text, not as the -32601 that substrate.unsafe_rpc_denied reads. A node started with --rpc-methods Unsafe serves these methods, so another provider may answer."
                         },
                         {
+                            "id": "substrate.childstate_invalid_key",
+                            "interface": "jsonrpc",
+                            "methods": [
+                                "childstate_getKeys",
+                                "childstate_getKeysPaged",
+                                "childstate_getKeysPagedAt",
+                                "childstate_getStorage",
+                                "childstate_getStorageEntries",
+                                "childstate_getStorageHash",
+                                "childstate_getStorageSize",
+                                "state_getChildReadProof"
+                            ],
+                            "code": 4003,
+                            "contains": "Invalid child storage key",
+                            "error": "CHAIN_SUBSTRATE_CHILDSTATE_INVALID_KEY",
+                            "class": "C2",
+                            "reason": "invalid",
+                            "source": "https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/primitives/blockchain/src/error.rs#L87-L88 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc-api/src/state/error.rs#L87 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/state/state_full.rs#L553,L580,L602,L627,L645,L669 ; https://github.com/paritytech/polkadot-sdk/blob/ab6dc25243abd566abec27f3024e80b104759edc/substrate/client/rpc/src/state/mod.rs#L436-L444",
+                            "note": "Every childstate_* read (and state_getChildReadProof) first runs ChildType::from_prefixed_key on the caller's storage_key; when it's not a ParentKeyId-prefixed child-trie key, FullState/ChildState returns sp_blockchain::Error::InvalidChildStorageKey ('Invalid child storage key') before touching this node's state, landing on state/error.rs's generic catch-all arm at STATE_BASE(4000)+3=4003 -- the same code as substrate.state_pruned/substrate.state_unknown_block, distinguished by its own fixed text. storage_size's default trait body calls storage() internally, so it inherits the same check. Deterministic from the caller's own key bytes, so every node answers the same."
+                        },
+                        {
                             "id": "substrate.chainhead_reached_limits",
                             "interface": "jsonrpc",
                             "methods": [
