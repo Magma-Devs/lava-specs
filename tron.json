@@ -43,8 +43,10 @@
                                 "POST /wallet/broadcasthex"
                             ],
                             "code": "NOT_ENOUGH_EFFECTIVE_CONNECTION",
+                            "regex": "(?i)effective connection:|(?:45|65)666665637469766520636f6e6e656374696f6e3a",
                             "error": "NODE_SERVICE_UNAVAILABLE",
-                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.3/framework/src/main/java/org/tron/core/Wallet.java#L542-L604"
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.3/framework/src/main/java/org/tron/core/Wallet.java#L542-L604",
+                            "note": "Reads only the refusal a node with too few peers gives before it takes the transaction, 'Effective connection:N lt minEffectiveConnection:M', as text or as the hex /wallet/broadcasttransaction prints. The same code with 'P2P broadcast failed.' comes after pushTransaction has put the transaction in the node's pool, so no row reads it: the router's own rule reads it as CHAIN_TX_ALREADY_KNOWN."
                         },
                         {
                             "id": "tron.broadcast_block_unsolidified",
@@ -56,17 +58,6 @@
                             "code": "BLOCK_UNSOLIDIFIED",
                             "error": "NODE_SERVICE_UNAVAILABLE",
                             "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.7.4/framework/src/main/java/org/tron/core/Wallet.java#L502-L506"
-                        },
-                        {
-                            "id": "tron.broadcast_server_busy",
-                            "interface": "rest",
-                            "methods": [
-                                "POST /wallet/broadcasttransaction",
-                                "POST /wallet/broadcasthex"
-                            ],
-                            "code": "SERVER_BUSY",
-                            "error": "CHAIN_MEMPOOL_FULL",
-                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L533-L536"
                         },
                         {
                             "id": "tron.broadcast_too_big",
@@ -87,7 +78,7 @@
                                 "POST /wallet/broadcasthex"
                             ],
                             "code": "BANDWITH_ERROR",
-                            "error": "CHAIN_INSUFFICIENT_FEE",
+                            "error": "CHAIN_INSUFFICIENT_FUNDS",
                             "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.0.0/framework/src/main/java/org/tron/core/Wallet.java#L568-L572"
                         },
                         {
