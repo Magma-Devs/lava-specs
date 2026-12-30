@@ -111,7 +111,9 @@
               "interface": "jsonrpc",
               "methods": [
                 "get_block_header_by_hash",
+                "getblockheaderbyhash",
                 "get_block_headers_range",
+                "getblockheadersrange",
                 "get_output_distribution"
               ],
               "code": -19,
@@ -125,13 +127,14 @@
               "interface": "jsonrpc",
               "code": -5,
               "error": "NODE_INTERNAL_ERROR",
-              "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server_error_codes.h#L34"
+              "source": "https://github.com/monero-project/monero/blob/v0.18.5.5/src/rpc/core_rpc_server_error_codes.h#L38"
             },
             {
               "id": "monero.busy_in_band",
               "interface": "jsonrpc",
               "methods": [
-                "get_last_block_header"
+                "get_last_block_header",
+                "getlastblockheader"
               ],
               "contains": "busy",
               "error": "NODE_SYNCING",
@@ -142,9 +145,13 @@
               "interface": "jsonrpc",
               "methods": [
                 "get_block_header_by_hash",
+                "getblockheaderbyhash",
                 "get_block_header_by_height",
+                "getblockheaderbyheight",
                 "get_block_headers_range",
+                "getblockheadersrange",
                 "get_block",
+                "getblock",
                 "hard_fork_info",
                 "get_fee_estimate",
                 "get_output_distribution",
@@ -199,10 +206,15 @@
               "interface": "jsonrpc",
               "methods": [
                 "get_last_block_header",
+                "getlastblockheader",
                 "get_block_header_by_hash",
+                "getblockheaderbyhash",
                 "get_block_header_by_height",
+                "getblockheaderbyheight",
                 "get_block_headers_range",
+                "getblockheadersrange",
                 "get_block",
+                "getblock",
                 "hard_fork_info",
                 "get_fee_estimate",
                 "get_output_distribution",
@@ -450,7 +462,7 @@
                   "parser_func": "DEFAULT"
                 },
                 "compute_units": 20,
-                "enabled": true,
+                "enabled": false,
                 "category": {
                   "deterministic": false,
                   "stateful": 0
