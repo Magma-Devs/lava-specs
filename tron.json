@@ -56,8 +56,9 @@
                                 "POST /wallet/broadcasthex"
                             ],
                             "code": "BLOCK_UNSOLIDIFIED",
-                            "error": "NODE_SERVICE_UNAVAILABLE",
-                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.7.4/framework/src/main/java/org/tron/core/Wallet.java#L502-L506"
+                            "error": "NODE_METHOD_NOT_SUPPORTED",
+                            "source": "https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.3/framework/src/main/java/org/tron/core/Wallet.java#L535-L540",
+                            "note": "The refusal of a node whose operator turned on unsolidifiedBlockCheck, which is off by default: it takes no transaction while its head is maxUnsolidifiedBlocks (54) or more ahead of the last solidified block (TronNetDelegate.java L423-L430), and it still serves reads. It says nothing about the transaction, and a node without the setting takes it, so another node is asked. The gap comes from the network, so every node with the setting refuses at once: NODE_SERVICE_UNAVAILABLE would count each refusal against the node."
                         },
                         {
                             "id": "tron.broadcast_too_big",
