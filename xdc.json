@@ -211,7 +211,7 @@
                   "parser_func": "EMPTY"
                 },
                 "compute_units": 10,
-                "enabled": true,
+                "enabled": false,
                 "category": {
                   "deterministic": true,
                   "stateful": 0
@@ -647,6 +647,111 @@
                 },
                 "compute_units": 20,
                 "enabled": true,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "eth_getStakerROI",
+                "block_parsing": {
+                  "parser_arg": [
+                    ""
+                  ],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "eth_getStakerROIMasternode",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": true,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "eth_baseFee",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": false,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "eth_capabilities",
+                "block_parsing": {
+                  "parser_arg": [
+                    ""
+                  ],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": false,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "eth_config",
+                "block_parsing": {
+                  "parser_arg": [
+                    ""
+                  ],
+                  "parser_func": "EMPTY"
+                },
+                "compute_units": 10,
+                "enabled": false,
+                "category": {
+                  "deterministic": true,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "eth_getCompilers",
+                "block_parsing": {
+                  "parser_arg": [
+                    "latest"
+                  ],
+                  "parser_func": "DEFAULT"
+                },
+                "compute_units": 10,
+                "enabled": false,
+                "category": {
+                  "deterministic": false,
+                  "stateful": 0
+                }
+              },
+              {
+                "name": "eth_getProof",
+                "block_parsing": {
+                  "parser_arg": [
+                    "2"
+                  ],
+                  "parser_func": "PARSE_BY_ARG"
+                },
+                "compute_units": 20,
+                "enabled": false,
                 "category": {
                   "deterministic": true,
                   "stateful": 0
@@ -1216,7 +1321,50 @@
             "verifications": [],
             "extensions": []
           }
-        ]
+        ],
+        "errors": {
+          "schema_version": 1,
+          "rows": [
+            {
+              "id": "evm.negative_value",
+              "interface": [
+                "jsonrpc"
+              ],
+              "code": -32000,
+              "contains": "negative value",
+              "error": "CHAIN_TX_REJECTED",
+              "source": "https://github.com/XinFinOrg/XDPoSChain/blob/v2.7.1/core/txpool/txpool.go#L85,L651",
+              "note": "Pool sanity check on tx.Value(); same meaning and verdict as bera.json's evm.negative_value. Unchanged on v3.0.0-testnet-3 (core/txpool/errors.go#L58, core/txpool/validation.go#L101)."
+            },
+            {
+              "id": "evm.invalid_sender",
+              "interface": [
+                "jsonrpc"
+              ],
+              "code": -32000,
+              "contains": "invalid sender",
+              "error": "CHAIN_INVALID_SIGNATURE",
+              "source": "https://github.com/XinFinOrg/XDPoSChain/blob/v2.7.1/core/txpool/txpool.go#L65,L671",
+              "note": "XDPoSChain's ErrInvalidSender is always the bare string \"invalid sender\" (no \"invalid sender: <reason>\" suffix); see existing[] for why the inherited geth.invalid_sender row (ETH1) never matches it on this chain. Unchanged on v3.0.0-testnet-3 (core/txpool/errors.go#L29)."
+            },
+            {
+              "id": "evm.sender_not_eoa",
+              "interface": [
+                "jsonrpc"
+              ],
+              "methods": [
+                "eth_call",
+                "eth_estimateGas",
+                "eth_createAccessList"
+              ],
+              "code": -32000,
+              "contains": "sender not an eoa",
+              "error": "CHAIN_TX_REJECTED",
+              "source": "https://github.com/XinFinOrg/XDPoSChain/blob/v2.7.1/core/state_transition.go#L270 ; https://github.com/XinFinOrg/XDPoSChain/blob/v2.7.1/core/error.go#L100",
+              "note": "preCheck's EOA check only runs for !msg.IsFake(), so in practice it fires when a caller's eth_call/eth_estimateGas 'from' names a contract address; a real signed tx's sender is always EOA-derived. Same meaning as bera.json's evm.sender_not_eoa. Unchanged on v3.0.0-testnet-3 (state_transition.go#L476)."
+            }
+          ]
+        }
       },
       {
         "index": "XDCT",
