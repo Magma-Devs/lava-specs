@@ -19,6 +19,11 @@
 #     4.4/source, and with --not-newest (a release older than the newest) only notes it. The case
 #     pins the rule's id: a release that renames it fails here, and NEWEST_ONLY in
 #     check_specvalidate.sh takes the new id;
+#   - that spec's first row with a class, its class and reason taken away in place:
+#     check_specvalidate.sh fails on rule 4.1/class, and with --not-newest only notes it; the
+#     same row given a reason no class takes: it fails on rule 4.1/reason, and with --not-newest
+#     only notes it. Both pin their rule's id as the source case does. In place, not cloned: a
+#     second row naming the same verdict also breaks 4.1/two_classes, which every release judges;
 #   - ETH1's eth_sendRawTransaction at stateful 0: check_write_lock.sh fails on ETH1 and on the
 #     spec that imports it;
 #   - ETH1's eth_sendRawTransaction deleted: check_write_lock.sh fails on ETH1;
@@ -119,6 +124,29 @@ fi
 if expect "the same, as a release older than the newest: the validator only notes it" 0 \
     bash "$HERE/check_specvalidate.sh" --not-newest "$BIN/specvalidate" "$T/fork" "$T/affected.txt" "$T/base"; then
   grep -q "^NOTE|$sidx|[^|]*|4.4/source|" "$T/out" || { echo "SELFTEST FAIL: no 4.4/source note"; cat "$T/out"; failed=1; }
+fi
+
+# A row's class and reason are judged against the release's registry, so only the newest release
+# fails on them; an older one notes them, and the boot matrix declares the drop it would make.
+FIRST_CLASSED="(.proposal.specs[] | select(.index == \"$sidx\") | .errors.rows) |= (([.[].class != null] | index(true)) as \$i | .[\$i]"
+mutate classless "$sfile" "$FIRST_CLASSED |= del(.class, .reason))"
+if expect "a row's class taken away: the validator fails on 4.1/class" 1 \
+    bash "$HERE/check_specvalidate.sh" "$BIN/specvalidate" "$T/classless" "$T/affected.txt" "$T/base"; then
+  grep -q "^FAIL|$sidx|[^|]*|4.1/class|" "$T/out" || { echo "SELFTEST FAIL: no 4.1/class finding on a row without its class"; cat "$T/out"; failed=1; }
+fi
+if expect "the same, as a release older than the newest: the validator only notes it" 0 \
+    bash "$HERE/check_specvalidate.sh" --not-newest "$BIN/specvalidate" "$T/classless" "$T/affected.txt" "$T/base"; then
+  grep -q "^NOTE|$sidx|[^|]*|4.1/class|" "$T/out" || { echo "SELFTEST FAIL: no 4.1/class note"; cat "$T/out"; failed=1; }
+fi
+
+mutate badreason "$sfile" "$FIRST_CLASSED.reason = \"selftest_not_a_reason\")"
+if expect "a row given a reason no class takes: the validator fails on 4.1/reason" 1 \
+    bash "$HERE/check_specvalidate.sh" "$BIN/specvalidate" "$T/badreason" "$T/affected.txt" "$T/base"; then
+  grep -q "^FAIL|$sidx|[^|]*|4.1/reason|" "$T/out" || { echo "SELFTEST FAIL: no 4.1/reason finding on a row with a bad reason"; cat "$T/out"; failed=1; }
+fi
+if expect "the same, as a release older than the newest: the validator only notes it" 0 \
+    bash "$HERE/check_specvalidate.sh" --not-newest "$BIN/specvalidate" "$T/badreason" "$T/affected.txt" "$T/base"; then
+  grep -q "^NOTE|$sidx|[^|]*|4.1/reason|" "$T/out" || { echo "SELFTEST FAIL: no 4.1/reason note"; cat "$T/out"; failed=1; }
 fi
 
 mutate stateful0 "$efile" '(.proposal.specs[] | select(.index == "ETH1") | .api_collections[]?.apis[]? | select(.name == "eth_sendRawTransaction") | .category.stateful) = 0'

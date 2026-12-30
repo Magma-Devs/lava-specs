@@ -9,8 +9,9 @@
 #   errors validator and write lock  per router release: a self-test that the checks below fail
 #                                    on known-bad mutations of a fixture catalog, with this
 #                                    release's binaries; the validator, failing on findings the
-#                                    change adds (one the base has too is a warning; rule
-#                                    4.4/source is the newest release's alone); and no api
+#                                    change adds (one the base has too is a warning; rules
+#                                    4.4/source, 4.1/class and 4.1/reason are the newest
+#                                    release's alone); and no api
 #                                    the router's write-method table lists loses `stateful` or its
 #                                    declaration, or is left only in a disabled collection on a
 #                                    path the spec still serves
@@ -32,7 +33,10 @@
 # with a bundle keeps its bundled sections whatever spec source it loads), so its view of an origin
 # it predates says nothing about the row. The boot matrix's drop on that older release is declared
 # in .github/ci/bootmatrix/declared.json. So min_router moves only when no router in service runs
-# the older release, or with a new schema_version, never for a new node software's origin.
+# the older release, or with a new schema_version, never for a new node software's origin. The same
+# holds for rules 4.1/class and 4.1/reason, a row's class and reason against the release's registry:
+# a verdict a newer release moves to another class or reason gives a finding on every older one, and
+# the older release's drop is declared the same way.
 name: "Spec errors and write safety"
 
 on:
@@ -206,7 +210,8 @@ jobs:
           else
             args=(-)
           fi
-          # A release older than the newest only notes rule 4.4/source (check_specvalidate.sh).
+          # A release older than the newest only notes rules 4.4/source, 4.1/class and 4.1/reason
+          # (check_specvalidate.sh).
           opts=()
           [ "$ROUTER" = "$NEWEST" ] || opts=(--not-newest)
           bash "specs/$SCRIPTS/check_specvalidate.sh" "${opts[@]}" "$RUNNER_TEMP/bin/specvalidate" specs "${args[@]}"

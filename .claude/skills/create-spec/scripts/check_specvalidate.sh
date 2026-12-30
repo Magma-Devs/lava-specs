@@ -22,12 +22,19 @@
 # loads (smart-router PRD §5.4). So its view of an origin it predates says nothing about the row.
 # Its findings on that rule are notes (NOTE), never failures; the boot matrix declares the drop the
 # release would make (.github/ci/bootmatrix/declared.json).
+# Rules 4.1/class and 4.1/reason (a row gives the class, and a C3 the reason, its verdict is
+# registered with) are the newest release's too: each release has its own registry, so a row can
+# agree with one release only, and a verdict a newer release moves to another class or reason
+# (smart-router #953) gives a finding on every older one. The older release's boot drops the
+# section for it, and the boot matrix fails on that drop unless declared.json declares it, so the
+# drop is still enforced there. A row that breaks the rule whatever the registry (a class that is
+# not one, a C3 with no reason) fails on the newest release.
 #
 # Exit: 0 PASS · 1 FAIL · 2 usage, or the validator could not read the catalog.
 set -euo pipefail
 
 # The rules only the newest release judges (--not-newest).
-NEWEST_ONLY='["4.4/source"]'
+NEWEST_ONLY='["4.4/source", "4.1/class", "4.1/reason"]'
 OLDER=false
 if [[ "${1:-}" == --not-newest ]]; then
   OLDER=true

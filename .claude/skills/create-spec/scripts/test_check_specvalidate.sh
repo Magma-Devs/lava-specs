@@ -84,7 +84,8 @@ runb "[$ROW,$SECOND]" "[$ROW]" "$T/affected.txt"
 echo "$OUT" | grep -q 'C7' && echo "$OUT" | grep -q '^FAIL|SOLANA|solana.bad|4.1/class|' || fail "second breach: not failed ($OUT)"
 echo "a second breach of one rule on one row is a new finding: OK"
 
-# --not-newest: rule 4.4/source is the newest release's to judge; an older release only notes it.
+# --not-newest: rules 4.4/source, 4.1/class and 4.1/reason are the newest release's to judge; an
+# older release only notes them.
 SOURCE='{"spec":"SOLANA","item":"solana.new","rule":"4.4/source","reason":"rule_violation","detail":"https://github.com/a/b/blob/v1.0/x: github.com/a/b is not on the allowlist"}'
 runo() { # findings, rc, then the script's optional affected file; as a release older than the newest
   set +e
@@ -107,10 +108,31 @@ runo "[$SOURCE]" 1
 [ "$RC" -eq 0 ] || fail "source, older, no scope: exit=$RC want 0 ($OUT)"
 echo "an older release only notes a source on main too: OK"
 
-runo "[$SOURCE,$ROW]" 1 "$T/affected.txt"
+# Rules 4.1/class and 4.1/reason, a row's class and reason against the release's registry, are the
+# newest release's too.
+REASON='{"spec":"SOLANA","item":"solana.moved","rule":"4.1/reason","reason":"rule_violation","detail":"CHAIN_X is registered as C3 not_found: the row gives reason \"pruned\""}'
+run "[$ROW,$REASON]" 1 "$T/affected.txt"
+[ "$RC" -eq 1 ] || fail "class and reason, newest: exit=$RC want 1 ($OUT)"
+echo "$OUT" | grep -q '^FAIL|SOLANA|solana.bad|4.1/class|' || fail "class, newest: no FAIL line ($OUT)"
+echo "$OUT" | grep -q '^FAIL|SOLANA|solana.moved|4.1/reason|' || fail "reason, newest: no FAIL line ($OUT)"
+echo "the newest release fails on a class and a reason: OK"
+
+runo "[$ROW,$REASON]" 1 "$T/affected.txt"
+[ "$RC" -eq 0 ] || fail "class and reason, older: exit=$RC want 0 ($OUT)"
+echo "$OUT" | grep -q '^NOTE|SOLANA|solana.bad|4.1/class|' || fail "class, older: no NOTE line ($OUT)"
+echo "$OUT" | grep -q '^NOTE|SOLANA|solana.moved|4.1/reason|' || fail "reason, older: no NOTE line ($OUT)"
+echo "$OUT" | grep -q '2 on a rule only the newest release judges' || fail "class and reason, older: RESULT doesn't count the notes ($OUT)"
+echo "an older release only notes a class and a reason: OK"
+
+# A rule of the same section stays every release's: the list is matched by rule id, not prefix.
+TWO='{"spec":"SOLANA","item":"CHAIN_X","rule":"4.1/two_classes","reason":"rule_violation","detail":"CHAIN_X has two classes in the chain'"'"'s rows (C3/not_found and C3/pruned)"}'
+runo "[$SOURCE,$ROW,$TWO]" 1 "$T/affected.txt"
 [ "$RC" -eq 1 ] || fail "older, another rule: exit=$RC want 1 ($OUT)"
-echo "$OUT" | grep -q '^FAIL|SOLANA|solana.bad|4.1/class|' || fail "older, another rule: no FAIL line ($OUT)"
-echo "$OUT" | grep -q '^NOTE|SOLANA|solana.new|4.4/source|' || fail "older, another rule: no NOTE line ($OUT)"
+echo "$OUT" | grep -q '^FAIL|SOLANA|CHAIN_X|4.1/two_classes|' || fail "older, another rule: no FAIL line ($OUT)"
+echo "$OUT" | grep -q '^NOTE|SOLANA|solana.new|4.4/source|' || fail "older, another rule: no NOTE line for the source ($OUT)"
+echo "$OUT" | grep -q '^NOTE|SOLANA|solana.bad|4.1/class|' || fail "older, another rule: no NOTE line for the class ($OUT)"
+runo "[$ELSEWHERE]" 1
+[ "$RC" -eq 1 ] || fail "older, 4.3/status on main: exit=$RC want 1 ($OUT)"
 echo "an older release still fails on every other rule: OK"
 
 set +e
