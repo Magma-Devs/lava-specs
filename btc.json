@@ -945,6 +945,26 @@
                                         "expected_value": "000000000000000000029075e262ea5f71c5c8e5706439e4983bbd443d9aed2b"
                                     }
                                 ]
+                            },
+                            {
+                                "name": "network",
+                                "parse_directive": {
+                                    "function_template": "{\"jsonrpc\":\"2.0\",\"method\":\"getblockchaininfo\",\"params\":[],\"id\":1}",
+                                    "function_tag": "VERIFICATION",
+                                    "result_parsing": {
+                                        "parser_arg": [
+                                            "0",
+                                            "chain"
+                                        ],
+                                        "parser_func": "PARSE_CANONICAL"
+                                    },
+                                    "api_name": "getblockchaininfo"
+                                },
+                                "values": [
+                                    {
+                                        "expected_value": "main"
+                                    }
+                                ]
                             }
                         ],
                         "extensions": []
@@ -1817,6 +1837,14 @@
                                         "expected_value": "00000000000190129e62503b3363c58149382d685589e5a06aab4745aeceba1c"
                                     }
                                 ]
+                            },
+                            {
+                                "name": "network",
+                                "values": [
+                                    {
+                                        "expected_value": "test"
+                                    }
+                                ]
                             }
                         ]
                     },
@@ -1889,6 +1917,15 @@
                                         "expected_value": "00000000da84f2bafbbc53dee25a72ae507ff4914b867c565be350b0da8bf043"
                                     }
                                 ]
+                            },
+                            {
+                                "name": "network",
+                                "values": [
+                                    {
+                                        "expected_value": "testnet4",
+                                        "severity": "Warning"
+                                    }
+                                ]
                             }
                         ]
                     },
@@ -1959,6 +1996,15 @@
                                 "values": [
                                     {
                                         "expected_value": "00000086d6b2636cb2a392d45edc4ec544a10024d30141c9adf4bfd9de533b53"
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "network",
+                                "values": [
+                                    {
+                                        "expected_value": "signet",
+                                        "severity": "Warning"
                                     }
                                 ]
                             }
