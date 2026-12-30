@@ -577,6 +577,18 @@
             "why": "Imports KATANA, which reaches ETH1, whose section v1.8.0 drops for the reason declared there."
         },
         {
+            "chain": "KOII",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports SOLANA, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "KOIIT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports KOII, which reaches SOLANA, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
             "chain": "KUSAMA",
             "reason": "rule_violation",
             "routers": ["v1.8.0"],
@@ -977,6 +989,24 @@
             "reason": "dependency_invalid",
             "routers": ["v1.8.0"],
             "why": "Imports SHAPE, which reaches ETH1, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "SOLANA",
+            "reason": "rule_violation",
+            "routers": ["v1.8.0"],
+            "why": "v1.8.0 registers CHAIN_SOLANA_EXCLUDED_FROM_INDEX as C2; solana.key_excluded_from_secondary_index gives C3 method_off, as smart-router registers it since MAG-6298. It never reads this section: a router keeps its bundled errors sections whatever spec source it loads."
+        },
+        {
+            "chain": "SOLANAD",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports SOLANA, whose section v1.8.0 drops for the reason declared there."
+        },
+        {
+            "chain": "SOLANAT",
+            "reason": "dependency_invalid",
+            "routers": ["v1.8.0"],
+            "why": "Imports SOLANA, whose section v1.8.0 drops for the reason declared there."
         },
         {
             "chain": "SONGBIRD",
